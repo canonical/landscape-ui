@@ -3,6 +3,14 @@ import type {
   InstancePackage,
   Package,
 } from "@/features/packages";
+import { securityPocketInstance } from "@/tests/mocks/instance";
+
+export const SECURITY_POCKET_INSTANCE_ID = securityPocketInstance.id;
+
+// Installed from the security pocket, but its only upgrade is a regular one.
+// The old `upgrade=true&security=true` query matched it;
+// `security_upgrades_available=true` must not.
+const REGULAR_UPGRADE_FROM_SECURITY_POCKET_ID = 99801;
 
 export const packages = [
   {
@@ -332,7 +340,46 @@ export const packages = [
       },
     ],
   },
+  {
+    id: REGULAR_UPGRADE_FROM_SECURITY_POCKET_ID,
+    name: "regular-upgrade-pkg",
+    summary: "security-pocket package with a regular upgrade",
+    computers: [
+      {
+        id: SECURITY_POCKET_INSTANCE_ID,
+        status: "security",
+        current_version: "2.0.0-1ubuntu0.1",
+        available_version: "2.0.0-1ubuntu0.2",
+      },
+    ],
+  },
+  {
+    id: 99802,
+    name: "security-upgrade-pkg",
+    summary: "package with a security upgrade",
+    computers: [
+      {
+        id: SECURITY_POCKET_INSTANCE_ID,
+        status: "security",
+        current_version: "3.0.0-1",
+        available_version: "3.0.0-1ubuntu0.1",
+      },
+    ],
+  },
 ] as const satisfies Package[];
+
+// Mirrors `security_upgrades_available=true`: an installed package with an
+// upgrade that is itself from the security pocket.
+export const hasSecurityUpgradeAvailable = ({
+  id,
+  status,
+  current_version,
+  available_version,
+}: InstancePackage): boolean =>
+  status === "security" &&
+  current_version !== null &&
+  available_version !== null &&
+  id !== REGULAR_UPGRADE_FROM_SECURITY_POCKET_ID;
 
 export const getInstancePackages = (instanceId: number): InstancePackage[] => {
   return packages
