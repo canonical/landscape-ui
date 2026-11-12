@@ -3,7 +3,7 @@ import InfoGrid from "@/components/layout/InfoGrid";
 import { Tooltip, TOOLTIP_DIRECTIONS } from "@/components/ui";
 import { boolToLabel } from "@/utils/output";
 import type { Publication } from "@canonical/landscape-openapi";
-import { Button, Icon, ICONS } from "@canonical/react-components";
+import { Button } from "@canonical/react-ds-global";
 import { useBoolean } from "usehooks-ts";
 import RemovePublicationModal from "../RemovePublicationModal";
 import RepublishPublicationModal from "../RepublishPublicationModal";
@@ -77,33 +77,34 @@ const PublicationDetails = ({
             >
               <Button
                 type="button"
-                hasIcon
+                importance="secondary"
                 className="p-segmented-control__button"
+                loading
                 disabled
               >
-                <Icon name="spinner" className="u-animation--spin" />
-                <span>Publishing</span>
+                Publishing
               </Button>
             </Tooltip>
           ) : (
             <Button
               type="button"
+              importance="secondary"
+              icon="upload"
               className="p-segmented-control__button"
               onClick={openRepublishModal}
-              hasIcon
             >
-              <Icon name="upload" />
-              <span>Republish</span>
+              Republish
             </Button>
           )}
           <Button
             type="button"
+            importance="secondary"
+            anticipation="destructive"
+            icon="delete"
             className="p-segmented-control__button"
             onClick={openRemoveModal}
-            hasIcon
           >
-            <Icon name={`${ICONS.delete}--negative`} />
-            <span className="u-text--negative">Remove</span>
+            Remove
           </Button>
         </div>
       </div>
