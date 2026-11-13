@@ -24,6 +24,7 @@ export { EXPORT_FIELD_GROUPS } from "./components/InstancesExportForm/constants"
 export {
   getFeatures,
   getInstanceListParams,
+  isFilteringInstances,
   getOptionQuery,
   getRecoveryKeyRegenerationAttemptMessage,
   getQuery,
@@ -44,7 +45,10 @@ export type {
   RecoveryKeyActivityStatus,
   DistributionUpgradeTarget,
 } from "./types";
-export { default as useInstanceSearchHelpTerms } from "./components/InstancesHeader/hooks/useInstanceSearchHelpTerms";
+export {
+  default as useInstanceSearchHelpTerms,
+  getInstanceSearchHelpTerms,
+} from "./components/InstancesHeader/hooks/useInstanceSearchHelpTerms";
 export { default as RestartModal } from "./components/RestartModal";
 export { default as ShutDownModal } from "./components/ShutDownModal";
 export {
