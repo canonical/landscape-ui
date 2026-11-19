@@ -4,7 +4,13 @@ import { Button, Notification } from "@canonical/react-components";
 import type { UrlParams } from "@/types/UrlParams";
 import { ROUTES } from "@/libs/routes";
 
-const UbuntuProNotification: FC = () => {
+interface UbuntuProNotificationProps {
+  readonly learnMorePath?: string;
+}
+
+const UbuntuProNotification: FC<UbuntuProNotificationProps> = ({
+  learnMorePath,
+}) => {
   const navigate = useNavigate();
   const { instanceId, childInstanceId } = useParams<UrlParams>();
   return (
@@ -19,10 +25,11 @@ const UbuntuProNotification: FC = () => {
         appearance="link"
         onClick={() => {
           navigate(
-            ROUTES.instances.details.fromParams(
-              { instanceId, childInstanceId },
-              { tab: "ubuntu-pro" },
-            ),
+            learnMorePath ??
+              ROUTES.instances.details.fromParams(
+                { instanceId, childInstanceId },
+                { tab: "ubuntu-pro" },
+              ),
           );
         }}
       >
