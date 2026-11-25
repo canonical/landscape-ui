@@ -1,4 +1,4 @@
-import { Button, Icon } from "@canonical/react-components";
+import { Button } from "@canonical/react-ds-global";
 import { type FC } from "react";
 import { Tooltip } from "@/components/ui";
 import useProfiles from "@/hooks/useProfiles";
@@ -16,10 +16,6 @@ const AddProfileButton: FC<AddProfileButtonProps> = ({
   const { createPageParamsSetter } = usePageParams();
   const { isProfileLimitReached } = useProfiles();
 
-  const settings = isInsideScriptHeader
-    ? { className: "u-no-margin--bottom" }
-    : { appearance: "positive", light: true };
-
   const disabledReason =
     isInsideScriptHeader && hasActiveScripts === false
       ? "Add an active script before adding a script profile."
@@ -33,15 +29,14 @@ const AddProfileButton: FC<AddProfileButtonProps> = ({
   const button = (
     <Button
       type="button"
-      appearance={settings.appearance}
-      className={settings.className}
+      importance={isInsideScriptHeader ? "secondary" : "primary"}
+      anticipation={isInsideScriptHeader ? undefined : "constructive"}
+      icon="plus"
       onClick={openAddSidePanel}
-      hasIcon
       disabled={isProfileLimitReached || hasActiveScripts === false}
       aria-description={disabledReason}
     >
-      <Icon name="plus" light={settings.light} />
-      <span>Add profile</span>
+      Add profile
     </Button>
   );
 

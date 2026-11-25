@@ -3,7 +3,8 @@ import LoadingState from "@/components/layout/LoadingState";
 import SidePanel from "@/components/layout/SidePanel";
 import { DISPLAY_DATE_TIME_FORMAT } from "@/constants";
 import usePageParams from "@/hooks/usePageParams";
-import { Button, Icon, ICONS, Notification } from "@canonical/react-components";
+import { Notification } from "@canonical/react-components";
+import { Button } from "@canonical/react-ds-global";
 import date from "@/libs/date";
 import type { FC } from "react";
 import { lazy, Suspense } from "react";
@@ -11,6 +12,7 @@ import { useGetPageScript } from "../../api";
 import { useArchiveScriptModal, useDeleteScriptModal } from "../../hooks";
 import type { ScriptTabId } from "../../types";
 import { useBoolean } from "usehooks-ts";
+import classes from "./ScriptDetails.module.scss";
 
 const ScriptDetailsTabs = lazy(async () => import("../ScriptDetailsTabs"));
 
@@ -89,54 +91,50 @@ const ScriptDetails: FC<ScriptDetailsProps> = ({ initialTabId }) => {
         ) : null}
 
         {script.status === "ACTIVE" && (
-          <div className="p-segmented-control">
-            <div className="p-segmented-control__list">
-              <Button
-                type="button"
-                className="p-segmented-control__button"
-                onClick={createSidePathPusher("edit")}
-                hasIcon
-                disabled={!script.is_editable}
-              >
-                <Icon name="edit" />
-                <span>Edit</span>
-              </Button>
+          <div className={classes.actions}>
+            <Button
+              type="button"
+              importance="secondary"
+              icon="edit"
+              onClick={createSidePathPusher("edit")}
+              disabled={!script.is_editable}
+            >
+              Edit
+            </Button>
 
-              <Button
-                type="button"
-                className="p-segmented-control__button"
-                onClick={createSidePathPusher("run")}
-                hasIcon
-                disabled={!script.is_executable}
-              >
-                <Icon name="play" />
-                <span>Run</span>
-              </Button>
+            <Button
+              type="button"
+              importance="secondary"
+              icon="play"
+              onClick={createSidePathPusher("run")}
+              disabled={!script.is_executable}
+            >
+              Run
+            </Button>
 
-              <Button
-                className="p-segmented-control__button"
-                type="button"
-                onClick={openModal}
-                hasIcon
-                aria-label={`Archive ${script.title}`}
-                disabled={!script.is_editable}
-              >
-                <Icon name="archive--negative" />
-                <span className="u-text--negative">Archive</span>
-              </Button>
+            <Button
+              type="button"
+              importance="secondary"
+              anticipation="destructive"
+              icon="archive"
+              onClick={openModal}
+              aria-label={`Archive ${script.title}`}
+              disabled={!script.is_editable}
+            >
+              Archive
+            </Button>
 
-              <Button
-                className="p-segmented-control__button"
-                type="button"
-                onClick={openDeleteModal}
-                hasIcon
-                aria-label={`Redact ${script.title}`}
-                disabled={!script.is_redactable}
-              >
-                <Icon name={`${ICONS.delete}--negative`} />
-                <span className="u-text--negative">Redact</span>
-              </Button>
-            </div>
+            <Button
+              type="button"
+              importance="secondary"
+              anticipation="destructive"
+              icon="delete"
+              onClick={openDeleteModal}
+              aria-label={`Redact ${script.title}`}
+              disabled={!script.is_redactable}
+            >
+              Redact
+            </Button>
           </div>
         )}
 
