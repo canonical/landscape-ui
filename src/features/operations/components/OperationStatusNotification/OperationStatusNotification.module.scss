@@ -13,8 +13,9 @@
   }
 }
 
-.cancelButton {
-  margin-bottom: 0;
-  margin-left: auto;
-  padding-top: $spv--x-small;
+@layer app {
+  .cancelButton {
+    margin-left: auto;
+    padding-top: $spv--x-small;
+  }
 }
