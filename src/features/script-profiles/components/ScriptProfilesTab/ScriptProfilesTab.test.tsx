@@ -89,6 +89,16 @@ describe("ScriptProfilesTab", () => {
       screen.getByText("No Active script profiles found."),
     ).toBeInTheDocument();
     const user = userEvent.setup();
+    const addProfile = screen.getByRole("button", { name: "Add profile" });
+    expect(addProfile).toHaveAttribute("aria-disabled", "true");
+    await user.hover(addProfile);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Add an active script before adding a script profile.",
+    );
+    await user.click(addProfile);
+    expect(
+      screen.queryByRole("heading", { name: "Add script profile" }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Status" }));
     await user.click(screen.getByRole("button", { name: "Archived" }));
     expect(await screen.findByText(archivedProfile.title)).toBeInTheDocument();

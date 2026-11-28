@@ -17,6 +17,7 @@ interface ProfilesContainerProps {
   readonly isPending: boolean;
   readonly profilesCount?: number;
   readonly showEmptyState?: boolean;
+  readonly hasActiveScripts?: boolean;
 }
 const ProfilesContainer: FC<ProfilesContainerProps> = ({
   type,
@@ -24,6 +25,7 @@ const ProfilesContainer: FC<ProfilesContainerProps> = ({
   isPending,
   profilesCount,
   showEmptyState,
+  hasActiveScripts,
 }) => {
   const { isProfileLimitReached, profileLimit } = useProfiles();
   const { search } = usePageParams();
@@ -42,7 +44,7 @@ const ProfilesContainer: FC<ProfilesContainerProps> = ({
 
   return (
     <Suspense fallback={<LoadingState />}>
-      <ProfilesHeader type={type} />
+      <ProfilesHeader type={type} hasActiveScripts={hasActiveScripts} />
       {isNotificationVisible && isProfileLimitReached && (
         <Notification
           severity="caution"
