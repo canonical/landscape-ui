@@ -160,6 +160,43 @@ describe("Scripts Empty State", () => {
     expect(screen.queryByText("No scripts found")).not.toBeInTheDocument();
   });
 
+  it("shows a persistent error and can retry when the scripts request fails", async () => {
+    let shouldFail = true;
+    server.use(
+      http.get(`${API_URL}scripts`, () =>
+        shouldFail
+          ? HttpResponse.json({}, { status: 500 })
+          : HttpResponse.json({ results: scripts, count: scripts.length }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(<ScriptsContainer />);
+
+    expect(
+      await screen.findByText("Error loading scripts"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Status" })).toBeInTheDocument();
+    expect(
+      screen.queryByText("No Active scripts found."),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Close notification" }),
+    );
+    expect(screen.getByText("Error loading scripts")).toBeInTheDocument();
+
+    shouldFail = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("button", {
+        name: `Show details of script ${scripts[0].title}`,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Error loading scripts")).not.toBeInTheDocument();
+  });
+
   it("should show scripts when there are scripts with search", async () => {
     const searchText = scripts[0].title;
     const encodedSearchText = encodeURIComponent(searchText);

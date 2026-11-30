@@ -65,7 +65,7 @@ export const useGetScripts = (
         }),
   };
 
-  const { data, isPending, isFetching, isSuccess } = useQuery<
+  const { data, isPending, isFetching, isSuccess, refetch } = useQuery<
     AxiosResponse<ApiPaginatedResponse<Script>>,
     AxiosError<ApiError>
   >({
@@ -81,5 +81,6 @@ export const useGetScripts = (
     isGettingScripts: isPending,
     isFetchingScripts: isFetching,
     hasGotScripts: isSuccess,
+    refetchScripts: refetch,
   };
 };
