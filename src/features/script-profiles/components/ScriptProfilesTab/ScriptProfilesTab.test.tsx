@@ -162,6 +162,27 @@ describe("ScriptProfilesTab", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the profile filters available if the active scripts request fails", async () => {
+    setEndpointStatus([
+      { status: "error", path: "scripts" },
+      { status: "empty", path: "script-profiles" },
+    ]);
+
+    renderWithProviders(<ScriptProfilesTab />);
+
+    expect(await screen.findByRole("searchbox")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Status" })).toBeInTheDocument();
+    expect(
+      screen.queryByText("You haven't added any script profiles yet."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "You need at least one active script to add a profile.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
   it("renders the profiles list when active scripts exist", async () => {
     renderWithProviders(<ScriptProfilesTab />);
 

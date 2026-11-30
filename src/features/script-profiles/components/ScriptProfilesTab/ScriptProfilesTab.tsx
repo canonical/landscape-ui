@@ -125,7 +125,9 @@ const ScriptProfilesTab: FC = () => {
         type={ProfileTypes.script}
         profiles={scriptProfiles}
         profilesCount={scriptProfilesCount}
-        showEmptyState={!isFiltering && allScriptProfilesCount === 0}
+        showEmptyState={
+          !isFiltering && hasGotActiveScripts && allScriptProfilesCount === 0
+        }
         hasActiveScripts={
           hasGotActiveScripts ? activeScriptsCount > 0 : undefined
         }
