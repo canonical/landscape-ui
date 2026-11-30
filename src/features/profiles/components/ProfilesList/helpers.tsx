@@ -32,7 +32,6 @@ import {
 } from "@/features/usg-profiles";
 import AssociatedInstancesCell from "./components/AssociatedInstancesCell";
 import { MIN_TABLE_WIDTH } from "./constants";
-import classes from "./ProfilesList.module.scss";
 
 const getStatus = (profile: ScriptProfile | USGProfile) => {
   if (isProfileArchived(profile)) {
@@ -93,7 +92,6 @@ export const getGeneralColumns = (
       <Button
         type="button"
         variant="link"
-        className={classes.nameButton}
         onClick={() => {
           onNameClick(profile, "view");
         }}
