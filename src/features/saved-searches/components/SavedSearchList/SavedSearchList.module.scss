@@ -94,9 +94,3 @@
 .searchQuery {
   margin-top: $spv--x-small;
 }
-
-@layer app {
-  .actions :global(button.ds.button) {
-    --modifier-surface: transparent;
-  }
-}
