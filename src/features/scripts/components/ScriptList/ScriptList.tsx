@@ -50,7 +50,6 @@ const ScriptList: FC<ScriptListProps> = ({ scripts }) => {
           <Button
             type="button"
             variant="link"
-            className={classes.nameButton}
             aria-label={`Show details of script ${original.title}`}
             onClick={createPageParamsSetter({
               sidePath: ["view"],

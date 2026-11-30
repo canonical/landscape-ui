@@ -17,7 +17,6 @@ import RepositoryProfileListActions from "../RepositoryProfileListActions";
 import { getCellProps, getRowProps } from "./helpers";
 import { ProfileAssociatedInstancesLink } from "@/features/profiles";
 import { pluralize } from "@/utils/_helpers";
-import classes from "./RepositoryProfileList.module.scss";
 
 const AssociatedCountCell: FC<{ readonly profile: RepositoryProfile }> = ({
   profile,
@@ -69,7 +68,6 @@ const RepositoryProfileList: FC<RepositoryProfileListProps> = ({
             <Button
               type="button"
               variant="link"
-              className={classes.nameButton}
               onClick={createPageParamsSetter({
                 sidePath: ["view"],
                 name: original.name,
