@@ -39,11 +39,7 @@ export default defineConfig({
       },
       {
         find: "@/components/form/CodeEditor",
-        replacement: resolve(import.meta.dirname, "src/tests/monacoMock.tsx"),
-      },
-      {
-        find: "@monaco-editor/react",
-        replacement: resolve(import.meta.dirname, "src/tests/monacoMock.tsx"),
+        replacement: resolve(import.meta.dirname, "src/tests/CodeEditorMock.tsx"),
       },
       {
         find: "@",

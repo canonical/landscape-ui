@@ -152,7 +152,10 @@ describe("AutoinstallFileForm", () => {
       "true",
     );
 
-    await user.type(screen.getByTestId("mock-monaco"), "\n# changed");
+    await user.type(
+      screen.getByRole("textbox", { name: "Code" }),
+      "\n# changed",
+    );
 
     expect(screen.getByRole("button", { name: "Add" })).not.toHaveAttribute(
       "aria-disabled",
@@ -166,7 +169,10 @@ describe("AutoinstallFileForm", () => {
     renderWithProviders(<AutoinstallFileForm {...props} />);
 
     await user.type(screen.getByRole("textbox", { name: "File name" }), "base");
-    await user.type(screen.getByTestId("mock-monaco"), "#cloud-config");
+    await user.type(
+      screen.getByRole("textbox", { name: "Code" }),
+      "#cloud-config",
+    );
     await user.click(screen.getByRole("button", { name: "Add" }));
 
     expect(props.onSubmit).toHaveBeenCalledWith({
@@ -186,7 +192,10 @@ describe("AutoinstallFileForm", () => {
     renderWithProviders(<AutoinstallFileForm {...props} />);
 
     await user.type(screen.getByRole("textbox", { name: "File name" }), "base");
-    await user.type(screen.getByTestId("mock-monaco"), "#cloud-config");
+    await user.type(
+      screen.getByRole("textbox", { name: "Code" }),
+      "#cloud-config",
+    );
     await user.click(screen.getByRole("button", { name: "Add" }));
 
     expect(onSubmit).toHaveBeenCalledWith({
@@ -205,7 +214,10 @@ describe("AutoinstallFileForm", () => {
     renderWithProviders(<AutoinstallFileForm {...props} />);
 
     await user.type(screen.getByRole("textbox", { name: "File name" }), "base");
-    await user.type(screen.getByTestId("mock-monaco"), "#cloud-config");
+    await user.type(
+      screen.getByRole("textbox", { name: "Code" }),
+      "#cloud-config",
+    );
     await user.click(screen.getByRole("button", { name: "Add" }));
 
     expect(props.onSubmit).not.toHaveBeenCalled();
@@ -225,7 +237,10 @@ describe("AutoinstallFileForm", () => {
     renderWithProviders(<AutoinstallFileForm {...props} />);
 
     await user.type(screen.getByRole("textbox", { name: "File name" }), "base");
-    await user.type(screen.getByTestId("mock-monaco"), "#cloud-config");
+    await user.type(
+      screen.getByRole("textbox", { name: "Code" }),
+      "#cloud-config",
+    );
     await user.click(screen.getByRole("button", { name: "Add" }));
 
     expect(
@@ -257,7 +272,10 @@ describe("AutoinstallFileForm", () => {
     renderWithProviders(<AutoinstallFileForm {...props} />);
 
     await user.type(screen.getByRole("textbox", { name: "File name" }), "base");
-    await user.type(screen.getByTestId("mock-monaco"), "#cloud-config");
+    await user.type(
+      screen.getByRole("textbox", { name: "Code" }),
+      "#cloud-config",
+    );
     await user.click(screen.getByRole("button", { name: "Add" }));
 
     const dialog = await screen.findByRole("dialog", {

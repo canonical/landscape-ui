@@ -91,7 +91,9 @@ describe("EditScriptForm", () => {
     expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue(
       "deploy",
     );
-    expect(screen.getByTestId("mock-monaco")).toHaveValue("echo from upload");
+    expect(screen.getByRole("textbox", { name: "Code" })).toHaveValue(
+      "echo from upload",
+    );
   });
 
   it("keeps existing title when uploading a file", async () => {
@@ -109,14 +111,16 @@ describe("EditScriptForm", () => {
     await user.upload(fileInput, file);
 
     expect(titleInput).toHaveValue(existingTitle);
-    expect(screen.getByTestId("mock-monaco")).toHaveValue("echo from upload");
+    expect(screen.getByRole("textbox", { name: "Code" })).toHaveValue(
+      "echo from upload",
+    );
   });
 
   it("updates code editor value", async () => {
     const user = userEvent.setup();
     renderWithProviders(<EditScriptForm script={script} />);
 
-    const editor = screen.getByTestId("mock-monaco");
+    const editor = screen.getByRole("textbox", { name: "Code" });
     await user.clear(editor);
     await user.type(editor, "echo changed");
 

@@ -1,4 +1,4 @@
-import SearchQueryEditor from "@/components/filter/SearchQueryEditor";
+import CodeEditor from "@/components/form/CodeEditor";
 import SidePanelFormButtons from "@/components/form/SidePanelFormButtons";
 import {
   getProfileTypes,
@@ -11,12 +11,10 @@ import { useFormik } from "formik";
 import type { FC } from "react";
 import { useMemo, useState } from "react";
 import { USG_STATUSES, WSL_STATUSES } from "./constants";
-import { configureSearchLanguage } from "./helpers/searchQueryLanguage";
+import { createSearchLanguage } from "./helpers/searchQueryLanguage";
 import { VALIDATION_SCHEMA } from "./helpers/searchQuerySchema";
 import { validateSearchQuery } from "./helpers/searchQueryValidation";
 import type { FormProps } from "./types";
-
-const INSTANCE_SEARCH_LANGUAGE_ID = "instance-search-query";
 
 interface SavedSearchFormProps {
   readonly initialValues: FormProps;
@@ -90,6 +88,11 @@ const SavedSearchForm: FC<SavedSearchFormProps> = ({
     [instanceSearchHelpTerms],
   );
 
+  const searchLanguage = useMemo(
+    () => createSearchLanguage(searchTerms, validationConfig),
+    [searchTerms, validationConfig],
+  );
+
   const handleSearchBlur = () => {
     formik.setFieldTouched("search", true, false);
     setSearchWarning(
@@ -116,13 +119,14 @@ const SavedSearchForm: FC<SavedSearchFormProps> = ({
         error={getFormikError(formik, "title")}
       />
 
-      <SearchQueryEditor
+      <CodeEditor
         label="Search query"
         required
         value={formik.values.search}
         onBlur={handleSearchBlur}
-        configureSearchLanguage={configureSearchLanguage}
-        languageConfig={validationConfig}
+        language={searchLanguage}
+        wrapLines
+        showGutter={false}
         onChange={(value) => {
           const newValue = value ?? "";
 
@@ -135,15 +139,6 @@ const SavedSearchForm: FC<SavedSearchFormProps> = ({
         }}
         error={getFormikError(formik, "search")}
         warning={searchWarning}
-        languageId={INSTANCE_SEARCH_LANGUAGE_ID}
-        terms={searchTerms}
-        options={{
-          wordWrap: "on",
-          automaticLayout: true,
-          lineNumbers: "off",
-          lineDecorationsWidth: 0,
-          lineNumbersMinChars: 0,
-        }}
       />
 
       <SidePanelFormButtons
