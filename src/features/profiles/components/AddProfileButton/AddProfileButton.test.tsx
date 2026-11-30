@@ -74,9 +74,6 @@ describe("AddProfileButton", () => {
 
     await user.hover(button);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(message);
-    expect(screen.getByTestId("tooltip-portal")).toHaveClass(
-      "p-tooltip--top-center",
-    );
     await user.unhover(button);
 
     await user.tab();

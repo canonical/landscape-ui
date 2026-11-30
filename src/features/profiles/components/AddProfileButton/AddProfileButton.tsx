@@ -1,5 +1,6 @@
-import { Button, Icon, Tooltip } from "@canonical/react-components";
+import { Button, Icon } from "@canonical/react-components";
 import { type FC } from "react";
+import { Tooltip } from "@/components/ui";
 import useProfiles from "@/hooks/useProfiles";
 import usePageParams from "@/hooks/usePageParams";
 
@@ -19,6 +20,11 @@ const AddProfileButton: FC<AddProfileButtonProps> = ({
     ? { className: "u-no-margin--bottom" }
     : { appearance: "positive", light: true };
 
+  const ARIASettings =
+    isInsideScriptHeader && hasActiveScripts === false
+      ? "Add an active script before adding a script profile."
+      : undefined;
+
   const openAddSidePanel = createPageParamsSetter({
     sidePath: ["add"],
     name: "",
@@ -32,23 +38,19 @@ const AddProfileButton: FC<AddProfileButtonProps> = ({
       onClick={openAddSidePanel}
       hasIcon
       disabled={isProfileLimitReached || hasActiveScripts === false}
-      aria-description={
-        hasActiveScripts === false
-          ? "Add an active script before adding a script profile."
-          : undefined
-      }
+      aria-description={ARIASettings}
     >
       <Icon name="plus" light={settings.light} />
       <span>Add profile</span>
     </Button>
   );
 
-  return hasActiveScripts === false ? (
+  return isInsideScriptHeader && hasActiveScripts === false ? (
     <Tooltip
       message="Add an active script before adding a script profile."
-      position="top-center"
+      preferredDirections={["inline-start", "block-start", "block-end"]}
     >
-      <span>{button}</span>
+      {button}
     </Tooltip>
   ) : (
     button
