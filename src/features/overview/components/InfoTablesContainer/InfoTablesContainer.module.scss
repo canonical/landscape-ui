@@ -38,15 +38,6 @@
   width: 35%;
 }
 
-.activityTitle,
-.singleLineCell {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .tableHeader {
   align-items: center;
   display: flex;
@@ -55,4 +46,15 @@
 
 :global(.p-tabs__list) {
   margin-bottom: $sph--small;
+}
+
+@layer app {
+  .activityTitle,
+  .singleLineCell {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
