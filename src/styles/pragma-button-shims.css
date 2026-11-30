@@ -10,17 +10,20 @@
  * gone. */
 
 @layer app {
-  /* 1. Font sizing (https://github.com/canonical/pragma-web/pull/1659):
+  /* 1. Font sizing (https://github.com/canonical/pragma-web/pull/1659,
+   *    https://github.com/canonical/pragma-web/issues/1733):
    *    `Button/styles.css` resolves `--button-font-size` on `:root` (16px) and
    *    never applies `font-size`, so buttons under `<html class="app">` inherit
    *    16px instead of the 14px app text tier. */
   :where(button.ds.button) {
     --font-size: var(--typography-text-primary-font-size);
+
     font-size: var(--font-size);
   }
 
   /* 2. Outlined secondary destructive icon colour
-   *    (https://github.com/canonical/pragma-web/pull/1659): enabled outlined
+   *    (https://github.com/canonical/pragma-web/pull/1659,
+   *    https://github.com/canonical/pragma-web/issues/1733): enabled outlined
    *    secondary destructive buttons should use `--color-icon` rather than red
    *    so the icon matches the neutral label colour. */
   :where(button.ds.button.secondary.destructive:not(.link, :disabled) > .icon) {
@@ -94,5 +97,44 @@
     min-inline-size: var(--density-line-height-effective);
     padding-block: 0;
     padding-inline: 0;
+  }
+
+  /* 6. Dense button inline padding
+   *    (https://github.com/canonical/pragma-web/issues/1736):
+   *    `Button/styles.css` hardcodes `--button-padding-inline-{start,end}` to
+   *    `var(--dimension-200)` (16px) even inside `.dense`, ignoring
+   *    `@canonical/styles`'s `--density-padding-inline` (16px comfortable, 8px
+   *    dense in `.app`). Preserve 8px leading-icon start padding in comfortable
+   *    mode, 0px icon-only padding (shim #5), and 0px link-button padding. */
+  :where(button.ds.button:not(.link):has(> .label)) {
+    --button-padding-inline-end: var(--density-padding-inline);
+  }
+
+  :where(button.ds.button:not(.link):has(> .label):not(:has(> .icon))) {
+    --button-padding-inline-start: var(--density-padding-inline);
+  }
+
+  /* 7. Tertiary resting and disabled surface
+   *    (https://github.com/canonical/pragma-web/issues/1731): `.tertiary` binds
+   *    `--modifier-surface` and `--modifier-surface-disabled` to opaque ghost
+   *    tokens (`#fff` light / `#262626` dark), painting an opaque box over
+   *    tinted surfaces (search bars, hovered list rows, panels). Keep native
+   *    hover/active fills untouched. */
+  :where(button.ds.button.tertiary:not(.link)) {
+    --modifier-surface: transparent;
+    --modifier-surface-disabled: transparent;
+  }
+
+  /* 8. Link-variant button layout alignment
+   *    (https://github.com/canonical/pragma-web/issues/1732):
+   *    `Button/styles.css` applies `text-align: center` and the block-button
+   *    density seat (`padding-block`, `line-height: var(--control-seat-line)`)
+   *    to `.ds.button.link`, centering wrapped table labels and inflating
+   *    inline/table row heights. Keep Pragma's default `text-decoration`
+   *    untouched. */
+  :where(button.ds.button.link) {
+    line-height: inherit;
+    padding-block: 0;
+    text-align: start;
   }
 }
