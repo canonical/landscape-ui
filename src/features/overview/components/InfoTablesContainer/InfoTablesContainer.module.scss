@@ -38,14 +38,6 @@
   width: 35%;
 }
 
-.singleLineCell {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .tableHeader {
   align-items: center;
   display: flex;
@@ -57,12 +49,11 @@
 }
 
 @layer app {
-  .activityTitle {
+  .activityTitle,
+  .singleLineCell {
     display: block;
     max-width: 100%;
     overflow: hidden;
-    padding-block: 0;
-    text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
