@@ -45,7 +45,6 @@ const MirrorsList: FC<MirrorsListProps> = ({ mirrors, emptyMsg }) => {
           <Button
             type="button"
             variant="link"
-            className={classes.nameButton}
             onClick={createPageParamsSetter({
               sidePath: ["view"],
               name: mirror.name,

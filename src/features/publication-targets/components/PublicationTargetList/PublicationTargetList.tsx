@@ -14,7 +14,6 @@ import StaticLink from "@/components/layout/StaticLink";
 import { ROUTES } from "@/libs/routes";
 import { pluralize } from "@/utils/_helpers";
 import LoadingState from "@/components/layout/LoadingState";
-import classes from "./PublicationTargetList.module.scss";
 
 interface PublicationTargetListProps {
   readonly targets: PublicationTarget[];
@@ -78,7 +77,6 @@ const PublicationTargetList: FC<PublicationTargetListProps> = ({ targets }) => {
             <Button
               type="button"
               variant="link"
-              className={classes.nameButton}
               onClick={createPageParamsSetter({
                 sidePath: ["view"],
                 name: row.original.publicationTargetId ?? "",
