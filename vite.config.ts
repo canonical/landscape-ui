@@ -156,7 +156,7 @@ export default defineConfig(({ mode }) => {
         // which Vite inserts after styles from shared component chunks.
         name: "global-styles-first",
         configResolved(config) {
-          base = config.base;
+          ({ base } = config);
         },
         transformIndexHtml(_html, { bundle }) {
           const asset =

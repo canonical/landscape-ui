@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { argv } from "node:process";
+import { URL } from "node:url";
 import { JSDOM } from "jsdom";
 
-const outDir = process.argv[2] ?? "dist";
+const outDir = argv[2] ?? "dist";
 const manifest = JSON.parse(
   readFileSync(join(outDir, ".vite/manifest.json"), "utf8"),
 );
