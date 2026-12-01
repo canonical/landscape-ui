@@ -183,6 +183,68 @@ describe("ScriptProfilesTab", () => {
     expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
   });
 
+  it.each([false, true])(
+    "does not show onboarding when the displayed profiles request fails (no active scripts: %s)",
+    async (noActiveScripts) => {
+      if (noActiveScripts) {
+        setEndpointStatus({ status: "empty", path: "scripts" });
+      }
+      server.use(
+        http.get(`${API_URL}script-profiles`, ({ request }) => {
+          const params = new URL(request.url).searchParams;
+          if (params.get("archived") === "active" && params.has("limit")) {
+            return HttpResponse.json({}, { status: 500 });
+          }
+          return HttpResponse.json({ results: [], count: 0 });
+        }),
+      );
+
+      renderWithProviders(<ScriptProfilesTab />);
+
+      expect(
+        await screen.findByText("Something went wrong"),
+      ).toBeInTheDocument();
+      expect(await screen.findByRole("searchbox")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Status" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("You haven't added any script profiles yet."),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "You need at least one active script to add a profile.",
+        ),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["/?search=profile", "/?status=archived", "/?status=all"])(
+    "does not request the onboarding count or block results for %s",
+    async (path) => {
+      const countRequest = vi.fn();
+      server.use(
+        http.get(`${API_URL}script-profiles`, ({ request }) => {
+          const params = new URL(request.url).searchParams;
+          if (params.get("archived") === "all" && params.get("limit") === "1") {
+            countRequest();
+            return HttpResponse.json({}, { status: 500 });
+          }
+          return HttpResponse.json({
+            results: scriptProfiles,
+            count: scriptProfiles.length,
+          });
+        }),
+      );
+
+      renderWithProviders(<ScriptProfilesTab />, undefined, path);
+
+      expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
+      expect(screen.getByRole("searchbox")).toBeInTheDocument();
+      expect(countRequest).not.toHaveBeenCalled();
+    },
+  );
+
   it("has a button to add a profile", async () => {
     renderWithProviders(<ScriptProfilesTab />);
 
