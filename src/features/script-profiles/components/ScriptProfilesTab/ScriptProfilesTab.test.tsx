@@ -5,6 +5,7 @@ import { scripts } from "@/tests/mocks/script";
 import { scriptProfiles } from "@/tests/mocks/scriptProfiles";
 import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
+import { useQueryClient } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -182,6 +183,77 @@ describe("ScriptProfilesTab", () => {
 
     expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
   });
+
+  it.each([false, true])(
+    "does not trust a cached zero while the count refetch is pending or fails (no active scripts: %s)",
+    async (noActiveScripts) => {
+      if (noActiveScripts) {
+        setEndpointStatus({ status: "empty", path: "scripts" });
+      }
+      let refetching = false;
+      const countRequest = vi.fn();
+      const countResponse = Promise.withResolvers<boolean>();
+      server.use(
+        http.get(`${API_URL}script-profiles`, async ({ request }) => {
+          const params = new URL(request.url).searchParams;
+          if (params.get("archived") === "all") {
+            countRequest();
+            if (refetching) {
+              await countResponse.promise;
+              return HttpResponse.json({}, { status: 500 });
+            }
+          }
+          const results = refetching ? scriptProfiles : [];
+          return HttpResponse.json({ results, count: results.length });
+        }),
+      );
+      const RefreshProfiles = () => {
+        const queryClient = useQueryClient();
+        return (
+          <button
+            type="button"
+            onClick={() => {
+              void queryClient.invalidateQueries({
+                queryKey: ["scriptProfiles"],
+              });
+            }}
+          >
+            Refresh profiles
+          </button>
+        );
+      };
+
+      const user = userEvent.setup();
+      renderWithProviders(
+        <>
+          <RefreshProfiles />
+          <ScriptProfilesTab />
+        </>,
+      );
+      expect(
+        await screen.findByText(
+          noActiveScripts
+            ? "You need at least one active script to add a profile."
+            : "You haven't added any script profiles yet.",
+        ),
+      ).toBeInTheDocument();
+
+      refetching = true;
+      await user.click(
+        screen.getByRole("button", { name: "Refresh profiles" }),
+      );
+      expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
+      expect(countRequest).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole("searchbox")).toBeInTheDocument();
+
+      countResponse.resolve(true);
+      expect(
+        await screen.findByText("Something went wrong"),
+      ).toBeInTheDocument();
+      expect(screen.getByText(scriptProfile.title)).toBeInTheDocument();
+      expect(screen.getByRole("searchbox")).toBeInTheDocument();
+    },
+  );
 
   it.each([false, true])(
     "does not show onboarding when the displayed profiles request fails (no active scripts: %s)",

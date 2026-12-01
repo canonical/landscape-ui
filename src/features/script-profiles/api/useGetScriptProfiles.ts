@@ -47,6 +47,7 @@ export const useGetScriptProfiles = (
     data: response,
     isPending,
     isSuccess,
+    isFetching,
   } = useQuery<
     AxiosResponse<ApiPaginatedResponse<ScriptProfile>>,
     AxiosError<ApiError>
@@ -62,5 +63,6 @@ export const useGetScriptProfiles = (
     scriptProfilesCount: response?.data.count,
     isGettingScriptProfiles: isPending,
     hasGotScriptProfiles: isSuccess,
+    isFetchingScriptProfiles: isFetching,
   };
 };

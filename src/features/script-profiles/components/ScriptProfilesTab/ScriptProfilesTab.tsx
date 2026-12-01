@@ -58,6 +58,8 @@ const ScriptProfilesTab: FC = () => {
   const {
     scriptProfilesCount: allScriptProfilesCount,
     isGettingScriptProfiles: isGettingAllScriptProfiles,
+    hasGotScriptProfiles: hasGotAllScriptProfiles,
+    isFetchingScriptProfiles: isFetchingAllScriptProfiles,
   } = useGetScriptProfiles(
     { listenToUrlParams: false },
     { archived: "all", limit: 1, offset: 0 },
@@ -118,6 +120,8 @@ const ScriptProfilesTab: FC = () => {
     !isFiltering &&
     hasGotScriptProfiles &&
     hasGotActiveScripts &&
+    hasGotAllScriptProfiles &&
+    !isFetchingAllScriptProfiles &&
     allScriptProfilesCount === 0;
 
   if (showEmptyState && activeScriptsCount === 0) {
