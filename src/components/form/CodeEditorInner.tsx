@@ -64,7 +64,7 @@ interface CodeEditorProps {
 }
 
 const KEYBOARD_HINT =
-  "Tab and Shift+Tab change indentation in this editor. To move focus out of it, press Esc, then Tab or Shift+Tab.";
+  "Press Esc (repeat to close menus or selections), then Tab to leave the editor.";
 
 const languages = {
   // The shell mode tags the shebang as `meta`, the same tag as YAML's `---`.

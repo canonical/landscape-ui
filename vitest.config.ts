@@ -50,7 +50,10 @@ export default defineConfig({
       },
       {
         find: "@/components/form/CodeEditor",
-        replacement: resolve(import.meta.dirname, "src/tests/CodeEditorMock.tsx"),
+        replacement: resolve(
+          import.meta.dirname,
+          "src/tests/CodeEditorMock.tsx",
+        ),
       },
       {
         find: "@",
