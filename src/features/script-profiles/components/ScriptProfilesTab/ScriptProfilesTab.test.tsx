@@ -82,7 +82,6 @@ describe("ScriptProfilesTab", () => {
       }),
     ).toBeInTheDocument();
   });
-
 });
 
 describe("Script profiles request params", () => {
