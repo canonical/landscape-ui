@@ -155,7 +155,7 @@ A beta branch is cut once per pulse, named for the `landscape-server` beta it sh
    python3 scripts/launchpad-beta.py copy <Debian version> --ppa <PPA> --marker Landscape-UI-Beta:<run ID>:<full SHA>
    ```
 
-   It checks that the published Jammy source came from the upload carrying this run's ID and SHA, copies that build to any missing series, and waits for both to publish. It is safe to rerun and stops on a mismatched build.
+   It checks that the published Jammy source came from the upload carrying this run's ID and SHA, then reads both Noble and Resolute before requesting anything; if either has another build, it stops without copying. It copies that build only to series with no publication and no earlier request, and waits for both to publish. A rerun leaves verified and pending copies alone. Launchpad copies are asynchronous and cannot be looked up through its API, so the command records each request locally before submitting it. If a recorded request still shows no publication, the command does not resubmit; it stops and tells you to check the copy notices on the PPA's `+packages` page. If the copy is in progress, wait and rerun. If it failed, or there is no notice and no publication, rerun with `--resubmit <series>`. The record is per machine, so one release owner should copy each run; if anyone else may have started a copy, check `+packages` first.
 
 3. Wait for the command to confirm both copies.
 4. Use **Re-run failed jobs** on the original Actions run. CI rereads Jammy, Noble and Resolute in one pass and passes only if all three publish this run's Jammy build; for a beta it then tags. A **Publication mismatch** error is not fixed by rerunning; investigate in Launchpad.

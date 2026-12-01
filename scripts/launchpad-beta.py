@@ -7,9 +7,13 @@ Launchpad login, to copy the published Jammy build to Noble and Resolute:
 
     python3 scripts/launchpad-beta.py copy VERSION --ppa PPA --marker MARKER
 
-The run's Actions job summary gives the exact command. The copy is safe to
-rerun. Afterwards, use Re-run failed jobs on the original run so CI verifies
-both copies.
+The run's Actions job summary gives the exact command. Rerunning it skips
+verified or pending copies and completes missing ones. Each copy request is
+recorded locally before it is submitted, because Launchpad copies are
+asynchronous and cannot be looked up; if a recorded request never shows up,
+the command stops with a check-and-resubmit procedure (--resubmit SERIES)
+instead of copying again. Afterwards, use Re-run failed jobs on the original
+run so CI verifies all three series.
 """
 
 import argparse
@@ -46,6 +50,10 @@ class NotReady(RuntimeError):
 
 class Conflict(RuntimeError):
     """Provenance or build identity disagrees; a rerun will not fix it."""
+
+
+class Timeout(RuntimeError):
+    """A bounded wait ended before Launchpad showed the expected state."""
 
 
 def collection(url, **params):
@@ -90,7 +98,7 @@ def wait_for(check, seconds, description):
         except (URLError, TimeoutError):
             print(f"Launchpad read failed; retrying {description}")
         if time.monotonic() >= deadline:
-            raise RuntimeError(f"Timed out waiting for {description}")
+            raise Timeout(f"Timed out waiting for {description}")
         time.sleep(20)
 
 
@@ -263,21 +271,83 @@ class Publication:
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
                 summary.write(text + "\n")
 
-    def copy(self, archive, wait_seconds=3600):
-        """Release owner, locally: copy this run's published Jammy build. Safe to rerun."""
+    def journal_path(self):
+        """Where this machine records copy requests for this run.
+
+        Launchpad copies are asynchronous, and its API cannot list queued or
+        failed copy jobs, so a missing publication does not prove that no copy
+        was requested. Each request is recorded here before it is submitted.
+        """
+        state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
+        run_id = self.run_marker.split(":")[1]
+        return state / "landscape-ui-beta" / f"{self.owner}_{self.archive_name}_{self.version}_run{run_id}.json"
+
+    def read_journal(self):
+        path = self.journal_path()
+        return json.loads(path.read_text()) if path.exists() else {}
+
+    def write_journal(self, journal):
+        path = self.journal_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(".tmp")
+        with open(temporary, "w") as file:
+            json.dump(journal, file, indent=2)
+            file.flush()
+            os.fsync(file.fileno())
+        temporary.replace(path)
+
+    def unknown_outcome(self, series, entry):
+        packages = f"https://launchpad.net/~{self.owner}/+archive/ubuntu/{self.archive_name}/+packages"
+        return (
+            f"{series}: a copy of {self.version} was {entry['state']} from this machine at {entry['at']}, "
+            f"but no {series} publication is visible. Launchpad copies run asynchronously and its API "
+            "cannot report queued or failed copies, so this command will not submit it again on its own. "
+            f"Check the copy notices at the top of {packages}: if a copy of {self.package} {self.version} "
+            f"to {series} is in progress, wait for it and rerun this command; if that copy failed, or there is "
+            f"no notice and still no {series} publication, rerun with --resubmit {series}"
+        )
+
+    def copy(self, archive, wait_seconds=3600, resubmit=()):
+        """Release owner, locally: copy this run's published Jammy build.
+
+        Never submits a copy whose earlier request has no visible outcome,
+        unless the owner names that series with resubmit.
+        """
         jammy_build = self.jammy_build()
-        for series in DESTINATIONS:
-            state = self.destination(series, jammy_build)
-            if state == "missing":
-                archive.copyPackage(source_name=self.package, version=self.version, from_archive=archive,
-                                    from_series=JAMMY, to_series=series, from_pocket="Release",
-                                    to_pocket="Release", include_binaries=True)
-                print(f"Requested copy of {self.version} from {JAMMY} to {series}")
-            else:
+        # Read both destinations before any write: a conflict anywhere stops all copies.
+        states = {series: self.destination(series, jammy_build) for series in DESTINATIONS}
+        journal = self.read_journal()
+        for series, state in states.items():
+            if state != "missing" and series in journal:
+                del journal[series]  # Launchpad now shows the requested copy.
+        unknown = [series for series, state in states.items()
+                   if state == "missing" and series in journal and series not in resubmit]
+        if unknown:
+            self.write_journal(journal)
+            raise NotReady(". ".join(self.unknown_outcome(series, journal[series]) for series in unknown))
+        for series, state in states.items():
+            if state != "missing":
                 print(f"{series}: {state}; not copying again")
+                continue
+            # Record the intent first: an interruption during the request still counts as requested.
+            journal[series] = {"state": "possibly submitted", "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                               "marker": self.run_marker, "jammy_build": jammy_build}
+            self.write_journal(journal)
+            archive.copyPackage(source_name=self.package, version=self.version, from_archive=archive,
+                                from_series=JAMMY, to_series=series, from_pocket="Release",
+                                to_pocket="Release", include_binaries=True)
+            journal[series]["state"] = "submitted"
+            self.write_journal(journal)
+            print(f"Requested copy of {self.version} from {JAMMY} to {series}")
         for series in DESTINATIONS:
-            wait_for(lambda: self.verified_copy(series, jammy_build), wait_seconds, f"{series} copy publication")
+            try:
+                wait_for(lambda: self.verified_copy(series, jammy_build), wait_seconds, f"{series} copy publication")
+            except Timeout:
+                raise NotReady(f"{series} does not publish the copy of {self.version} yet. Do not resubmit: "
+                               "rerun this command later, and it will check the copy without requesting "
+                               "it again") from None
             print(f"{series} publishes {self.version} from {jammy_build}")
+        self.write_journal({})
         print("Both copies verified. Use Re-run failed jobs on the original Actions run.")
 
     def verify(self):
@@ -313,9 +383,14 @@ def main():
     parser.add_argument("--ppa", choices=STAGES, required=True)
     parser.add_argument("--marker", required=True, help="Landscape-UI-Beta:<run ID>:<full SHA>")
     parser.add_argument("--directory", type=Path)
+    parser.add_argument("--resubmit", action="append", choices=DESTINATIONS, default=[],
+                        help="copy only: submit this series again after checking that its earlier "
+                             "copy request failed or never reached Launchpad")
     args = parser.parse_args()
     if args.command == "upload" and args.directory is None:
         parser.error("--directory is required for upload")
+    if args.resubmit and args.command != "copy":
+        parser.error("--resubmit applies only to copy")
     stage = STAGES[args.ppa]
     if not re.fullmatch(rf"[0-9]{{2}}\.(?:04|10)~{stage}\.[1-9][0-9]*(?:\.[1-9][0-9]*)?-0landscape0", args.version):
         parser.error(f"{args.ppa} accepts only YY.MM~{stage}.N[.R]-0landscape0 versions")
@@ -330,7 +405,7 @@ def main():
         elif args.command == "verify":
             publication.verify()
         else:
-            publication.copy(copy_archive(publication.owner, publication.archive_name))
+            publication.copy(copy_archive(publication.owner, publication.archive_name), resubmit=args.resubmit)
     except Conflict as error:
         report("Publication mismatch", f"{error}. Investigate in Launchpad; rerunning will not fix this.")
     except NotReady as error:

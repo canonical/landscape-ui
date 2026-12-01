@@ -64,7 +64,15 @@ On a beta push, asset publication must succeed before the upload. A run whose be
    python3 scripts/launchpad-beta.py copy <Debian version> --ppa <PPA> --marker Landscape-UI-Beta:<run ID>:<full SHA>
    ```
 
-   It finds the Jammy upload whose `.changes` carries that run's ID and SHA, confirms the published Jammy source came from that upload (its `packageupload_link`), and takes the build ID of its published `landscape-dashboard` binary. It then copies the existing build, binaries included, to Noble and Resolute in the same PPA. It never rebuilds or uploads, and waits (bounded) until both copies publish. It is safe to rerun: it skips a destination that already publishes the Jammy build or has a copy in progress, completes a missing one, and stops if a destination has another build. The alpha→daily and beta→beta guards apply to it too.
+   It finds the Jammy upload whose `.changes` carries that run's ID and SHA, confirms the published Jammy source came from that upload (its `packageupload_link`), and takes the build ID of its published `landscape-dashboard` binary. It then copies the existing build, binaries included, to Noble and Resolute in the same PPA. It never rebuilds or uploads, and waits (bounded) until both copies publish. The alpha→daily and beta→beta guards apply to it too.
+
+   **What a rerun guarantees.** Before any copy request, the command reads both Noble and Resolute; if either publishes another build, it stops without copying anything. A destination that already publishes the Jammy build, or shows a pending copy, is left alone, and only a destination with no publication and no recorded request is copied. Launchpad copies are asynchronous and its API cannot list queued or failed copy jobs, so a missing publication does not prove nothing was requested. The command therefore records each request in `~/.local/state/landscape-ui-beta/` (or `$XDG_STATE_HOME`) before submitting it, and will not submit that series again on its own while no publication is visible. Instead it stops with this procedure:
+
+   1. Open the PPA's `+packages` page and read the copy notices at the top.
+   2. If a copy of the package and version to that series is in progress, wait for it to finish, then rerun the command. It completes without a new request.
+   3. If that copy failed, or there is no notice and still no publication, rerun with `--resubmit <series>`.
+
+   The record exists only on the machine that made the request. One release owner should copy a given run. If someone else may have started a copy, check the `+packages` page before running the command. A wait that times out after submission also says not to resubmit: rerun later, and the command checks the copy without requesting it again.
 
 4. After the command confirms both copies, the owner uses **Re-run failed jobs** on the original run. `resolve-publication` rereads all three series on every attempt, applying the same provenance check, and passes only if Jammy, Noble and Resolute all publish the exact version from this run's Jammy build ID. Jammy acceptance alone never authorizes a tag. A beta is tagged only after that pass; an alpha never is.
 

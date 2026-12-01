@@ -1,5 +1,6 @@
 """Local beta release rehearsal: python3 scripts/test-beta-release.py."""
 
+import json
 import os
 from configparser import MissingSectionHeaderError
 from pathlib import Path
@@ -264,6 +265,7 @@ class LocalCopyAndVerification(unittest.TestCase):
         self.build_states = []
         self.waits = []
         self.publish("jammy", upload=self.UPLOAD)
+        self.copies_visible = True  # False: Launchpad accepted the request but shows nothing yet.
         self.archive = Mock()
 
         def copy(**kwargs):
@@ -272,12 +274,16 @@ class LocalCopyAndVerification(unittest.TestCase):
                              ("jammy", "Release", "Release"))
             self.assertIs(kwargs["from_archive"], self.archive)
             self.assertTrue(kwargs["include_binaries"])
-            self.pend(kwargs["to_series"])
+            if self.copies_visible:
+                self.pend(kwargs["to_series"])
 
         self.archive.copyPackage.side_effect = copy
         summary = tempfile.NamedTemporaryFile("r", suffix=".md")
         self.addCleanup(summary.close)
         self.summary = summary
+        state = tempfile.TemporaryDirectory()
+        self.addCleanup(state.cleanup)
+        self.state = Path(state.name)
         for patcher in (
             patch.object(self.publication, "run_upload", side_effect=lambda: self.upload),
             patch.object(self.publication, "sources", side_effect=lambda series, status: iter(
@@ -287,7 +293,7 @@ class LocalCopyAndVerification(unittest.TestCase):
             patch.dict(GLOBALS, {"wait_for": self.wait,
                                  "collection": Mock(side_effect=lambda *a, **k: iter(self.build_states))}),
             patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": summary.name, "GITHUB_SERVER_URL": "https://github.com",
-                                    "GITHUB_REPOSITORY": "canonical/landscape-ui"}),
+                                    "GITHUB_REPOSITORY": "canonical/landscape-ui", "XDG_STATE_HOME": state.name}),
             patch("time.sleep", side_effect=AssertionError("no sleeping")),
             patch("sys.stdout"),
         ):
@@ -314,8 +320,12 @@ class LocalCopyAndVerification(unittest.TestCase):
             if (series, "Pending") in self.publications:
                 self.publish(series)
         if not check():
-            raise RuntimeError(f"Timed out waiting for {description}")
+            raise LP["Timeout"](f"Timed out waiting for {description}")
         return True
+
+    def journal(self):
+        files = list(self.state.glob("landscape-ui-beta/*.json"))
+        return json.loads(files[0].read_text()) if files else None
 
     def copied_to(self):
         return [call.kwargs["to_series"] for call in self.archive.copyPackage.call_args_list]
@@ -424,10 +434,67 @@ class LocalCopyAndVerification(unittest.TestCase):
         self.publish("noble")
         self.publication.copy(self.archive)
         self.assertEqual(self.copied_to(), ["resolute"])
+        self.assertEqual(self.journal(), {})  # Cleared once both copies publish.
         self.publication.copy(self.archive)  # Both verified: nothing is copied again.
         self.assertEqual(self.copied_to(), ["resolute"])
         self.waits.clear()
         self.publication.verify()
+
+    def test_conflict_in_either_destination_stops_before_any_copy(self):
+        self.publish("resolute", build="unrelated-build")  # Noble is missing and would be copied first.
+        with self.assertRaisesRegex(LP["Conflict"], "resolute publishes .*unrelated-build"):
+            self.publication.copy(self.archive)
+        self.archive.copyPackage.assert_not_called()
+        self.assertIsNone(self.journal())
+
+    def test_submitted_copy_with_no_visible_publication_is_not_resubmitted(self):
+        self.publish("noble")
+        self.copies_visible = False
+        with self.assertRaisesRegex(LP["NotReady"], "resolute does not publish .* Do not resubmit"):
+            self.publication.copy(self.archive)
+        self.assertEqual(self.copied_to(), ["resolute"])
+        self.assertEqual(self.journal()["resolute"]["state"], "submitted")
+
+        # Next invocation: still nothing visible, so the outcome is unknown.
+        packages = "https://launchpad.net/~landscape/+archive/ubuntu/self-hosted-beta/+packages"
+        with self.assertRaises(LP["NotReady"]) as unknown:
+            self.publication.copy(self.archive)
+        for text in ("resolute: a copy of", "was submitted", "will not submit it again", packages,
+                     "--resubmit resolute"):
+            self.assertIn(text, str(unknown.exception))
+        self.assertEqual(self.copied_to(), ["resolute"])
+
+        # The queued copy appears later: the rerun completes it without a new request.
+        self.pend("resolute")
+        self.publication.copy(self.archive)
+        self.assertEqual(self.copied_to(), ["resolute"])
+        self.assertEqual(self.journal(), {})
+
+    def test_owner_resubmits_only_after_checking(self):
+        self.publish("noble")
+        self.copies_visible = False
+        with self.assertRaises(LP["NotReady"]):
+            self.publication.copy(self.archive)
+        self.copies_visible = True  # The first request failed; the owner saw it on +packages.
+        self.publication.copy(self.archive, resubmit=["resolute"])
+        self.assertEqual(self.copied_to(), ["resolute", "resolute"])
+
+    def test_interruption_during_the_request_counts_as_possibly_submitted(self):
+        self.archive.copyPackage.side_effect = KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            self.publication.copy(self.archive)
+        self.assertEqual(self.journal()["noble"]["state"], "possibly submitted")
+        self.archive.copyPackage.side_effect = None
+        with self.assertRaisesRegex(LP["NotReady"], "noble: a copy of .* was possibly submitted"):
+            self.publication.copy(self.archive)
+        self.assertEqual(self.archive.copyPackage.call_count, 1)
+
+    def test_resubmit_is_only_for_copy(self):
+        argv = ["launchpad-beta.py", "verify", DEBIAN, "--ppa", "landscape/self-hosted-beta", "--marker", MARKER,
+                "--resubmit", "noble"]
+        with patch.object(sys, "argv", argv), patch("sys.stderr"), self.assertRaises(SystemExit) as exited:
+            LP["main"]()
+        self.assertEqual(exited.exception.code, 2)
 
     def test_copy_does_not_repeat_a_requested_copy(self):
         self.pend("noble")
