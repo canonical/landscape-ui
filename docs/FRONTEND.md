@@ -153,11 +153,13 @@ Pragma is Canonical's next-generation design system and the successor to vanilla
 `@canonical/ds-assets`; component migration remains incremental, so many surfaces still use vanilla
 and `@canonical/react-components`.
 
-`src/main.tsx` loads the Vanilla SCSS bundle first, then `@canonical/styles`, then
-`@canonical/react-ds-global-form/dist/esm/index.css`. `@canonical/styles` brings in the active
-global design tokens, reset, and typography rules; the form stylesheet provides package-level CSS
-variables for future Pragma form components. These are Vite side-effect imports rather than SCSS
-`@import`s because the package CSS entrypoints resolve correctly from the Vite entrypoint.
+Vite links `src/styles/index.scss` (Vanilla and Landscape's global styles) as the first
+stylesheet in the HTML. In production it is a separate build entry so component CSS wins
+when selectors have equal specificity. Keep this bundle out of `src/main.tsx`: importing it
+there lets Vite emit it after shared component styles in production.
+
+`src/main.tsx` imports `@canonical/styles` for global design tokens, reset, and typography,
+and `@canonical/react-ds-global-form/dist/esm/index.css` for Pragma form variables.
 
 `src/main.tsx` also imports `@canonical/styles/fonts`, which provides the `Ubuntu Sans` font
 family used by Pragma's typography tokens. This is required even while vanilla-framework remains
