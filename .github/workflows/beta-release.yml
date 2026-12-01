@@ -173,7 +173,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # The only job with a Launchpad secret: the signing key. The environment's
-    # deployment branches limit it to beta/**.
+    # deployment branch rule is beta/*.
     environment: launchpad-beta
     permissions:
       contents: read
