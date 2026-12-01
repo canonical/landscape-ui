@@ -1,13 +1,24 @@
 #!/usr/bin/env python3
-"""Upload a signed Jammy source and verify publication of its binary copies."""
+"""Publish a dashboard alpha or beta to Launchpad from its Jammy source upload.
+
+GitHub Actions runs `preflight`, `upload` (signs and uploads the Jammy source)
+and `verify` (read-only). The release owner runs `copy` locally, with their own
+Launchpad login, to copy the published Jammy build to Noble and Resolute:
+
+    python3 scripts/launchpad-beta.py copy VERSION --ppa PPA --marker MARKER
+
+The run's Actions job summary gives the exact command. The copy is safe to
+rerun. Afterwards, use Re-run failed jobs on the original run so CI verifies
+both copies.
+"""
 
 import argparse
-from configparser import Error as ConfigError
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import time
 from urllib.error import HTTPError, URLError
@@ -16,7 +27,10 @@ from urllib.request import Request, urlopen
 
 
 API = "https://api.launchpad.net/devel"
-PPAS = ("landscape/self-hosted-beta", "landscape/self-hosted-daily")
+PACKAGE = "landscape-dashboard"
+# Each PPA accepts only its own release stage. Alpha versions rehearse the beta
+# path in the daily PPA; remove them once betas run in production.
+STAGES = {"landscape/self-hosted-beta": "beta", "landscape/self-hosted-daily": "alpha"}
 SERIES = ("jammy", "noble", "resolute")  # Keep aligned with landscape-server.
 JAMMY, *DESTINATIONS = SERIES
 FAILED_BUILD_STATES = {
@@ -72,35 +86,13 @@ def wait_for(check, seconds, description):
         time.sleep(20)
 
 
-def copy_archive(owner, archive_name, credentials, cache):
-    from launchpadlib.credentials import RequestTokenAuthorizationEngine
-    from launchpadlib.launchpad import Launchpad
-    from lazr.restfulclient.errors import CredentialsFileError
-
-    message = "Launchpad copy credentials are missing or invalid; renew LAUNCHPAD_COPY_CREDENTIALS"
-
-    class NonInteractiveAuthorization(RequestTokenAuthorizationEngine):
-        def __call__(self, credentials, credential_store):
-            raise RuntimeError(message)
-
-    path = Path(cache) / "credentials"
-    path.touch(mode=0o600)
-    path.write_text(credentials)
-    engine = NonInteractiveAuthorization("production", application_name="landscape-ui-beta-copy")
-    try:
-        lp = Launchpad.login_with(engine.application_name, "production", cache, timeout=30,
-                                  credentials_file=str(path), authorization_engine=engine, version="devel")
-    except (ConfigError, CredentialsFileError):
-        raise RuntimeError(message) from None
-    return lp.people[owner].getPPAByName(name=archive_name)
-
-
 class Publication:
     def __init__(self, ppa, version, marker):
+        self.run_marker = marker
         self.ppa = ppa
         self.owner, self.archive_name = ppa.split("/")
         self.archive = f"{API}/~{self.owner}/+archive/ubuntu/{self.archive_name}"
-        self.package = "landscape-dashboard-rehearsal" if ppa == PPAS[1] else "landscape-dashboard"
+        self.package = PACKAGE
         self.version = version
         self.marker = f"{marker}:{JAMMY}"
 
@@ -122,7 +114,8 @@ class Publication:
                 continue
             changes = fresh(upload["changes_file_url"]).decode("utf-8")
             if f"   * {self.marker}" not in changes.splitlines():
-                raise RuntimeError(f"{JAMMY} already accepted {self.version} from a different run")
+                raise RuntimeError(f"{JAMMY} already accepted {self.version} from a different run. "
+                                   "Rerun that original run, or publish a new version")
             return True
         return False
 
@@ -137,6 +130,7 @@ class Publication:
     def upload(self, directory):
         if self.accepted():
             print(f"{JAMMY} already accepted {self.version} from this run; skipping upload")
+            self.handoff()
             return
         self.preflight()
         path = directory / JAMMY / f"{self.package}_{self.version}_source.changes"
@@ -160,6 +154,7 @@ class Publication:
             result = subprocess.run(["dput", "ppa:" + self.ppa, path.name], cwd=path.parent, env=env)
             print(f"dput exited {result.returncode}; checking Launchpad for source acceptance")
         wait_for(self.accepted, 600, "Jammy source acceptance")
+        self.handoff()
 
     def binary_build(self, series):
         builds = set()
@@ -195,57 +190,123 @@ class Publication:
             raise RuntimeError(f"{series} {self.version} was not copied from the verified Jammy build")
         return True
 
-    def copy_missing(self):
+    def copy_command(self):
+        return f"python3 scripts/launchpad-beta.py copy {self.version} --ppa {self.ppa} --marker {self.run_marker}"
+
+    def handoff(self, missing=()):
+        """Record what the release owner copies, and how to resume, in the job summary."""
+        _, run_id, sha = self.run_marker.split(":")
+        server, repository = os.environ.get("GITHUB_SERVER_URL"), os.environ.get("GITHUB_REPOSITORY")
+        run = f"[run {run_id}]({server}/{repository}/actions/runs/{run_id})" if server and repository else f"run {run_id}"
+        heading = (f"Missing copies in {', '.join(missing)}" if missing
+                   else "Copy the Jammy build to Noble and Resolute")
+        lines = [
+            f"### {heading}", "",
+            "| PPA | Package | Debian version | Run | Commit |",
+            "| --- | --- | --- | --- | --- |",
+            f"| `{self.ppa}` | `{self.package}` | `{self.version}` | {run_id} | `{sha}` |", "",
+            f"1. Wait until the {JAMMY} binary is published in the PPA.",
+            "2. From a landscape-ui checkout, with `python3-launchpadlib` installed and a Launchpad "
+            "login that can copy packages within the PPA, run:", "",
+            "   ```", f"   {self.copy_command()}", "   ```", "",
+            f"3. Use **Re-run failed jobs** on {run}. CI verifies the Jammy build in "
+            f"{' and '.join(DESTINATIONS)}"
+            + (" before tagging." if STAGES[self.ppa] == "beta" else "; alphas are never tagged."), "",
+        ]
+        text = "\n".join(lines)
+        print(text)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                summary.write(text + "\n")
+
+    def destination(self, series, jammy_build):
+        """verified, pending (copy requested, not yet built) or missing; raises on another build."""
+        if self.verified_copy(series, jammy_build):
+            return "verified"
+        if any(next(self.sources(series, status), None) for status in ("Pending", "Published")):
+            return "pending"
+        return "missing"
+
+    def published_jammy_build(self):
+        # Provenance: the accepted Jammy source must carry this run's ID and SHA.
+        if not self.accepted():
+            raise RuntimeError(f"No accepted {JAMMY} upload of {self.version} in {self.ppa} from this run")
+        jammy_build = self.binary_build(JAMMY)
+        if not jammy_build:
+            raise RuntimeError(f"The {JAMMY} binary of {self.version} is not published yet; "
+                               "wait for it, then run this command again")
+        return jammy_build
+
+    def copy(self, archive, wait_seconds=3600):
+        """Release owner, locally: copy the existing Jammy build. Safe to rerun."""
+        jammy_build = self.published_jammy_build()
+        for series in DESTINATIONS:
+            state = self.destination(series, jammy_build)
+            if state == "missing":
+                archive.copyPackage(source_name=self.package, version=self.version, from_archive=archive,
+                                    from_series=JAMMY, to_series=series, from_pocket="Release",
+                                    to_pocket="Release", include_binaries=True)
+                print(f"Requested copy of {self.version} from {JAMMY} to {series}")
+            else:
+                print(f"{series}: {state}; not copying again")
+        for series in DESTINATIONS:
+            wait_for(lambda: self.verified_copy(series, jammy_build), wait_seconds, f"{series} copy publication")
+            print(f"{series} publishes {self.version} from {jammy_build}")
+        print("Both copies verified. Use Re-run failed jobs on the original Actions run.")
+
+    def verify(self):
+        """Actions, read-only: wait for Launchpad, never for a person."""
         wait_for(self.accepted, 120, "Jammy source acceptance for this run")
         jammy_build = wait_for(lambda: self.binary_build(JAMMY), 10800, "Jammy binary publication")
-        with tempfile.TemporaryDirectory() as cache:
-            self.copy_targets(jammy_build, cache)
+        states = {series: self.destination(series, jammy_build) for series in DESTINATIONS}
+        missing = [series for series, state in states.items() if state == "missing"]
+        if missing:
+            self.handoff(missing)
+            raise RuntimeError(f"{' and '.join(missing)} has no copy of {self.version} yet. "
+                               f"Run `{self.copy_command()}` locally, then Re-run failed jobs on this run")
+        for series, state in states.items():
+            if state == "pending":
+                # A copy the owner already requested; Launchpad finishes it without them.
+                wait_for(lambda: self.verified_copy(series, jammy_build), 3600, f"{series} copy publication")
+        print(f"{' and '.join(DESTINATIONS)} publish {self.version} from {jammy_build}")
 
-    def copy_targets(self, jammy_build, cache):
-        archive = None
-        pending = []
-        for series in DESTINATIONS:
-            if self.verified_copy(series, jammy_build):
-                print(f"{series} already published {self.version} from {jammy_build}")
-                continue
-            pending.append(series)
-            if any(next(self.sources(series, status), None) for status in ("Pending", "Published")):
-                continue  # An existing publication is verified below, never overwritten.
-            credentials = os.environ.get("LAUNCHPAD_COPY_CREDENTIALS")
-            if not credentials:
-                raise RuntimeError(f"Copy existing binaries for {self.version} from Jammy to missing "
-                                   f"series in {self.ppa}, then rerun the original failed jobs")
-            if archive is None:
-                archive = copy_archive(self.owner, self.archive_name, credentials, cache)
-            archive.copyPackage(source_name=self.package, version=self.version, from_archive=archive,
-                                from_series=JAMMY, to_series=series, from_pocket="Release",
-                                to_pocket="Release", include_binaries=True)
-        for series in pending:
-            wait_for(lambda: self.verified_copy(series, jammy_build), 3600, f"{series} copied Jammy binary publication")
-            print(f"{series} published {self.version} from {jammy_build}")
+
+def copy_archive(owner, archive_name):
+    # The release owner's own Launchpad login (browser authorization, cached in the keyring).
+    from launchpadlib.launchpad import Launchpad
+
+    lp = Launchpad.login_with("landscape-ui-beta-copy", "production", version="devel")
+    return lp.people[owner].getPPAByName(name=archive_name)
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("preflight", "upload", "copy"))
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=("preflight", "upload", "verify", "copy"))
     parser.add_argument("version")
-    parser.add_argument("--ppa", choices=PPAS, required=True)
-    parser.add_argument("--marker", required=True)
+    parser.add_argument("--ppa", choices=STAGES, required=True)
+    parser.add_argument("--marker", required=True, help="Landscape-UI-Beta:<run ID>:<full SHA>")
     parser.add_argument("--directory", type=Path)
     args = parser.parse_args()
     if args.command == "upload" and args.directory is None:
         parser.error("--directory is required for upload")
-    rehearsal = re.fullmatch(r"0~rehearsal\.[1-9][0-9]*-0landscape0", args.version)
-    beta = re.fullmatch(r"[0-9]{2}\.(?:04|10)~beta\.[1-9][0-9]*(?:\.[1-9][0-9]*)?-0landscape0", args.version)
-    if not (rehearsal if args.ppa == PPAS[1] else beta):
-        parser.error("The daily PPA requires a dedicated rehearsal version; the beta PPA forbids it")
+    stage = STAGES[args.ppa]
+    if not re.fullmatch(rf"[0-9]{{2}}\.(?:04|10)~{stage}\.[1-9][0-9]*(?:\.[1-9][0-9]*)?-0landscape0", args.version):
+        parser.error(f"{args.ppa} accepts only YY.MM~{stage}.N[.R]-0landscape0 versions")
+    if not re.fullmatch(r"Landscape-UI-Beta:[1-9][0-9]*:[0-9a-f]{40}", args.marker):
+        parser.error("--marker must be Landscape-UI-Beta:<run ID>:<full SHA>")
     publication = Publication(args.ppa, args.version, args.marker)
-    if args.command == "preflight":
-        publication.preflight()
-    elif args.command == "upload":
-        publication.upload(args.directory)
-    else:
-        publication.copy_missing()
+    try:
+        if args.command == "preflight":
+            publication.preflight()
+        elif args.command == "upload":
+            publication.upload(args.directory)
+        elif args.command == "verify":
+            publication.verify()
+        else:
+            publication.copy(copy_archive(publication.owner, publication.archive_name))
+    except RuntimeError as error:
+        print(f"::error::{error}" if os.environ.get("GITHUB_ACTIONS") else f"error: {error}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

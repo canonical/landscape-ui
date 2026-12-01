@@ -46,17 +46,35 @@ Runs `scripts/beta-version-update.cjs` and opens a `beta-prep/<version>` PR agai
 
 ## Beta Release and PPA Build (`beta-release.yml`)
 
-**Trigger:** push → `beta/**`; manual dispatch for the daily PPA rehearsal. A beta push routes an unprepared branch to prep, a prepared untagged version to publication, or an already tagged version to skip. Publication validates the exact UI heading and Debian version, builds `/portal/` once and retains the dist and source artifacts for 30 days. It does not open a Version Packages PR.
+**Trigger:** push → `beta/**` (no manual dispatch). A beta push routes an unprepared branch to prep, a prepared untagged version to publication, or an already tagged version to skip. Publication validates the exact UI heading and Debian version, builds `/portal/` once and retains the dist and source artifacts for 30 days. It does not open a Version Packages PR.
+
+**Trust boundary:** only `upload-jammy` runs in the `launchpad-beta` environment, whose deployment branches are limited to `beta/**`, and it holds the only Launchpad secret, `LAUNCHPAD_GPG_PRIVATE_KEY`. Actions has no Launchpad copy credential. The reviewed `beta-prep/*` merge is the approval; the environment adds none. The key lives only in the environment, never as a repository secret: a repository secret would still be readable from an environment job and from any branch's workflow. `resolve-publication` only reads the public Launchpad API.
 
 The workflow signs and uploads only the Jammy source with `LAUNCHPAD_GPG_PRIVATE_KEY`. It checks Launchpad for acceptance even after an ambiguous `dput` result; the accepted upload must match the original run and SHA.
 
 On a beta push, asset publication must succeed before the upload. A run whose beta branch has advanced before the asset push fails there; use the run for the current tip. An asset push can succeed before a later PPA failure, so the asset branch alone does not establish that a beta shipped. Locally, beta metadata validation requires `dpkg-parsechangelog` for prepared branches.
 
-After the Jammy binary publishes, the workflow uses `LAUNCHPAD_COPY_CREDENTIALS` to copy existing binaries within the same PPA to missing Noble and Resolute series. It verifies the exact version and Jammy build identity in both destinations before tagging. If copy credentials are unavailable, the release owner can copy existing binaries in Launchpad and **Re-run failed jobs** on the original run to verify them. Inbox access is not needed.
+**Copies are made by the release owner, locally, for every alpha and beta.** The order is: Jammy binary published → local copy → **Re-run failed jobs** on the original run → CI verification.
 
-**Daily PPA rehearsal:** After merge, dispatch **Beta Release and PPA Build** from `main`. Dispatch uses a run-ID version of `landscape-dashboard-rehearsal` so it cannot replace the daily dashboard. All Launchpad operations target `landscape/self-hosted-daily`; the rehearsal skips the asset push and release tag. Select **exercise-retry** to fail once after Jammy acceptance. Use **Re-run failed jobs** on that same run: check the retained `beta-source` artifact ID and digest and compare the logged source file checksums across attempts. Confirm signing and upload are skipped because Launchpad already accepted the original run's source, then verify both copies.
+1. `upload-jammy` writes the PPA, package, full Debian version, run ID, commit and exact copy command to its job summary.
+2. `resolve-publication` waits (bounded) for the Jammy binary. If Noble or Resolute has no copy yet, it fails, naming the missing series and repeating the command in its summary. It never waits for a person.
+3. Once the Jammy binary is published, the release owner runs the command from a landscape-ui checkout, with `python3-launchpadlib` installed and their own Launchpad login (browser authorization on first use):
 
-`beta-sbom.yml` scans the exact build SHA in parallel and retains a version-and-SHA-specific SPDX artifact for 90 days; it is not a tag dependency. Run `python3 scripts/test-beta-release.py` for local routing and publication checks.
+   ```sh
+   python3 scripts/launchpad-beta.py copy <Debian version> --ppa <PPA> --marker Landscape-UI-Beta:<run ID>:<full SHA>
+   ```
+
+   It confirms that the accepted Jammy source carries that run's ID and SHA and that the Jammy binary is published, then copies the existing build, binaries included, to Noble and Resolute in the same PPA. It never rebuilds or uploads. It is safe to rerun: it skips a destination that already publishes the Jammy build or has a copy in progress, completes a missing one, and stops if a destination has another build. The alpha→daily and beta→beta guards apply to it too.
+
+4. The owner uses **Re-run failed jobs** on the original run. `resolve-publication` independently checks that both destinations publish the exact version from the same Jammy build. A beta is tagged only after that; an alpha never is.
+
+**Alpha rehearsal (temporary):** a `beta/YY.MM-alpha.N` branch, first `beta/27.04-alpha.1`, runs the same prep and publication path as a beta. It publishes `landscape-dashboard` `27.04~alpha.1-0landscape0` (UI version `27.04-alpha.1`) to `landscape/self-hosted-daily`. Each PPA accepts only its own stage, in the router and again in `launchpad-beta.py`. An alpha pushes no `ppa-build-*` assets, creates no tag and is never deleted automatically. `27.04~alpha.1` sorts below every `27.04~beta.N`, but above the current `26.10.x` daily dashboard, so it supersedes that dashboard in daily. Alpha support is removed in a follow-up once betas run in production.
+
+**Rerun the original failed run:** every alpha run fails its first attempt on purpose, right after Jammy accepts the upload. Use **Re-run failed jobs** on that same run, never a new push or **Re-run all jobs** after an upload. The retry reuses the original `beta-source` artifact: compare its ID, digest and the logged file checksums across attempts. It recognizes the accepted upload by the run ID and SHA in the changelog marker, so it skips signing and upload. Copy locally once the Jammy binary is published, before rerunning, so the retry verifies both copies in one go. A new run that finds the version already accepted from another run stops at preflight, before any upload. Because alphas are never tagged, every later push to an alpha branch stops there too; rehearse again with a new `alpha.N` branch.
+
+**Beta SBOM:** `beta-sbom.yml` scans the exact build SHA in parallel and retains `sbom-<version>-<full SHA>` (`landscape-ui.spdx.json` plus `beta-sbom-metadata.json`) for 90 days; it is not a tag dependency, and each respin gets its own artifact. To retrieve one within that window, find the publishing run with `gh run list --workflow beta-release.yml --branch beta/<version>`, then `gh run download <run-id> --pattern 'sbom-*'`. Match it to the tag by checking that `git rev-parse <version>^{commit}` equals the SHA in the artifact name and in `beta-sbom-metadata.json`. Trivy vulnerability reports, `secscan` and `sbom` branch writes for betas are a separate follow-up.
+
+Run `python3 scripts/test-beta-release.py` for local routing, packaging and publication checks; it needs `dpkg-dev` and `debhelper`.
 
 ## Release and PPA Build (`release-and-build.yml`)
 

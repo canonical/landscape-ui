@@ -3,23 +3,29 @@ const { appendFileSync, readFileSync } = require("node:fs");
 const path = require("node:path");
 const { readPendingChangesets } = require("./manual-version-update.cjs");
 
-const BASE = /^(?:beta\/)?(\d{2}\.(?:04|10))-beta\.([1-9]\d*)$/;
-const VERSION = /^(\d{2}\.(?:04|10))-beta\.([1-9]\d*)(?:\.[1-9]\d*)?$/;
+// Alpha branches (beta/YY.MM-alpha.N) rehearse the beta path in the daily PPA
+// under the real package name. Remove alpha support once betas run in production.
+const BASE = /^(?:beta\/)?(\d{2}\.(?:04|10))-(alpha|beta)\.([1-9]\d*)$/;
+const VERSION = /^(\d{2}\.(?:04|10))-(alpha|beta)\.([1-9]\d*)(?:\.[1-9]\d*)?$/;
 const REVISION = "0landscape0";
+const PPA = {
+  alpha: "landscape/self-hosted-daily",
+  beta: "landscape/self-hosted-beta",
+};
 
 function parseBetaVersion(input) {
   const match = BASE.exec(input);
   if (!match) {
     throw new Error(
-      `Invalid beta branch/version: '${input}'. Expected beta/YY.MM-beta.N.`,
+      `Invalid beta branch/version: '${input}'. Expected beta/YY.MM-beta.N or beta/YY.MM-alpha.N.`,
     );
   }
-  const version = `${match[1]}-beta.${match[2]}`;
+  const version = `${match[1]}-${match[2]}.${match[3]}`;
   return { version, debVersion: `${debianUpstream(version)}-${REVISION}` };
 }
 
 function debianUpstream(version) {
-  return version.replace("-beta.", "~beta.");
+  return version.replace(/-(alpha|beta)\./, "~$1.");
 }
 
 function readBetaRelease(branch, root = path.resolve(__dirname, "..")) {
@@ -100,31 +106,16 @@ function routeBetaPush(branch, runId) {
     version,
     "deb-version": `${debianUpstream(version)}-${REVISION}`,
     marker: `Landscape-UI-Beta:${runId}:${sha}`,
-    ppa: "landscape/self-hosted-beta",
-    sha,
-  };
-}
-
-function routeRehearsal(runId) {
-  if (!/^[1-9]\d*$/.test(runId)) throw new Error("Invalid rehearsal run ID");
-  const sha = execFileSync("git", ["rev-parse", "HEAD"], {
-    encoding: "utf8",
-  }).trim();
-  return {
-    decision: "publish",
-    version: `0.0.0-rehearsal.${runId}`,
-    "deb-version": `0~rehearsal.${runId}-${REVISION}`,
-    marker: `Landscape-UI-Beta:${runId}:${sha}`,
-    ppa: "landscape/self-hosted-daily",
+    ppa: PPA[VERSION.exec(version)[2]],
     sha,
   };
 }
 
 if (require.main === module) {
-  const route =
-    process.argv[2] === "--rehearsal"
-      ? routeRehearsal(process.env.GITHUB_RUN_ID)
-      : routeBetaPush(process.env.GITHUB_REF_NAME, process.env.GITHUB_RUN_ID);
+  const route = routeBetaPush(
+    process.env.GITHUB_REF_NAME,
+    process.env.GITHUB_RUN_ID,
+  );
   console.log(
     `Beta release: ${route.decision}${route.version ? ` (${route.version})` : ""}`,
   );

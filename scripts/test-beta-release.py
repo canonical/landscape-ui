@@ -3,6 +3,7 @@
 import os
 from configparser import MissingSectionHeaderError
 from pathlib import Path
+import re
 import runpy
 import shutil
 import subprocess
@@ -18,12 +19,10 @@ Publication = LP["Publication"]
 GLOBALS = Publication.upload.__globals__
 BASE = "27.04-beta.3"
 DEBIAN = "27.04~beta.3-0landscape0"
-MARKER = "Landscape-UI-Beta:1:built"
-
-
-class AuthorizationEngine:
-    def __init__(self, service_root, application_name):
-        self.application_name = application_name
+SHA = "0123456789abcdef0123456789abcdef01234567"
+MARKER = f"Landscape-UI-Beta:1:{SHA}"
+ALPHA = "27.04-alpha.1"
+ALPHA_DEBIAN = "27.04~alpha.1-0landscape0"
 
 
 def stanza(version):
@@ -99,12 +98,8 @@ class VersionsAndHistory(unittest.TestCase):
         self.write("fix", "A later push before preparation.\n")
         self.commit("fix before prep")
 
-        def route(run_id="17", *args):
-            output = self.root / "workflow-output"
-            output.write_text("")
-            env = dict(os.environ, GITHUB_REF_NAME=f"beta/{BASE}", GITHUB_RUN_ID=run_id, GITHUB_OUTPUT=str(output))
-            self.cmd("node", "scripts/beta-release-version.cjs", *args, env=env)
-            return dict(line.split("=", 1) for line in output.read_text().splitlines())
+        def route(run_id="17"):
+            return self.route(f"beta/{BASE}", run_id)
 
         self.assertEqual(route(), {"decision": "prepare"})
         version = BASE + ".2"
@@ -131,11 +126,50 @@ class VersionsAndHistory(unittest.TestCase):
         self.assertEqual(route(), {"decision": "skip", "version": version})
         self.assertEqual(self.git("tag", "--list"), version)
         self.assertEqual(self.git("rev-parse", version + "^{commit}"), built)
-        rehearsal = route("17", "--rehearsal")
-        self.assertEqual(rehearsal["ppa"], "landscape/self-hosted-daily")
-        self.assertEqual(rehearsal["deb-version"], "0~rehearsal.17-0landscape0")
-        self.assertEqual(rehearsal["sha"], self.git("rev-parse", "HEAD"))
-        self.assertEqual(route("17", "--rehearsal"), rehearsal)
+
+    def route(self, branch, run_id="17"):
+        output = self.root / "workflow-output"
+        output.write_text("")
+        env = dict(os.environ, GITHUB_REF_NAME=branch, GITHUB_RUN_ID=run_id, GITHUB_OUTPUT=str(output))
+        self.cmd("node", "scripts/beta-release-version.cjs", env=env)
+        return dict(line.split("=", 1) for line in output.read_text().splitlines())
+
+    def test_alpha_prepares_routes_to_daily_and_builds_the_real_package(self):
+        for name in ("control", "rules", "install", "source/format", "copyright"):
+            (self.root / "debian" / name).parent.mkdir(exist_ok=True)
+            shutil.copyfile(SCRIPTS.parent / "debian" / name, self.root / "debian" / name)
+        shutil.copyfile(SCRIPTS / "build-beta-source.sh", self.root / "scripts/build-beta-source.sh")
+        self.commit("cut")
+        self.git("remote", "add", "origin", str(self.root))
+        branch = f"beta/{ALPHA}"
+        self.git("switch", "-qc", branch)
+        self.assertEqual(self.route(branch), {"decision": "prepare"})
+
+        env = {key: value for key, value in os.environ.items() if key != "GITHUB_OUTPUT"}
+        self.cmd("node", "scripts/beta-version-update.cjs", branch, env=env)
+        self.assertEqual(self.version(branch), ALPHA)
+        self.assertTrue((self.root / "debian/changelog").read_text().startswith(
+            f"landscape-dashboard ({ALPHA_DEBIAN}) jammy;"))
+        self.commit("prepared alpha")
+        built = self.git("rev-parse", "HEAD")
+        self.assertEqual(self.route(branch), {
+            "decision": "publish", "version": ALPHA, "deb-version": ALPHA_DEBIAN,
+            "marker": f"Landscape-UI-Beta:17:{built}", "ppa": "landscape/self-hosted-daily", "sha": built,
+        })
+        self.cmd("dpkg", "--compare-versions", ALPHA_DEBIAN, "lt", "27.04~beta.1")
+
+        for name in ("assets", "icons"):
+            (self.root / "dist" / name).mkdir(parents=True)
+        self.write("dist/index.html", "dashboard")
+        self.write("dist/favicon.svg", "<svg/>")
+        marker = f"Landscape-UI-Beta:17:{built}"
+        self.cmd("bash", "scripts/build-beta-source.sh", ALPHA_DEBIAN, str(self.root / "out"), marker)
+        changes = (self.root / f"out/jammy/landscape-dashboard_{ALPHA_DEBIAN}_source.changes").read_text().splitlines()
+        for line in ("Source: landscape-dashboard", f"Version: {ALPHA_DEBIAN}",
+                     "Distribution: jammy", f"   * {marker}:jammy"):
+            self.assertIn(line, changes)
+        dsc = (self.root / f"out/jammy/landscape-dashboard_{ALPHA_DEBIAN}.dsc").read_text().splitlines()
+        self.assertIn("Binary: landscape-dashboard", dsc)
 
     def test_asset_publication_fails_if_beta_advances_during_preparation(self):
         workflow = (SCRIPTS.parent / ".github/workflows/beta-release.yml").read_text()
@@ -170,67 +204,7 @@ git() {{
 
 class LaunchpadRehearsal(unittest.TestCase):
     def setUp(self):
-        self.publication = Publication("landscape/self-hosted-daily", "0~rehearsal.17-0landscape0", MARKER)
-
-    def test_daily_copy_uses_same_archive_and_skips_pending_or_verified_destinations(self):
-        archive = Mock()
-        person = Mock()
-        person.getPPAByName.return_value = archive
-        login = Mock()
-        login.login_with.return_value.people = {"landscape": person}
-        modules = {
-            "launchpadlib.credentials": Mock(RequestTokenAuthorizationEngine=AuthorizationEngine),
-            "launchpadlib.launchpad": Mock(Launchpad=login),
-            "lazr.restfulclient.errors": Mock(CredentialsFileError=ValueError),
-        }
-        published = {"jammy": "jammy-build"}
-
-        def copy(**kwargs):
-            self.assertEqual(kwargs["version"], self.publication.version)
-            self.assertEqual(kwargs["from_series"], "jammy")
-            self.assertIs(kwargs["from_archive"], archive)
-            self.assertTrue(kwargs["include_binaries"])
-            published[kwargs["to_series"]] = "jammy-build"
-
-        def wait(check, _, description):
-            if description.startswith("noble copied"):
-                published["noble"] = "jammy-build"  # An existing pending copy finishes.
-            result = check()
-            self.assertTrue(result, description)
-            return result
-
-        archive.copyPackage.side_effect = copy
-        with patch.object(self.publication, "accepted", return_value=True), \
-                patch.object(self.publication, "binary_build", side_effect=published.get), \
-                patch.object(self.publication, "sources", side_effect=lambda s, status: iter([{"self_link": "pending"}] if (s, status) == ("noble", "Pending") else [])), \
-                patch.dict(GLOBALS, {"wait_for": wait}), patch.dict(sys.modules, modules), \
-                patch.dict(os.environ, {"LAUNCHPAD_COPY_CREDENTIALS": "test"}):
-            self.publication.copy_missing()
-            self.publication.copy_missing()  # A retry recognizes both verified copies.
-        person.getPPAByName.assert_called_once_with(name="self-hosted-daily")
-        self.assertEqual(archive.copyPackage.call_count, 1)
-        self.assertEqual(archive.copyPackage.call_args.kwargs["to_series"], "resolute")
-
-    def test_invalid_copy_credentials_do_not_prompt_for_authorization(self):
-        def reauthorize(*args, authorization_engine, **kwargs):
-            authorization_engine(None, None)
-
-        login = Mock()
-        login.login_with.side_effect = reauthorize
-        modules = {
-            "launchpadlib.credentials": Mock(RequestTokenAuthorizationEngine=AuthorizationEngine),
-            "launchpadlib.launchpad": Mock(Launchpad=login),
-            "lazr.restfulclient.errors": Mock(CredentialsFileError=ValueError),
-        }
-        with tempfile.TemporaryDirectory() as cache, patch.dict(sys.modules, modules):
-            with self.assertRaisesRegex(RuntimeError, "renew LAUNCHPAD_COPY_CREDENTIALS"):
-                LP["copy_archive"]("landscape", "self-hosted-daily", "invalid", cache)
-        login.login_with.assert_called_once()
-        login.login_with.side_effect = MissingSectionHeaderError("credentials", 1, "secret contents")
-        with tempfile.TemporaryDirectory() as cache, patch.dict(sys.modules, modules):
-            with self.assertRaisesRegex(RuntimeError, "renew LAUNCHPAD_COPY_CREDENTIALS") as failed:
-                LP["copy_archive"]("landscape", "self-hosted-daily", "invalid", cache)
-        self.assertTrue(failed.exception.__suppress_context__)
+        self.publication = Publication("landscape/self-hosted-daily", ALPHA_DEBIAN, MARKER)
 
     def test_terminal_jammy_states_report_the_launchpad_link(self):
         source = {"self_link": "jammy-source"}
@@ -251,27 +225,187 @@ class LaunchpadRehearsal(unittest.TestCase):
             self.publication.upload(Path("artifacts"))
         run.assert_not_called()
 
-    def test_copy_does_not_start_before_exact_acceptance(self):
-        with patch.object(self.publication, "accepted", side_effect=RuntimeError("different run")), \
-                patch.object(self.publication, "copy_targets") as copy:
-            with self.assertRaisesRegex(RuntimeError, "different run"):
-                self.publication.copy_missing()
-        copy.assert_not_called()
+    def test_each_ppa_accepts_only_its_own_stage(self):
+        cases = (
+            ("landscape/self-hosted-daily", ALPHA_DEBIAN, True),
+            ("landscape/self-hosted-beta", DEBIAN, True),
+            ("landscape/self-hosted-beta", "27.04~beta.3.1-0landscape0", True),
+            ("landscape/self-hosted-daily", DEBIAN, False),
+            ("landscape/self-hosted-beta", ALPHA_DEBIAN, False),
+            ("landscape/self-hosted-daily", "0~rehearsal.17-0landscape0", False),
+            ("landscape/self-hosted-daily", ALPHA_DEBIAN, False, "Landscape-UI-Beta:1:abc1234"),
+        )
+        for ppa, version, allowed, *marker in cases:
+            marker = marker[0] if marker else MARKER
+            publication = Mock()
+            argv = ["launchpad-beta.py", "preflight", version, "--ppa", ppa, "--marker", marker]
+            with self.subTest(ppa=ppa, version=version), patch.object(sys, "argv", argv), \
+                    patch.dict(GLOBALS, {"Publication": publication}), patch("sys.stderr"):
+                if allowed:
+                    LP["main"]()
+                    publication.assert_called_once_with(ppa, version, MARKER)
+                    self.assertEqual(GLOBALS["PACKAGE"], "landscape-dashboard")
+                else:
+                    with self.assertRaises(SystemExit):
+                        LP["main"]()
+                    publication.assert_not_called()
+
+    def test_original_retry_resumes_but_fresh_run_stops_before_upload(self):
+        upload = {"status": "Done", "contains_source": True, "package_version": ALPHA_DEBIAN,
+                  "changes_file_url": "changes"}
+        changes = f"Changes:\n   * {MARKER}:jammy\n".encode()
+        fresh_run = Publication("landscape/self-hosted-daily", ALPHA_DEBIAN, f"Landscape-UI-Beta:2:{SHA}")
+        with patch.dict(GLOBALS, {"collection": Mock(side_effect=lambda *a, **k: iter([upload])),
+                                  "fresh": Mock(return_value=changes)}), \
+                patch("subprocess.run") as run:
+            self.publication.upload(Path("unused"))  # The original run's retry.
+            for step in (fresh_run.preflight, lambda: fresh_run.upload(Path("unused"))):
+                with self.assertRaisesRegex(RuntimeError, "from a different run"):
+                    step()
+        run.assert_not_called()
 
     def test_manual_verification_rejects_unrelated_build(self):
         with patch.object(self.publication, "binary_build", return_value="unrelated-build"), \
                 self.assertRaisesRegex(RuntimeError, "not copied from the verified Jammy build"):
             self.publication.verified_copy("noble", "jammy-build")
 
-    def test_manual_copy_does_not_require_credentials_once_verified(self):
-        published = {"jammy": "jammy-build"}
-        with patch.object(self.publication, "binary_build", side_effect=published.get), \
-                patch.object(self.publication, "sources", return_value=iter([])), \
-                patch.dict(os.environ, {"LAUNCHPAD_COPY_CREDENTIALS": ""}):
-            with self.assertRaisesRegex(RuntimeError, "Copy existing binaries"):
-                self.publication.copy_targets("jammy-build", "unused-cache")
-            published.update(noble="jammy-build", resolute="jammy-build")
-            self.publication.copy_targets("jammy-build", "unused-cache")
+class LocalCopyAndVerification(unittest.TestCase):
+    """The owner copies locally; Actions only verifies, without credentials."""
+
+    def setUp(self):
+        self.publication = Publication("landscape/self-hosted-beta", DEBIAN, MARKER)
+        self.published = {"jammy": "jammy-build"}
+        self.pending = set()
+        self.archive = Mock()
+
+        def copy(**kwargs):
+            self.assertEqual((kwargs["source_name"], kwargs["version"]), ("landscape-dashboard", DEBIAN))
+            self.assertEqual((kwargs["from_series"], kwargs["from_pocket"], kwargs["to_pocket"]),
+                             ("jammy", "Release", "Release"))
+            self.assertIs(kwargs["from_archive"], self.archive)
+            self.assertTrue(kwargs["include_binaries"])
+            self.published[kwargs["to_series"]] = "jammy-build"
+
+        self.archive.copyPackage.side_effect = copy
+        summary = tempfile.NamedTemporaryFile("r", suffix=".md")
+        self.addCleanup(summary.close)
+        self.summary = summary
+        for patcher in (
+            patch.object(self.publication, "accepted", return_value=True),
+            patch.object(self.publication, "binary_build", side_effect=lambda series: self.published.get(series)),
+            patch.object(self.publication, "sources", side_effect=lambda series, status: iter(
+                [{"self_link": series}] if status == "Pending" and series in self.pending else [])),
+            patch.dict(GLOBALS, {"wait_for": self.wait}),
+            patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": summary.name, "GITHUB_SERVER_URL": "https://github.com",
+                                    "GITHUB_REPOSITORY": "canonical/landscape-ui"}),
+            patch("sys.stdout"),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def wait(self, check, _, description):
+        # Launchpad finishes requested copies; a missing copy stays missing.
+        for series in list(self.pending):
+            self.published[series] = "jammy-build"
+            self.pending.discard(series)
+        result = check()
+        if not result:
+            raise RuntimeError(f"Timed out waiting for {description}")
+        return result
+
+    def copied_to(self):
+        return [call.kwargs["to_series"] for call in self.archive.copyPackage.call_args_list]
+
+    def test_copy_requires_this_runs_published_jammy_binary(self):
+        del self.published["jammy"]
+        with self.assertRaisesRegex(RuntimeError, "jammy binary of .* is not published yet"):
+            self.publication.copy(self.archive)
+        self.publication.accepted.return_value = False
+        with self.assertRaisesRegex(RuntimeError, "No accepted jammy upload .* from this run"):
+            self.publication.copy(self.archive)
+        self.publication.accepted.side_effect = RuntimeError("already accepted from a different run")
+        with self.assertRaisesRegex(RuntimeError, "different run"):
+            self.publication.copy(self.archive)
+        self.archive.copyPackage.assert_not_called()
+
+    def test_copy_completes_a_partial_copy_and_reruns_idempotently(self):
+        self.published["noble"] = "jammy-build"
+        self.publication.copy(self.archive)
+        self.assertEqual(self.copied_to(), ["resolute"])
+        self.publication.copy(self.archive)  # Both verified: nothing is copied again.
+        self.assertEqual(self.copied_to(), ["resolute"])
+
+    def test_copy_does_not_repeat_a_requested_copy(self):
+        self.pending.add("noble")
+        self.publication.copy(self.archive)
+        self.assertEqual(self.copied_to(), ["resolute"])
+        self.assertEqual(self.published, dict.fromkeys(("jammy", "noble", "resolute"), "jammy-build"))
+
+    def test_destination_with_another_build_stops_copy_and_verification(self):
+        self.published["noble"] = "unrelated-build"
+        for step in (lambda: self.publication.copy(self.archive), self.publication.verify):
+            with self.assertRaisesRegex(RuntimeError, "noble .* was not copied from the verified Jammy build"):
+                step()
+        self.archive.copyPackage.assert_not_called()
+
+    def test_verification_reports_missing_copies_with_the_local_command(self):
+        self.published["noble"] = "jammy-build"
+        command = f"python3 scripts/launchpad-beta.py copy {DEBIAN} --ppa landscape/self-hosted-beta --marker {MARKER}"
+        with self.assertRaises(RuntimeError) as failed:
+            self.publication.verify()
+        self.assertIn("resolute has no copy", str(failed.exception))
+        self.assertIn(command, str(failed.exception))
+        summary = Path(self.summary.name).read_text()
+        for text in ("Missing copies in resolute", "landscape/self-hosted-beta", "landscape-dashboard", DEBIAN,
+                     SHA, command, "https://github.com/canonical/landscape-ui/actions/runs/1", "before tagging"):
+            self.assertIn(text, summary)
+
+    def test_verification_passes_only_when_both_destinations_have_the_jammy_build(self):
+        self.published.update(noble="jammy-build")
+        self.pending.add("resolute")  # Requested by the owner, still building: wait for Launchpad.
+        self.publication.verify()
+        self.assertEqual(Path(self.summary.name).read_text(), "")
+
+    def test_upload_hands_off_the_copy_and_retry_does_not_sign_again(self):
+        alpha = Publication("landscape/self-hosted-daily", ALPHA_DEBIAN, MARKER)
+        with patch.object(alpha, "accepted", return_value=True), patch("subprocess.run") as run:
+            alpha.upload(Path("unused"))
+        run.assert_not_called()
+        summary = Path(self.summary.name).read_text()
+        self.assertIn(f"copy {ALPHA_DEBIAN} --ppa landscape/self-hosted-daily --marker {MARKER}", summary)
+        self.assertIn("alphas are never tagged", summary)
+
+
+class WorkflowGates(unittest.TestCase):
+    def setUp(self):
+        text = (SCRIPTS.parent / ".github/workflows/beta-release.yml").read_text()
+        parts = re.split(r"^  ([\w-]+):\n", text.split("\njobs:\n", 1)[1], flags=re.M)
+        self.jobs = dict(zip(parts[1::2], parts[2::2]))
+
+    def test_only_the_upload_job_holds_a_launchpad_secret(self):
+        holders = sorted(name for name, body in self.jobs.items() if "secrets.LAUNCHPAD" in body)
+        self.assertEqual(holders, ["upload-jammy"])
+        self.assertIn("environment: launchpad-beta", self.jobs["upload-jammy"])
+        verify = self.jobs["resolve-publication"]
+        self.assertNotIn("environment:", verify)
+        self.assertNotIn("secrets.", verify)
+        self.assertIn("contents: read", verify)
+        self.assertIn("launchpad-beta.py verify", verify)
+        self.assertNotIn("COPY_CREDENTIALS", "".join(self.jobs.values()))
+
+    def test_beta_is_tagged_only_after_verification_and_alpha_never(self):
+        tag = self.jobs["tag"]
+        self.assertIn("needs: [route, resolve-publication]", tag)
+        self.assertIn("    if: needs.route.outputs.ppa == 'landscape/self-hosted-beta'\n", tag)
+        self.assertNotRegex(tag, r"always\(\)|cancelled\(\)|failure\(\)")
+
+    def test_alpha_fails_once_after_jammy_acceptance(self):
+        upload = self.jobs["upload-jammy"]
+        sign = upload.index("- name: Sign, upload and check Launchpad acceptance")
+        fail = upload.index("- name: Exercise recovery after Jammy acceptance")
+        self.assertLess(sign, fail)
+        self.assertIn("if: needs.route.outputs.ppa == 'landscape/self-hosted-daily' && github.run_attempt == '1'",
+                      upload[fail:])
 
 
 class LaunchpadReads(unittest.TestCase):
@@ -283,7 +417,9 @@ class LaunchpadReads(unittest.TestCase):
         return response
 
     def error(self, code):
-        return LP["HTTPError"]("https://lp/x", code, "error", {}, None)
+        error = LP["HTTPError"]("https://lp/x", code, "error", {}, None)
+        self.addCleanup(error.close)
+        return error
 
     def test_transient_failures_are_retried(self):
         urlopen = Mock(side_effect=[self.error(503), LP["URLError"]("reset"), self.response(b"ok")])

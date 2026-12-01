@@ -3,24 +3,16 @@ name: Beta Release and PPA Build
 on:
   push:
     branches: ["beta/**"]
-  workflow_dispatch:
-    inputs:
-      exercise-retry:
-        description: Fail the first attempt after Jammy accepts, to rehearse recovery on this run
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && 'beta-ppa-rehearsal' || 'release' }}-${{ github.ref }}
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   route:
-    # Manual rehearsal runs use only the merged workflow and code from main.
-    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       decision: ${{ steps.version.outputs.decision }}
@@ -35,16 +27,11 @@ jobs:
           node-version: 26
       - name: Resolve publication metadata
         id: version
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            node scripts/beta-release-version.cjs --rehearsal
-          else
-            node scripts/beta-release-version.cjs
-          fi
+        run: node scripts/beta-release-version.cjs
 
   prepare:
     needs: route
-    if: github.event_name == 'push' && needs.route.outputs.decision == 'prepare'
+    if: needs.route.outputs.decision == 'prepare'
     uses: ./.github/workflows/beta-release-prep.yml
     secrets: inherit
 
@@ -98,7 +85,8 @@ jobs:
 
   publish-assets:
     needs: [route, build]
-    if: github.event_name == 'push'
+    # Alpha rehearsals in the daily PPA publish no assets and no tag.
+    if: needs.route.outputs.ppa == 'landscape/self-hosted-beta'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -180,10 +168,13 @@ jobs:
     needs: [route, package-source, publish-assets]
     if: >-
       !cancelled() && needs.route.result == 'success' && needs.package-source.result == 'success' &&
-      ((github.event_name == 'workflow_dispatch' && needs.publish-assets.result == 'skipped') ||
-       (github.event_name == 'push' && needs.publish-assets.result == 'success'))
+      ((needs.route.outputs.ppa == 'landscape/self-hosted-daily' && needs.publish-assets.result == 'skipped') ||
+       (needs.route.outputs.ppa == 'landscape/self-hosted-beta' && needs.publish-assets.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The only job with a Launchpad secret: the signing key. The environment's
+    # deployment branches limit it to beta/**.
+    environment: launchpad-beta
     permissions:
       contents: read
       actions: read
@@ -215,34 +206,33 @@ jobs:
           GPG_PRIVATE_KEY: ${{ secrets.LAUNCHPAD_GPG_PRIVATE_KEY }}
         run: python3 scripts/launchpad-beta.py upload "$VERSION" --ppa "$PPA" --marker "$MARKER" --directory "$RUNNER_TEMP/beta-source"
       - name: Exercise recovery after Jammy acceptance
-        if: github.event_name == 'workflow_dispatch' && inputs.exercise-retry && github.run_attempt == '1'
+        if: needs.route.outputs.ppa == 'landscape/self-hosted-daily' && github.run_attempt == '1'
         run: |
-          echo '::error::Intentional rehearsal failure after Jammy acceptance. Rerun this original run.'
+          echo '::error::Intentional alpha rehearsal failure after Jammy acceptance. Use Re-run failed jobs on this run.'
           exit 1
 
   resolve-publication:
+    # Read-only: no environment and no Launchpad secret. The release owner copies
+    # the Jammy build locally (see the job summary), then reruns failed jobs.
     needs: [route, upload-jammy]
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 300
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Copy the published Jammy binary and verify both destinations
+      - name: Verify the Jammy build in Noble and Resolute
         env:
           VERSION: ${{ needs.route.outputs.deb-version }}
           MARKER: ${{ needs.route.outputs.marker }}
           PPA: ${{ needs.route.outputs.ppa }}
-          LAUNCHPAD_COPY_CREDENTIALS: ${{ secrets.LAUNCHPAD_COPY_CREDENTIALS }}
-        run: |
-          if [[ -n "$LAUNCHPAD_COPY_CREDENTIALS" ]]; then
-            sudo apt-get update && sudo apt-get install -y python3-launchpadlib
-          fi
-          /usr/bin/python3 scripts/launchpad-beta.py copy "$VERSION" --ppa "$PPA" --marker "$MARKER"
+        run: python3 scripts/launchpad-beta.py verify "$VERSION" --ppa "$PPA" --marker "$MARKER"
 
   tag:
     needs: [route, resolve-publication]
-    if: github.event_name == 'push' && needs.route.outputs.ppa == 'landscape/self-hosted-beta'
+    if: needs.route.outputs.ppa == 'landscape/self-hosted-beta'
     runs-on: ubuntu-latest
     permissions:
       contents: write
