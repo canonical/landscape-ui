@@ -40,6 +40,14 @@ FAILED_BUILD_STATES = {
 TRANSIENT_HTTP = (408, 429, 500, 502, 503, 504)
 
 
+class NotReady(RuntimeError):
+    """Publication is incomplete; the message says what the owner does next."""
+
+
+class Conflict(RuntimeError):
+    """Provenance or build identity disagrees; a rerun will not fix it."""
+
+
 def collection(url, **params):
     url = f"{url}?{urlencode(params)}"
     while url:
@@ -49,9 +57,9 @@ def collection(url, **params):
 
 
 def fresh(url, attempts=3):
-    # Retry transient failures here so one blip outside wait_for() (preflight,
-    # copy checks after the long Jammy wait) does not fail the job. Reading the
-    # body inside the retry also covers timeouts mid-response.
+    # Retry transient failures here so one blip in a single-pass check (preflight,
+    # verify) does not fail the job. Reading the body inside the retry also
+    # covers timeouts mid-response.
     for attempt in range(1, attempts + 1):
         try:
             with urlopen(Request(url, headers={"Cache-Control": "no-cache"}), timeout=30) as response:
@@ -104,7 +112,8 @@ class Publication:
         )
         return (source for source in entries if source["source_package_version"] == self.version)
 
-    def accepted(self):
+    def run_upload(self):
+        """This run's accepted Jammy source upload (its self_link), or None."""
         for upload in collection(
             f"{API}/ubuntu/{JAMMY}", **{"ws.op": "getPackageUploads"}, archive=self.archive,
             pocket="Release", name=self.package, version=self.version, exact_match="true",
@@ -114,10 +123,13 @@ class Publication:
                 continue
             changes = fresh(upload["changes_file_url"]).decode("utf-8")
             if f"   * {self.marker}" not in changes.splitlines():
-                raise RuntimeError(f"{JAMMY} already accepted {self.version} from a different run. "
-                                   "Rerun that original run, or publish a new version")
-            return True
-        return False
+                raise Conflict(f"{JAMMY} already accepted {self.version} from a different run. "
+                               "Rerun that original run, or publish a new version")
+            return upload["self_link"]
+        return None
+
+    def accepted(self):
+        return self.run_upload() is not None
 
     def preflight(self):
         if self.accepted():
@@ -156,39 +168,69 @@ class Publication:
         wait_for(self.accepted, 600, "Jammy source acceptance")
         self.handoff()
 
-    def binary_build(self, series):
-        builds = set()
-        active_source = False
-        for status in ("Published", "Pending"):
-            for source in self.sources(series, status):
-                active_source = True
-                if status == "Published":
-                    binaries = collection(source["self_link"], **{"ws.op": "getPublishedBinaries"},
-                                          active_binaries_only="true")
-                    for binary in binaries:
-                        if (binary["status"] == "Published" and binary["binary_package_name"] == self.package
-                                and binary["distro_arch_series_link"].startswith(f"{API}/ubuntu/{series}/")
-                                and binary["binary_package_version"] == self.version):
-                            builds.add(binary["build_link"])
-                if series == JAMMY and not builds:
-                    for build in collection(source["self_link"], **{"ws.op": "getBuilds"}):
-                        if build["buildstate"] in FAILED_BUILD_STATES:
-                            raise RuntimeError(f"Jammy build: {build['buildstate']}. See {build['web_link']}")
-        if series == JAMMY and not active_source:
-            superseded = next(self.sources(series, "Superseded"), None)
+    def builds(self, source, series):
+        """Build IDs of the published landscape-dashboard binaries of one source publication."""
+        return {
+            binary["build_link"]
+            for binary in collection(source["self_link"], **{"ws.op": "getPublishedBinaries"},
+                                     active_binaries_only="true")
+            if binary["status"] == "Published" and binary["binary_package_name"] == self.package
+            and binary["binary_package_version"] == self.version
+            and binary["distro_arch_series_link"].startswith(f"{API}/ubuntu/{series}/")
+        }
+
+    def jammy_build(self):
+        """The build ID of this run's published Jammy binary, read once.
+
+        The published Jammy source must come from the upload whose .changes
+        carries this run's ID and SHA, so a same-version build from another
+        upload, or a copy into Jammy, is never accepted.
+        """
+        upload = self.run_upload()
+        if upload is None:
+            raise NotReady(f"{JAMMY} has no accepted upload of {self.version} from this run in {self.ppa}")
+        published = list(self.sources(JAMMY, "Published"))
+        pending = list(self.sources(JAMMY, "Pending"))
+        for source in published + pending:
+            if source.get("packageupload_link") != upload:
+                raise Conflict(f"{JAMMY} publishes {self.version} from {source.get('packageupload_link')}, "
+                               f"not this run's upload {upload}")
+        if not published:
+            superseded = next(self.sources(JAMMY, "Superseded"), None)
             if superseded:
-                raise RuntimeError(f"Jammy source {self.version} was superseded. See {superseded['self_link']}")
+                raise Conflict(f"{JAMMY} source {self.version} was superseded. See {superseded['self_link']}")
+            raise NotReady(f"The {JAMMY} source of {self.version} is accepted but not published yet. "
+                           f"Wait for the {JAMMY} binary to publish")
+        if len(published) > 1:
+            raise Conflict(f"{JAMMY} has {len(published)} publications of {self.version}")
+        builds = self.builds(published[0], JAMMY)
+        if not builds:
+            for build in collection(published[0]["self_link"], **{"ws.op": "getBuilds"}):
+                if build["buildstate"] in FAILED_BUILD_STATES:
+                    raise Conflict(f"{JAMMY} build: {build['buildstate']}. See {build['web_link']}")
+            raise NotReady(f"The {JAMMY} binary of {self.version} is not published yet. Wait for it to publish")
         if len(builds) > 1 or None in builds:
-            raise RuntimeError(f"Ambiguous {series} binary build for {self.version}")
-        return next(iter(builds), None)
+            raise Conflict(f"Ambiguous {JAMMY} binary build for {self.version}: {sorted(map(str, builds))}")
+        return next(iter(builds))
+
+    def destination(self, series, jammy_build):
+        """verified, pending (published source, no binary yet) or missing, read once.
+
+        Raises Conflict if the destination publishes any other build.
+        """
+        published = list(self.sources(series, "Published"))
+        builds = set().union(*(self.builds(source, series) for source in published))
+        if builds:
+            if builds != {jammy_build}:
+                raise Conflict(f"{series} publishes {self.version} from {sorted(map(str, builds))}, "
+                               f"not the {JAMMY} build {jammy_build}")
+            return "verified"
+        if published or next(self.sources(series, "Pending"), None):
+            return "pending"
+        return "missing"
 
     def verified_copy(self, series, jammy_build):
-        target = self.binary_build(series)
-        if not target:
-            return False
-        if target != jammy_build:
-            raise RuntimeError(f"{series} {self.version} was not copied from the verified Jammy build")
-        return True
+        return self.destination(series, jammy_build) == "verified"
 
     def copy_command(self):
         return f"python3 scripts/launchpad-beta.py copy {self.version} --ppa {self.ppa} --marker {self.run_marker}"
@@ -198,7 +240,7 @@ class Publication:
         _, run_id, sha = self.run_marker.split(":")
         server, repository = os.environ.get("GITHUB_SERVER_URL"), os.environ.get("GITHUB_REPOSITORY")
         run = f"[run {run_id}]({server}/{repository}/actions/runs/{run_id})" if server and repository else f"run {run_id}"
-        heading = (f"Missing copies in {', '.join(missing)}" if missing
+        heading = (f"Not yet published: {', '.join(missing)}" if missing
                    else "Copy the Jammy build to Noble and Resolute")
         lines = [
             f"### {heading}", "",
@@ -209,9 +251,11 @@ class Publication:
             "2. From a landscape-ui checkout, with `python3-launchpadlib` installed and a Launchpad "
             "login that can copy packages within the PPA, run:", "",
             "   ```", f"   {self.copy_command()}", "   ```", "",
-            f"3. Use **Re-run failed jobs** on {run}. CI verifies the Jammy build in "
-            f"{' and '.join(DESTINATIONS)}"
-            + (" before tagging." if STAGES[self.ppa] == "beta" else "; alphas are never tagged."), "",
+            f"3. Wait for that command to confirm both {' and '.join(DESTINATIONS)} copies.",
+            f"4. Use **Re-run failed jobs** on {run}. CI checks {', '.join(SERIES)} once, without waiting"
+            + (", and tags only if all three publish this run's build." if STAGES[self.ppa] == "beta"
+               else "; alphas are never tagged."), "",
+            "If CI runs before publication finishes, it fails at once and names what is missing.", "",
         ]
         text = "\n".join(lines)
         print(text)
@@ -219,27 +263,9 @@ class Publication:
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
                 summary.write(text + "\n")
 
-    def destination(self, series, jammy_build):
-        """verified, pending (copy requested, not yet built) or missing; raises on another build."""
-        if self.verified_copy(series, jammy_build):
-            return "verified"
-        if any(next(self.sources(series, status), None) for status in ("Pending", "Published")):
-            return "pending"
-        return "missing"
-
-    def published_jammy_build(self):
-        # Provenance: the accepted Jammy source must carry this run's ID and SHA.
-        if not self.accepted():
-            raise RuntimeError(f"No accepted {JAMMY} upload of {self.version} in {self.ppa} from this run")
-        jammy_build = self.binary_build(JAMMY)
-        if not jammy_build:
-            raise RuntimeError(f"The {JAMMY} binary of {self.version} is not published yet; "
-                               "wait for it, then run this command again")
-        return jammy_build
-
     def copy(self, archive, wait_seconds=3600):
-        """Release owner, locally: copy the existing Jammy build. Safe to rerun."""
-        jammy_build = self.published_jammy_build()
+        """Release owner, locally: copy this run's published Jammy build. Safe to rerun."""
+        jammy_build = self.jammy_build()
         for series in DESTINATIONS:
             state = self.destination(series, jammy_build)
             if state == "missing":
@@ -255,20 +281,21 @@ class Publication:
         print("Both copies verified. Use Re-run failed jobs on the original Actions run.")
 
     def verify(self):
-        """Actions, read-only: wait for Launchpad, never for a person."""
-        wait_for(self.accepted, 120, "Jammy source acceptance for this run")
-        jammy_build = wait_for(lambda: self.binary_build(JAMMY), 10800, "Jammy binary publication")
+        """Actions, read-only: one fresh pass over all three series, no polling."""
+        try:
+            jammy_build = self.jammy_build()
+        except NotReady:
+            self.handoff([f"{JAMMY} binary"])
+            raise
         states = {series: self.destination(series, jammy_build) for series in DESTINATIONS}
-        missing = [series for series, state in states.items() if state == "missing"]
-        if missing:
-            self.handoff(missing)
-            raise RuntimeError(f"{' and '.join(missing)} has no copy of {self.version} yet. "
-                               f"Run `{self.copy_command()}` locally, then Re-run failed jobs on this run")
-        for series, state in states.items():
-            if state == "pending":
-                # A copy the owner already requested; Launchpad finishes it without them.
-                wait_for(lambda: self.verified_copy(series, jammy_build), 3600, f"{series} copy publication")
-        print(f"{' and '.join(DESTINATIONS)} publish {self.version} from {jammy_build}")
+        incomplete = {series: state for series, state in states.items() if state != "verified"}
+        if incomplete:
+            self.handoff([f"{series} ({state})" for series, state in incomplete.items()])
+            raise NotReady(
+                ", ".join(f"{series} is {state}" for series, state in incomplete.items())
+                + f". Run `{self.copy_command()}` locally, wait for it to confirm both copies, "
+                "then Re-run failed jobs on this run")
+        print(f"{', '.join(SERIES)} publish {self.version} from {jammy_build}")
 
 
 def copy_archive(owner, archive_name):
@@ -304,9 +331,18 @@ def main():
             publication.verify()
         else:
             publication.copy(copy_archive(publication.owner, publication.archive_name))
+    except Conflict as error:
+        report("Publication mismatch", f"{error}. Investigate in Launchpad; rerunning will not fix this.")
+    except NotReady as error:
+        report("Not published yet", str(error))
     except RuntimeError as error:
-        print(f"::error::{error}" if os.environ.get("GITHUB_ACTIONS") else f"error: {error}", file=sys.stderr)
-        sys.exit(1)
+        report("Launchpad publication failed", str(error))
+
+
+def report(title, message):
+    print(f"::error title={title}::{message}" if os.environ.get("GITHUB_ACTIONS") else f"{title}: {message}",
+          file=sys.stderr)
+    sys.exit(1)
 
 
 if __name__ == "__main__":

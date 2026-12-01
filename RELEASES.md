@@ -146,22 +146,23 @@ A beta branch is cut once per pulse, named for the `landscape-server` beta it sh
 
 **PRs into a beta branch** (fixes before the prep PR merges, respins after) need a changeset to pass Validate. After the prep PR merges, use `pnpm changeset --empty`: a changeset with content can never be consumed on a frozen beta branch and makes re-runs abort. Squash-merge each respin as one PR with its fix and updated metadata. Set `package.json` and the top `CHANGELOG.md` heading to the dash form (e.g. `27.04-beta.3.1`), and the top `debian/changelog` entry to `27.04~beta.3.1-0landscape0`. The workflow rejects mismatched metadata before building. The prep script refuses to rewind a respun branch.
 
-**Publication and recovery.** The beta workflow uploads signed source only to Jammy. The release owner then copies the published Jammy build to Noble and Resolute from their own machine; this is the normal path, not a fallback. The order is:
+**Publication and recovery.** The beta workflow uploads signed source only to Jammy. The release owner then copies the published Jammy build to Noble and Resolute from their own machine; this is the normal path, not a fallback. The sequence is:
 
-1. Wait for the Jammy binary to publish. The upload job's summary lists the PPA, package, Debian version, run and the exact command. The verification job fails until the copies exist, and repeats the command.
+1. Wait for the Jammy binary to publish. The upload job's summary lists the PPA, package, Debian version, run and the exact command. If verification runs before publication finishes, it fails at once with **Not published yet**, names what is missing, and repeats the command. That is expected, not a long-running job.
 2. From a landscape-ui checkout, with `python3-launchpadlib` and your Launchpad login, run that command:
 
    ```sh
    python3 scripts/launchpad-beta.py copy <Debian version> --ppa <PPA> --marker Landscape-UI-Beta:<run ID>:<full SHA>
    ```
 
-   It checks the run's provenance and the published Jammy binary, copies the existing build to any missing series, and waits for both to publish. It is safe to rerun and stops on a mismatched build.
+   It checks that the published Jammy source came from the upload carrying this run's ID and SHA, copies that build to any missing series, and waits for both to publish. It is safe to rerun and stops on a mismatched build.
 
-3. Use **Re-run failed jobs** on the original Actions run. CI verifies the same Jammy build in both series; for a beta it then tags.
+3. Wait for the command to confirm both copies.
+4. Use **Re-run failed jobs** on the original Actions run. CI rereads Jammy, Noble and Resolute in one pass and passes only if all three publish this run's Jammy build; for a beta it then tags. A **Publication mismatch** error is not fixed by rerunning; investigate in Launchpad.
 
 For a transient failure, use **Re-run failed jobs** on the original Actions run to reuse its source artifacts. For a transient Launchpad build failure, request a rebuild in Launchpad first. For a source defect, cut a new upstream respin on the same beta branch; do not reuse an accepted version or change only its Debian revision.
 
-**Signing boundary.** Only the upload job runs in the `launchpad-beta` environment, which is limited to `beta/**`. The signing key exists only there, so merging the reviewed prep PR is what authorizes publication. Actions holds no copy credential.
+**Signing boundary.** Only the upload job runs in the `launchpad-beta` environment, whose deployment branch rule is `beta/*` (the workflow's push trigger is `beta/**`). The signing key exists only there, so merging the reviewed prep PR is what authorizes publication. Actions holds no copy credential.
 
 **Alpha rehearsal (temporary).** A `beta/YY.MM-alpha.N` branch (first `beta/27.04-alpha.1`) follows the same prep and publication path, but publishes `landscape-dashboard 27.04~alpha.1-0landscape0` to `landscape/self-hosted-daily`, with no `ppa-build-*` assets and no tag. Its first attempt fails on purpose after Jammy accepts; once the Jammy binary is published, copy it locally as above, then use **Re-run failed jobs** on that run to confirm it reuses the original artifacts and upload without signing again and verifies both copies. A later push to the same alpha branch stops at preflight; use a new `alpha.N` branch instead. See `docs/ci-workflows.md`.
 

@@ -216,14 +216,15 @@ jobs:
     # the Jammy build locally (see the job summary), then reruns failed jobs.
     needs: [route, upload-jammy]
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    # One pass of about ten Launchpad reads, each retried at most 3 times.
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Verify the Jammy build in Noble and Resolute
+      - name: Verify all three series publish this run's Jammy build
         env:
           VERSION: ${{ needs.route.outputs.deb-version }}
           MARKER: ${{ needs.route.outputs.marker }}

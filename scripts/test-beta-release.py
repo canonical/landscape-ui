@@ -206,19 +206,6 @@ class LaunchpadRehearsal(unittest.TestCase):
     def setUp(self):
         self.publication = Publication("landscape/self-hosted-daily", ALPHA_DEBIAN, MARKER)
 
-    def test_terminal_jammy_states_report_the_launchpad_link(self):
-        source = {"self_link": "jammy-source"}
-        for state in ("Cancelled build", "Build for superseded Source"):
-            build = {"buildstate": state, "web_link": "jammy-build"}
-            with self.subTest(state=state), \
-                    patch.object(self.publication, "sources", side_effect=lambda _, status: iter([source] if status == "Pending" else [])), \
-                    patch.dict(GLOBALS, {"collection": Mock(return_value=[build])}), \
-                    self.assertRaisesRegex(RuntimeError, f"{state}.*jammy-build"):
-                self.publication.binary_build("jammy")
-        with patch.object(self.publication, "sources", side_effect=lambda _, status: iter([source] if status == "Superseded" else [])), \
-                self.assertRaisesRegex(RuntimeError, "superseded.*jammy-source"):
-            self.publication.binary_build("jammy")
-
     def test_retry_resumes_accepted_upload_without_signing_again(self):
         with patch.object(self.publication, "accepted", return_value=True), \
                 patch("subprocess.run") as run:
@@ -252,7 +239,7 @@ class LaunchpadRehearsal(unittest.TestCase):
 
     def test_original_retry_resumes_but_fresh_run_stops_before_upload(self):
         upload = {"status": "Done", "contains_source": True, "package_version": ALPHA_DEBIAN,
-                  "changes_file_url": "changes"}
+                  "changes_file_url": "changes", "self_link": "upload/1"}
         changes = f"Changes:\n   * {MARKER}:jammy\n".encode()
         fresh_run = Publication("landscape/self-hosted-daily", ALPHA_DEBIAN, f"Landscape-UI-Beta:2:{SHA}")
         with patch.dict(GLOBALS, {"collection": Mock(side_effect=lambda *a, **k: iter([upload])),
@@ -264,18 +251,19 @@ class LaunchpadRehearsal(unittest.TestCase):
                     step()
         run.assert_not_called()
 
-    def test_manual_verification_rejects_unrelated_build(self):
-        with patch.object(self.publication, "binary_build", return_value="unrelated-build"), \
-                self.assertRaisesRegex(RuntimeError, "not copied from the verified Jammy build"):
-            self.publication.verified_copy("noble", "jammy-build")
-
 class LocalCopyAndVerification(unittest.TestCase):
-    """The owner copies locally; Actions only verifies, without credentials."""
+    """CI verifies in one read-only pass; the owner copies locally."""
+
+    UPLOAD = "https://api.launchpad.net/devel/ubuntu/jammy/+upload/1"
 
     def setUp(self):
         self.publication = Publication("landscape/self-hosted-beta", DEBIAN, MARKER)
-        self.published = {"jammy": "jammy-build"}
-        self.pending = set()
+        self.upload = self.UPLOAD
+        self.publications = {}  # (series, status) -> [source]
+        self.binaries = {}  # source self_link -> {build ID}
+        self.build_states = []
+        self.waits = []
+        self.publish("jammy", upload=self.UPLOAD)
         self.archive = Mock()
 
         def copy(**kwargs):
@@ -284,94 +272,176 @@ class LocalCopyAndVerification(unittest.TestCase):
                              ("jammy", "Release", "Release"))
             self.assertIs(kwargs["from_archive"], self.archive)
             self.assertTrue(kwargs["include_binaries"])
-            self.published[kwargs["to_series"]] = "jammy-build"
+            self.pend(kwargs["to_series"])
 
         self.archive.copyPackage.side_effect = copy
         summary = tempfile.NamedTemporaryFile("r", suffix=".md")
         self.addCleanup(summary.close)
         self.summary = summary
         for patcher in (
-            patch.object(self.publication, "accepted", return_value=True),
-            patch.object(self.publication, "binary_build", side_effect=lambda series: self.published.get(series)),
+            patch.object(self.publication, "run_upload", side_effect=lambda: self.upload),
             patch.object(self.publication, "sources", side_effect=lambda series, status: iter(
-                [{"self_link": series}] if status == "Pending" and series in self.pending else [])),
-            patch.dict(GLOBALS, {"wait_for": self.wait}),
+                self.publications.get((series, status), []))),
+            patch.object(self.publication, "builds", side_effect=lambda source, series: set(
+                self.binaries.get(source["self_link"], ()))),
+            patch.dict(GLOBALS, {"wait_for": self.wait,
+                                 "collection": Mock(side_effect=lambda *a, **k: iter(self.build_states))}),
             patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": summary.name, "GITHUB_SERVER_URL": "https://github.com",
                                     "GITHUB_REPOSITORY": "canonical/landscape-ui"}),
+            patch("time.sleep", side_effect=AssertionError("no sleeping")),
             patch("sys.stdout"),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
 
+    def publish(self, series, build="jammy-build", upload=None):
+        link = f"{series}-published"
+        self.publications[(series, "Published")] = [{"self_link": link, "packageupload_link": upload}]
+        self.publications.pop((series, "Pending"), None)
+        self.binaries[link] = {build} if build else set()
+
+    def pend(self, series):
+        self.publications[(series, "Pending")] = [{"self_link": f"{series}-pending", "packageupload_link": None}]
+
+    def remove(self, series):
+        for status in ("Published", "Pending"):
+            self.publications.pop((series, status), None)
+
     def wait(self, check, _, description):
-        # Launchpad finishes requested copies; a missing copy stays missing.
-        for series in list(self.pending):
-            self.published[series] = "jammy-build"
-            self.pending.discard(series)
-        result = check()
-        if not result:
+        # Only the local copy waits: Launchpad publishes the requested copies.
+        self.waits.append(description)
+        for series in ("noble", "resolute"):
+            if (series, "Pending") in self.publications:
+                self.publish(series)
+        if not check():
             raise RuntimeError(f"Timed out waiting for {description}")
-        return result
+        return True
 
     def copied_to(self):
         return [call.kwargs["to_series"] for call in self.archive.copyPackage.call_args_list]
 
-    def test_copy_requires_this_runs_published_jammy_binary(self):
-        del self.published["jammy"]
-        with self.assertRaisesRegex(RuntimeError, "jammy binary of .* is not published yet"):
-            self.publication.copy(self.archive)
-        self.publication.accepted.return_value = False
-        with self.assertRaisesRegex(RuntimeError, "No accepted jammy upload .* from this run"):
-            self.publication.copy(self.archive)
-        self.publication.accepted.side_effect = RuntimeError("already accepted from a different run")
-        with self.assertRaisesRegex(RuntimeError, "different run"):
+    def read_summary(self):
+        return Path(self.summary.name).read_text()
+
+    def verify_fails(self, error, pattern):
+        with self.assertRaisesRegex(LP[error], pattern):
+            self.publication.verify()
+        self.assertEqual(self.waits, [], "verification must not poll")
+
+    def test_success_only_when_all_three_series_publish_this_runs_build(self):
+        self.publish("noble")
+        self.publish("resolute")
+        self.publication.verify()
+        self.assertEqual((self.waits, self.read_summary()), ([], ""))
+
+    def test_matching_marker_but_different_jammy_publication_is_a_mismatch(self):
+        self.publish("jammy", upload="https://api.launchpad.net/devel/ubuntu/jammy/+upload/2")
+        self.publish("noble")
+        self.publish("resolute")
+        self.verify_fails("Conflict", r"jammy publishes .* from .*\+upload/2, not this run's upload .*\+upload/1")
+        self.publish("jammy", upload=None)  # A copy into Jammy has no upload.
+        self.verify_fails("Conflict", "not this run's upload")
+        with self.assertRaisesRegex(LP["Conflict"], "not this run's upload"):
             self.publication.copy(self.archive)
         self.archive.copyPackage.assert_not_called()
 
+    def test_jammy_not_ready_fails_at_once_with_next_steps(self):
+        cases = (
+            ("no upload", "jammy has no accepted upload"),
+            ("pending source", "accepted but not published yet"),
+            ("no binary", "jammy binary of .* is not published yet"),
+        )
+        for case, pattern in cases:
+            with self.subTest(case):
+                self.upload = None if case == "no upload" else self.UPLOAD
+                self.remove("jammy")
+                if case == "pending source":
+                    self.publications[("jammy", "Pending")] = [{"self_link": "j", "packageupload_link": self.UPLOAD}]
+                elif case == "no binary":
+                    self.publish("jammy", build=None, upload=self.UPLOAD)
+                self.verify_fails("NotReady", pattern)
+                with self.assertRaisesRegex(LP["NotReady"], pattern):
+                    self.publication.copy(self.archive)
+        self.assertIn("Not yet published: jammy binary", self.read_summary())
+        self.archive.copyPackage.assert_not_called()
+
+    def test_terminal_jammy_states_are_mismatches_not_retries(self):
+        self.publish("jammy", build=None, upload=self.UPLOAD)
+        for state in ("Cancelled build", "Build for superseded Source"):
+            self.build_states = [{"buildstate": state, "web_link": "jammy-build-page"}]
+            with self.subTest(state=state):
+                self.verify_fails("Conflict", f"{state}.*jammy-build-page")
+        self.remove("jammy")
+        self.publications[("jammy", "Superseded")] = [{"self_link": "old-jammy", "packageupload_link": self.UPLOAD}]
+        self.verify_fails("Conflict", "superseded.*old-jammy")
+
+    def test_missing_or_pending_destination_fails_at_once_naming_the_next_step(self):
+        self.publish("noble")
+        self.pend("resolute")
+        self.verify_fails("NotReady", "resolute is pending")
+        self.remove("resolute")
+        self.remove("noble")
+        command = f"python3 scripts/launchpad-beta.py copy {DEBIAN} --ppa landscape/self-hosted-beta --marker {MARKER}"
+        self.verify_fails("NotReady", "noble is missing, resolute is missing")
+        summary = self.read_summary()
+        for text in ("Not yet published: noble (missing), resolute (missing)", "resolute (pending)",
+                     "landscape/self-hosted-beta", "landscape-dashboard", DEBIAN, SHA, command,
+                     "Wait for that command to confirm both", "Re-run failed jobs",
+                     "https://github.com/canonical/landscape-ui/actions/runs/1", "tags only if all three"):
+            self.assertIn(text, summary)
+
+    def test_destination_build_mismatch_stops_verification_and_copy(self):
+        self.publish("noble", build="unrelated-build")
+        self.pend("resolute")
+        self.verify_fails("Conflict", "noble publishes .*unrelated-build.*not the jammy build jammy-build")
+        with self.assertRaisesRegex(LP["Conflict"], "noble publishes"):
+            self.publication.copy(self.archive)
+        self.archive.copyPackage.assert_not_called()
+
+    def test_retry_rereads_destinations_instead_of_reusing_an_earlier_result(self):
+        self.publish("noble")
+        self.publish("resolute")
+        self.publication.verify()
+        self.remove("noble")  # Deleted between attempts.
+        self.verify_fails("NotReady", "noble is missing")
+
+    def test_main_reports_mismatch_differently_from_not_ready(self):
+        argv = ["launchpad-beta.py", "verify", DEBIAN, "--ppa", "landscape/self-hosted-beta", "--marker", MARKER]
+        for error, title, hint in (("Conflict", "Publication mismatch", "rerunning will not fix"),
+                                   ("NotReady", "Not published yet", "Run `python3")):
+            publication = Mock()
+            publication.return_value.verify.side_effect = LP[error]("noble: Run `python3 ...`")
+            with self.subTest(error), patch.object(sys, "argv", argv), patch("sys.stderr") as stderr, \
+                    patch.dict(GLOBALS, {"Publication": publication}), patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}):
+                with self.assertRaises(SystemExit) as exited:
+                    LP["main"]()
+                written = "".join(call.args[0] for call in stderr.write.call_args_list)
+            self.assertEqual(exited.exception.code, 1)
+            self.assertIn(f"::error title={title}::", written)
+            self.assertIn(hint, written)
+
     def test_copy_completes_a_partial_copy_and_reruns_idempotently(self):
-        self.published["noble"] = "jammy-build"
+        self.publish("noble")
         self.publication.copy(self.archive)
         self.assertEqual(self.copied_to(), ["resolute"])
         self.publication.copy(self.archive)  # Both verified: nothing is copied again.
         self.assertEqual(self.copied_to(), ["resolute"])
+        self.waits.clear()
+        self.publication.verify()
 
     def test_copy_does_not_repeat_a_requested_copy(self):
-        self.pending.add("noble")
+        self.pend("noble")
         self.publication.copy(self.archive)
         self.assertEqual(self.copied_to(), ["resolute"])
-        self.assertEqual(self.published, dict.fromkeys(("jammy", "noble", "resolute"), "jammy-build"))
-
-    def test_destination_with_another_build_stops_copy_and_verification(self):
-        self.published["noble"] = "unrelated-build"
-        for step in (lambda: self.publication.copy(self.archive), self.publication.verify):
-            with self.assertRaisesRegex(RuntimeError, "noble .* was not copied from the verified Jammy build"):
-                step()
-        self.archive.copyPackage.assert_not_called()
-
-    def test_verification_reports_missing_copies_with_the_local_command(self):
-        self.published["noble"] = "jammy-build"
-        command = f"python3 scripts/launchpad-beta.py copy {DEBIAN} --ppa landscape/self-hosted-beta --marker {MARKER}"
-        with self.assertRaises(RuntimeError) as failed:
-            self.publication.verify()
-        self.assertIn("resolute has no copy", str(failed.exception))
-        self.assertIn(command, str(failed.exception))
-        summary = Path(self.summary.name).read_text()
-        for text in ("Missing copies in resolute", "landscape/self-hosted-beta", "landscape-dashboard", DEBIAN,
-                     SHA, command, "https://github.com/canonical/landscape-ui/actions/runs/1", "before tagging"):
-            self.assertIn(text, summary)
-
-    def test_verification_passes_only_when_both_destinations_have_the_jammy_build(self):
-        self.published.update(noble="jammy-build")
-        self.pending.add("resolute")  # Requested by the owner, still building: wait for Launchpad.
+        self.waits.clear()
         self.publication.verify()
-        self.assertEqual(Path(self.summary.name).read_text(), "")
 
     def test_upload_hands_off_the_copy_and_retry_does_not_sign_again(self):
         alpha = Publication("landscape/self-hosted-daily", ALPHA_DEBIAN, MARKER)
         with patch.object(alpha, "accepted", return_value=True), patch("subprocess.run") as run:
             alpha.upload(Path("unused"))
         run.assert_not_called()
-        summary = Path(self.summary.name).read_text()
+        summary = self.read_summary()
         self.assertIn(f"copy {ALPHA_DEBIAN} --ppa landscape/self-hosted-daily --marker {MARKER}", summary)
         self.assertIn("alphas are never tagged", summary)
 
@@ -391,6 +461,7 @@ class WorkflowGates(unittest.TestCase):
         self.assertNotIn("secrets.", verify)
         self.assertIn("contents: read", verify)
         self.assertIn("launchpad-beta.py verify", verify)
+        self.assertIn("timeout-minutes: 20\n", verify)
         self.assertNotIn("COPY_CREDENTIALS", "".join(self.jobs.values()))
 
     def test_beta_is_tagged_only_after_verification_and_alpha_never(self):

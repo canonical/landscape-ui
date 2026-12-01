@@ -48,25 +48,27 @@ Runs `scripts/beta-version-update.cjs` and opens a `beta-prep/<version>` PR agai
 
 **Trigger:** push → `beta/**` (no manual dispatch). A beta push routes an unprepared branch to prep, a prepared untagged version to publication, or an already tagged version to skip. Publication validates the exact UI heading and Debian version, builds `/portal/` once and retains the dist and source artifacts for 30 days. It does not open a Version Packages PR.
 
-**Trust boundary:** only `upload-jammy` runs in the `launchpad-beta` environment, whose deployment branches are limited to `beta/**`, and it holds the only Launchpad secret, `LAUNCHPAD_GPG_PRIVATE_KEY`. Actions has no Launchpad copy credential. The reviewed `beta-prep/*` merge is the approval; the environment adds none. The key lives only in the environment, never as a repository secret: a repository secret would still be readable from an environment job and from any branch's workflow. `resolve-publication` only reads the public Launchpad API.
+**Trust boundary:** only `upload-jammy` runs in the `launchpad-beta` environment, whose deployment branch rule is `beta/*` (the Actions push trigger is `beta/**`; a nested branch such as `beta/a/b` starts the workflow but cannot reach the key), and it holds the only Launchpad secret, `LAUNCHPAD_GPG_PRIVATE_KEY`. Actions has no Launchpad copy credential. The reviewed `beta-prep/*` merge is the approval; the environment adds none. The key lives only in the environment, never as a repository secret: a repository secret would still be readable from an environment job and from any branch's workflow. `resolve-publication` only reads the public Launchpad API.
 
 The workflow signs and uploads only the Jammy source with `LAUNCHPAD_GPG_PRIVATE_KEY`. It checks Launchpad for acceptance even after an ambiguous `dput` result; the accepted upload must match the original run and SHA.
 
 On a beta push, asset publication must succeed before the upload. A run whose beta branch has advanced before the asset push fails there; use the run for the current tip. An asset push can succeed before a later PPA failure, so the asset branch alone does not establish that a beta shipped. Locally, beta metadata validation requires `dpkg-parsechangelog` for prepared branches.
 
-**Copies are made by the release owner, locally, for every alpha and beta.** The order is: Jammy binary published → local copy → **Re-run failed jobs** on the original run → CI verification.
+**Copies are made by the release owner, locally, for every alpha and beta.** The operator sequence is: wait for the Jammy binary → run the local copy command → wait for it to confirm both copies → **Re-run failed jobs** on the original Actions run.
 
 1. `upload-jammy` writes the PPA, package, full Debian version, run ID, commit and exact copy command to its job summary.
-2. `resolve-publication` waits (bounded) for the Jammy binary. If Noble or Resolute has no copy yet, it fails, naming the missing series and repeating the command in its summary. It never waits for a person.
+2. `resolve-publication` reads all three series once, with no polling, and has a 20-minute timeout that covers only retries of transient HTTP errors. If CI runs before publication finishes, the expected result is a fast, actionable failure: it names what is missing or pending (the Jammy binary, Noble or Resolute) and repeats the command in its summary. It never waits for Launchpad or for a person.
 3. Once the Jammy binary is published, the release owner runs the command from a landscape-ui checkout, with `python3-launchpadlib` installed and their own Launchpad login (browser authorization on first use):
 
    ```sh
    python3 scripts/launchpad-beta.py copy <Debian version> --ppa <PPA> --marker Landscape-UI-Beta:<run ID>:<full SHA>
    ```
 
-   It confirms that the accepted Jammy source carries that run's ID and SHA and that the Jammy binary is published, then copies the existing build, binaries included, to Noble and Resolute in the same PPA. It never rebuilds or uploads. It is safe to rerun: it skips a destination that already publishes the Jammy build or has a copy in progress, completes a missing one, and stops if a destination has another build. The alpha→daily and beta→beta guards apply to it too.
+   It finds the Jammy upload whose `.changes` carries that run's ID and SHA, confirms the published Jammy source came from that upload (its `packageupload_link`), and takes the build ID of its published `landscape-dashboard` binary. It then copies the existing build, binaries included, to Noble and Resolute in the same PPA. It never rebuilds or uploads, and waits (bounded) until both copies publish. It is safe to rerun: it skips a destination that already publishes the Jammy build or has a copy in progress, completes a missing one, and stops if a destination has another build. The alpha→daily and beta→beta guards apply to it too.
 
-4. The owner uses **Re-run failed jobs** on the original run. `resolve-publication` independently checks that both destinations publish the exact version from the same Jammy build. A beta is tagged only after that; an alpha never is.
+4. After the command confirms both copies, the owner uses **Re-run failed jobs** on the original run. `resolve-publication` rereads all three series on every attempt, applying the same provenance check, and passes only if Jammy, Noble and Resolute all publish the exact version from this run's Jammy build ID. Jammy acceptance alone never authorizes a tag. A beta is tagged only after that pass; an alpha never is.
+
+A **Publication mismatch** error (another upload's Jammy publication, a different build in a destination, or a failed or superseded Jammy build) is not a retry case: investigate in Launchpad before doing anything else. A **Not published yet** error means: finish the sequence above, then rerun.
 
 **Alpha rehearsal (temporary):** a `beta/YY.MM-alpha.N` branch, first `beta/27.04-alpha.1`, runs the same prep and publication path as a beta. It publishes `landscape-dashboard` `27.04~alpha.1-0landscape0` (UI version `27.04-alpha.1`) to `landscape/self-hosted-daily`. Each PPA accepts only its own stage, in the router and again in `launchpad-beta.py`. An alpha pushes no `ppa-build-*` assets, creates no tag and is never deleted automatically. `27.04~alpha.1` sorts below every `27.04~beta.N`, but above the current `26.10.x` daily dashboard, so it supersedes that dashboard in daily. Alpha support is removed in a follow-up once betas run in production.
 
