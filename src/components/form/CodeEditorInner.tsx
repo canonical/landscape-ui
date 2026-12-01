@@ -64,7 +64,7 @@ interface CodeEditorProps {
 }
 
 const KEYBOARD_HINT =
-  "Press Esc (repeat to close menus or selections), then Tab to leave the editor.";
+  "Press Escape (repeat to close inner menus), then Tab to leave the editor.";
 
 const languages = {
   // The shell mode tags the shebang as `meta`, the same tag as YAML's `---`.
