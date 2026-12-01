@@ -274,5 +274,36 @@ class LaunchpadRehearsal(unittest.TestCase):
             self.publication.copy_targets("jammy-build", "unused-cache")
 
 
+class LaunchpadReads(unittest.TestCase):
+    def response(self, body):
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        response.read.return_value = body
+        return response
+
+    def error(self, code):
+        return LP["HTTPError"]("https://lp/x", code, "error", {}, None)
+
+    def test_transient_failures_are_retried(self):
+        urlopen = Mock(side_effect=[self.error(503), LP["URLError"]("reset"), self.response(b"ok")])
+        with patch.dict(GLOBALS, {"urlopen": urlopen}), patch("time.sleep") as sleep:
+            self.assertEqual(LP["fresh"]("https://lp/x"), b"ok")
+        self.assertEqual(urlopen.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)
+
+    def test_permanent_failures_and_exhausted_retries_raise(self):
+        urlopen = Mock(side_effect=self.error(404))
+        with patch.dict(GLOBALS, {"urlopen": urlopen}), patch("time.sleep"):
+            with self.assertRaises(LP["HTTPError"]):
+                LP["fresh"]("https://lp/x")
+        self.assertEqual(urlopen.call_count, 1)
+        urlopen = Mock(side_effect=self.error(503))
+        with patch.dict(GLOBALS, {"urlopen": urlopen}), patch("time.sleep"):
+            with self.assertRaises(LP["HTTPError"]):
+                LP["fresh"]("https://lp/x")
+        self.assertEqual(urlopen.call_count, 3)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -23,19 +23,35 @@ FAILED_BUILD_STATES = {
     "Failed to build", "Chroot problem", "Failed to upload", "Dependency wait",
     "Cancelled build", "Build for superseded Source",
 }
+TRANSIENT_HTTP = (408, 429, 500, 502, 503, 504)
 
 
 def collection(url, **params):
     url = f"{url}?{urlencode(params)}"
     while url:
-        with fresh(url) as response:
-            page = json.load(response)
+        page = json.loads(fresh(url))
         yield from page["entries"]
         url = page.get("next_collection_link")
 
 
-def fresh(url):
-    return urlopen(Request(url, headers={"Cache-Control": "no-cache"}), timeout=30)
+def fresh(url, attempts=3):
+    # Retry transient failures here so one blip outside wait_for() (preflight,
+    # copy checks after the long Jammy wait) does not fail the job. Reading the
+    # body inside the retry also covers timeouts mid-response.
+    for attempt in range(1, attempts + 1):
+        try:
+            with urlopen(Request(url, headers={"Cache-Control": "no-cache"}), timeout=30) as response:
+                return response.read()
+        except HTTPError as error:
+            if error.code not in TRANSIENT_HTTP or attempt == attempts:
+                raise
+            reason = f"HTTP {error.code}"
+        except (URLError, TimeoutError) as error:
+            if attempt == attempts:
+                raise
+            reason = f"read failure ({error})"
+        print(f"Launchpad {reason}; retrying {url} ({attempt}/{attempts})")
+        time.sleep(5 * attempt)
 
 
 def wait_for(check, seconds, description):
@@ -46,7 +62,7 @@ def wait_for(check, seconds, description):
             if result:
                 return result
         except HTTPError as error:
-            if error.code not in (408, 429, 500, 502, 503, 504):
+            if error.code not in TRANSIENT_HTTP:
                 raise
             print(f"Launchpad returned HTTP {error.code}; retrying {description}")
         except (URLError, TimeoutError):
@@ -104,8 +120,7 @@ class Publication:
             if (upload["status"] not in ("Accepted", "Done") or not upload["contains_source"]
                     or upload["package_version"] != self.version):
                 continue
-            with fresh(upload["changes_file_url"]) as response:
-                changes = response.read().decode("utf-8")
+            changes = fresh(upload["changes_file_url"]).decode("utf-8")
             if f"   * {self.marker}" not in changes.splitlines():
                 raise RuntimeError(f"{JAMMY} already accepted {self.version} from a different run")
             return True

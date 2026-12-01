@@ -39,3 +39,5 @@ jobs:
             beta-sbom-metadata.json
           if-no-files-found: error
           retention-days: 90
+          # "Re-run all jobs" reuses the name; the SBOM is reproducible from the same SHA.
+          overwrite: true
