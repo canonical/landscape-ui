@@ -102,8 +102,10 @@ describe("CodeEditorInner", () => {
     fireEvent.keyDown(view.contentDOM, { key: "Escape", keyCode: 27 });
     expect(fireEvent.keyDown(view.contentDOM, tab)).toBe(true);
     expect(view.state.doc.toString()).toBe("  echo hi");
-    expect(screen.getByText(/Press Esc .*then Tab/)).toBeVisible();
-    expect(view.contentDOM).toHaveAccessibleDescription(/Press Esc .*then Tab/);
+    const hint =
+      "Press Escape (repeat to close inner menus), then Tab to leave the editor.";
+    expect(screen.getByText(hint)).toBeVisible();
+    expect(view.contentDOM).toHaveAccessibleDescription(hint);
   });
 
   it("edits every occurrence selected with Ctrl+D", () => {
