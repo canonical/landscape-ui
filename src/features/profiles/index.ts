@@ -11,6 +11,7 @@ export { default as ViewProfileGeneralBlock } from "./components/ViewProfileSide
 export { default as ViewProfileDetailsBlock } from "./components/ViewProfileSidePanel/components/ViewProfileDetailsBlock";
 export { default as ViewProfileScheduleBlock } from "./components/ViewProfileSidePanel/components/ViewProfileScheduleBlock";
 export {
+  getCellProps,
   getRebootColumn,
   getRemovalColumn,
 } from "./components/ProfilesList/helpers";

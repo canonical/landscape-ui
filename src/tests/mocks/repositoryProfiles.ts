@@ -165,4 +165,17 @@ export const repositoryProfiles = [
     tags: [],
     pending_count: 0,
   },
+  {
+    id: 14,
+    name: "repo-profile-long-title",
+    title:
+      "Repository profile with a very long title that should overflow with an ellipsis in the table",
+    description: "Profile with a long title",
+    access_group: "global",
+    all_computers: false,
+    apt_sources: [],
+    pockets: [],
+    tags: [],
+    pending_count: 0,
+  },
 ] as const satisfies RepositoryProfile[];

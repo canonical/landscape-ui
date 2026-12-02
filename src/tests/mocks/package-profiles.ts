@@ -331,4 +331,23 @@ export const packageProfiles = [
     all_computers: false,
     access_group: "global",
   },
+  {
+    id: 41,
+    name: "long-title",
+    title:
+      "Package profile with a very long title that should overflow with an ellipsis in the table",
+    description: "Profile with a long title",
+    creation_time: "2024-04-08T15:55:23Z",
+    modification_time: "2024-04-08T15:55:23Z",
+    version: "1",
+    constraints: [],
+    computers: {
+      constrained: [],
+      "non-compliant": [],
+      pending: [],
+    },
+    tags: [],
+    all_computers: false,
+    access_group: "global",
+  },
 ] as const satisfies PackageProfile[];
