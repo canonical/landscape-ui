@@ -5,6 +5,8 @@
   margin-right: $sph--small;
 }
 
-.tooltipIcon {
-  margin-left: $sph--small;
+@layer app {
+  .tooltipIcon {
+    margin-left: $sph--small;
+  }
 }
