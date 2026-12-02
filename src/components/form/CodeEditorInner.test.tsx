@@ -58,6 +58,7 @@ describe("CodeEditorInner", () => {
     const editor = screen.getByRole("textbox", { name: "Code" });
     expect(editor).toHaveAttribute("aria-readonly", "true");
     expect(editor).toHaveAttribute("contenteditable", "false");
+    expect(editor).not.toHaveAttribute("aria-describedby");
     expect(editor).not.toHaveAccessibleDescription();
     expect(getView().dom.querySelector(".cm-cursorLayer")).toBeNull();
     fireEvent.blur(editor, { relatedTarget: getView().dom });

@@ -161,6 +161,13 @@ const CodeEditorInner: FC<CodeEditorProps> = ({
   }, []);
 
   useLayoutEffect(() => {
+    const describedBy = [
+      error && `${id}-error`,
+      warning && `${id}-warning`,
+      !readOnly && `${id}-hint`,
+    ]
+      .filter(Boolean)
+      .join(" ");
     editor.current?.dispatch({
       effects: configuration.reconfigure([
         typeof language === "string"
@@ -178,13 +185,7 @@ const CodeEditorInner: FC<CodeEditorProps> = ({
           "aria-labelledby": id,
           "aria-required": String(required),
           "aria-invalid": String(Boolean(error)),
-          "aria-describedby": [
-            error && `${id}-error`,
-            warning && `${id}-warning`,
-            !readOnly && `${id}-hint`,
-          ]
-            .filter(Boolean)
-            .join(" "),
+          ...(describedBy ? { "aria-describedby": describedBy } : {}),
           ...(readOnly ? { tabindex: "0" } : {}),
         }),
       ]),
