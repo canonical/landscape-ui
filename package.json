@@ -2,6 +2,7 @@
   "name": "landscape-ui",
   "private": true,
   "version": "26.10.0.1081",
+  "packageManager": "pnpm@12.25.1",
   "type": "module",
   "engines": {
     "node": ">=26"
