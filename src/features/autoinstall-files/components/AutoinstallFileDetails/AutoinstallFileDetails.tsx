@@ -1,4 +1,5 @@
 import { ResponsiveButtons } from "@/components/ui";
+import usePageParams from "@/hooks/usePageParams";
 import { ActionButton, Button, Icon, ICONS } from "@canonical/react-components";
 import type { FC } from "react";
 import { useBoolean } from "usehooks-ts";
@@ -22,16 +23,9 @@ const AutoinstallFileDetails: FC<AutoinstallFileDetailsProps> = ({
     setTrue: openDeleteModal,
     setFalse: closeDeleteModal,
   } = useBoolean();
-  const {
-    openAutoinstallFileDetails,
-    openAutoinstallFileEditForm,
-    setAutoinstallFileAsDefault,
-    isSettingAutoinstallFileAsDefault,
-  } = useAutoinstallFileActions(autoinstallFile);
-
-  const viewVersionHistory = () => {
-    openAutoinstallFileDetails("version-history");
-  };
+  const { createSidePathPusher } = usePageParams();
+  const { setAutoinstallFileAsDefault, isSettingAutoinstallFileAsDefault } =
+    useAutoinstallFileActions(autoinstallFile);
 
   return (
     <>
@@ -42,7 +36,7 @@ const AutoinstallFileDetails: FC<AutoinstallFileDetailsProps> = ({
           <Button
             key="edit"
             type="button"
-            onClick={openAutoinstallFileEditForm}
+            onClick={createSidePathPusher("edit")}
             hasIcon
           >
             <Icon name="edit" />
@@ -72,11 +66,7 @@ const AutoinstallFileDetails: FC<AutoinstallFileDetailsProps> = ({
         ]}
       />
 
-      <AutoinstallFileTabs
-        initialTabId={initialTabId}
-        file={autoinstallFile}
-        viewVersionHistory={viewVersionHistory}
-      />
+      <AutoinstallFileTabs initialTabId={initialTabId} file={autoinstallFile} />
 
       {isDeleteModalVisible && (
         <AutoinstallFileDeleteModal

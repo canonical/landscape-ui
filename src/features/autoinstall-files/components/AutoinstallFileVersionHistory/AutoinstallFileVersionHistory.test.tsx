@@ -4,8 +4,9 @@ import {
   autoinstallFiles,
   autoinstallFileVersions,
 } from "@/tests/mocks/autoinstallFiles";
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import { renderWithProviders } from "@/tests/render";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import AutoinstallFileVersionHistory from "./AutoinstallFileVersionHistory";
@@ -14,33 +15,18 @@ describe("AutoinstallFileVersionHistory", () => {
   const [file] = autoinstallFiles;
 
   it("shows loading state while fetching", async () => {
-    renderWithProviders(
-      <AutoinstallFileVersionHistory
-        file={file}
-        viewVersionHistory={vi.fn()}
-      />,
-    );
+    renderWithProviders(<AutoinstallFileVersionHistory file={file} />);
     await expectLoadingState();
   });
 
   it("renders the version history table after loading", async () => {
-    renderWithProviders(
-      <AutoinstallFileVersionHistory
-        file={file}
-        viewVersionHistory={vi.fn()}
-      />,
-    );
+    renderWithProviders(<AutoinstallFileVersionHistory file={file} />);
     await expectLoadingState();
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
   it("renders empty table when no versions are available", async () => {
-    renderWithProviders(
-      <AutoinstallFileVersionHistory
-        file={file}
-        viewVersionHistory={vi.fn()}
-      />,
-    );
+    renderWithProviders(<AutoinstallFileVersionHistory file={file} />);
     await expectLoadingState();
     const table = screen.getByRole("table");
     expect(table).toBeInTheDocument();
@@ -57,12 +43,7 @@ describe("AutoinstallFileVersionHistory", () => {
         versions: autoinstallFileVersions,
       },
     });
-    renderWithProviders(
-      <AutoinstallFileVersionHistory
-        file={file}
-        viewVersionHistory={vi.fn()}
-      />,
-    );
+    renderWithProviders(<AutoinstallFileVersionHistory file={file} />);
     await expectLoadingState();
     expect(
       await screen.findByRole("button", { name: /version 1/i }),
@@ -75,7 +56,7 @@ describe("AutoinstallFileVersionHistory", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens version side panel when clicking a version button", async () => {
+  it("opens the version side panel through the URL when clicking a version", async () => {
     const user = userEvent.setup();
     setEndpointStatus({
       status: "variant",
@@ -87,18 +68,20 @@ describe("AutoinstallFileVersionHistory", () => {
       },
     });
     renderWithProviders(
-      <AutoinstallFileVersionHistory
-        file={file}
-        viewVersionHistory={vi.fn()}
-      />,
+      <>
+        <AutoinstallFileVersionHistory file={file} />
+        <LocationDisplay />
+      </>,
+      undefined,
+      `/?sidePath=view&name=${file.id}`,
     );
     await expectLoadingState();
     const versionButton = await screen.findByRole("button", {
       name: /version 1/i,
     });
     await user.click(versionButton);
-    await waitFor(() => {
-      expect(screen.getByRole("complementary")).toBeInTheDocument();
-    });
+    expect(getLocationDisplay()).toHaveTextContent(
+      `/?sidePath=view%2Cversion&name=${file.id}&version=1`,
+    );
   });
 });

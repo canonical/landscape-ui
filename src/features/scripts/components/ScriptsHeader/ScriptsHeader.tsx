@@ -1,25 +1,13 @@
 import { PageParamFilter, TableFilterChips } from "@/components/filter";
 import HeaderWithSearch from "@/components/form/HeaderWithSearch";
-import LoadingState from "@/components/layout/LoadingState";
-import useSidePanel from "@/hooks/useSidePanel";
+import usePageParams from "@/hooks/usePageParams";
 import { Button, Icon } from "@canonical/react-components";
-import { type FC, lazy, Suspense } from "react";
+import type { FC } from "react";
 import classes from "./ScriptsHeader.module.scss";
 import { STATUS_OPTIONS } from "./constants";
 
-const CreateScriptForm = lazy(async () => import("../CreateScriptForm"));
-
 const ScriptsHeader: FC = () => {
-  const { setSidePanelContent } = useSidePanel();
-
-  const handleScriptCreate = () => {
-    setSidePanelContent(
-      "Add script",
-      <Suspense fallback={<LoadingState />}>
-        <CreateScriptForm />
-      </Suspense>,
-    );
-  };
+  const { createPageParamsSetter } = usePageParams();
 
   return (
     <>
@@ -33,7 +21,7 @@ const ScriptsHeader: FC = () => {
             />
             <Button
               type="button"
-              onClick={handleScriptCreate}
+              onClick={createPageParamsSetter({ sidePath: ["add"], name: "" })}
               className="u-no-margin--bottom"
               hasIcon
             >

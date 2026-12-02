@@ -35,9 +35,6 @@ import { DEB_MANAGEMENT_INSTANCE_LIMIT } from "@/features/packages";
 const RunInstanceScriptForm = lazy(
   async () => import("@/features/scripts/components/RunInstanceScriptForm"),
 );
-const Upgrades = lazy(
-  async () => import("@/features/upgrades/components/Upgrades"),
-);
 const PackagesUpgradeForm = lazy(
   async () => import("@/features/packages/components/PackagesUpgradeForm"),
 );
@@ -159,15 +156,7 @@ const InstancesPageActions = memo(function InstancesPageActions({
     );
   };
 
-  const handleUpgradesRequest = () => {
-    setSidePanelContent(
-      "Upgrades",
-      <Suspense fallback={<LoadingState />}>
-        <Upgrades selectedInstances={selectedInstances} />
-      </Suspense>,
-      "large",
-    );
-  };
+  const handleUpgradesRequest = createSidePathPusher("upgrades");
 
   const handleDistributionUpgradesRequest = () => {
     setSidePanelContent(

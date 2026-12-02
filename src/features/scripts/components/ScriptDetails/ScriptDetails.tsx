@@ -1,30 +1,24 @@
 import TextConfirmationModal from "@/components/form/TextConfirmationModal";
 import LoadingState from "@/components/layout/LoadingState";
+import SidePanel from "@/components/layout/SidePanel";
 import { DISPLAY_DATE_TIME_FORMAT } from "@/constants";
-import { useGetSingleScript } from "@/features/scripts";
-import useSidePanel from "@/hooks/useSidePanel";
+import usePageParams from "@/hooks/usePageParams";
 import { Button, Icon, ICONS, Notification } from "@canonical/react-components";
 import date from "@/libs/date";
 import type { FC } from "react";
 import { lazy, Suspense } from "react";
+import { useGetPageScript } from "../../api";
 import { useArchiveScriptModal, useDeleteScriptModal } from "../../hooks";
 import type { ScriptTabId } from "../../types";
 import { useBoolean } from "usehooks-ts";
 
 const ScriptDetailsTabs = lazy(async () => import("../ScriptDetailsTabs"));
 
-const EditScriptForm = lazy(async () => import("../EditScriptForm"));
-const RunScriptForm = lazy(async () => import("../RunScriptForm"));
-
 interface ScriptDetailsProps {
-  readonly scriptId: number;
   readonly initialTabId?: ScriptTabId;
 }
 
-const ScriptDetails: FC<ScriptDetailsProps> = ({
-  scriptId,
-  initialTabId = "info",
-}) => {
+const ScriptDetails: FC<ScriptDetailsProps> = ({ initialTabId }) => {
   const {
     setTrue: openModal,
     setFalse: closeModal,
@@ -37,9 +31,9 @@ const ScriptDetails: FC<ScriptDetailsProps> = ({
     setFalse: closeDeleteModal,
   } = useBoolean();
 
-  const { setSidePanelContent } = useSidePanel();
+  const { createSidePathPusher } = usePageParams();
 
-  const { script } = useGetSingleScript(scriptId);
+  const { script } = useGetPageScript();
 
   const {
     archiveModalBody,
@@ -48,7 +42,7 @@ const ScriptDetails: FC<ScriptDetailsProps> = ({
     isArchivingScript,
     onConfirmArchive,
   } = useArchiveScriptModal({
-    script,
+    script: script ?? null,
     afterSuccess: closeModal,
   });
 
@@ -59,148 +53,101 @@ const ScriptDetails: FC<ScriptDetailsProps> = ({
     isRemoving,
     onConfirmDelete,
   } = useDeleteScriptModal({
-    script,
+    script: script ?? null,
     afterSuccess: closeDeleteModal,
   });
 
-  const viewVersionHistory = (): void => {
-    if (!script) {
-      return;
-    }
+  if (!script) {
+    return <SidePanel.LoadingState />;
+  }
 
-    setSidePanelContent(
-      script.title,
-      <Suspense fallback={<LoadingState />}>
-        <ScriptDetails scriptId={script.id} initialTabId="version-history" />
-      </Suspense>,
-    );
-  };
-
-  const handleBackToDetails = (): void => {
-    if (!script) {
-      return;
-    }
-
-    setSidePanelContent(
-      script.title,
-      <Suspense fallback={<LoadingState />}>
-        <ScriptDetails scriptId={script.id} />
-      </Suspense>,
-    );
-  };
-
-  const handleEditScript = (): void => {
-    if (!script) {
-      return;
-    }
-
-    setSidePanelContent(
-      `Edit "${script.title}" script`,
-      <Suspense fallback={<LoadingState />}>
-        <EditScriptForm script={script} onBack={handleBackToDetails} />
-      </Suspense>,
-    );
-  };
-
-  const handleRunScript = (): void => {
-    if (!script) {
-      return;
-    }
-
-    setSidePanelContent(
-      `Run "${script.title}" script`,
-      <Suspense fallback={<LoadingState />}>
-        <RunScriptForm script={script} onBack={handleBackToDetails} />
-      </Suspense>,
-    );
-  };
-
-  if (script?.status === "REDACTED") {
+  if (script.status === "REDACTED") {
     return (
-      <Notification severity="caution" className="u-no-margin">
-        <b>Script redacted:</b> The script was redacted by{" "}
-        {script.last_edited_by.name} on{" "}
-        {date(script.last_edited_at).format(DISPLAY_DATE_TIME_FORMAT)}
-      </Notification>
+      <>
+        <SidePanel.Header>{script.title}</SidePanel.Header>
+        <SidePanel.Content>
+          <Notification severity="caution" className="u-no-margin">
+            <b>Script redacted:</b> The script was redacted by{" "}
+            {script.last_edited_by.name} on{" "}
+            {date(script.last_edited_at).format(DISPLAY_DATE_TIME_FORMAT)}
+          </Notification>
+        </SidePanel.Content>
+      </>
     );
   }
 
   return (
     <>
-      {script?.status === "ARCHIVED" ? (
-        <Notification severity="caution">
-          <b>Script archived:</b> The script was archived by{" "}
-          {script.last_edited_by.name} on{" "}
-          {date(script.last_edited_at).format(DISPLAY_DATE_TIME_FORMAT)}
-        </Notification>
-      ) : null}
+      <SidePanel.Header>{script.title}</SidePanel.Header>
+      <SidePanel.Content>
+        {script.status === "ARCHIVED" ? (
+          <Notification severity="caution">
+            <b>Script archived:</b> The script was archived by{" "}
+            {script.last_edited_by.name} on{" "}
+            {date(script.last_edited_at).format(DISPLAY_DATE_TIME_FORMAT)}
+          </Notification>
+        ) : null}
 
-      {script?.status === "ACTIVE" && (
-        <div className="p-segmented-control">
-          <div className="p-segmented-control__list">
-            <Button
-              type="button"
-              className="p-segmented-control__button"
-              onClick={handleEditScript}
-              hasIcon
-              disabled={!script?.is_editable}
-            >
-              <Icon name="edit" />
-              <span>Edit</span>
-            </Button>
+        {script.status === "ACTIVE" && (
+          <div className="p-segmented-control">
+            <div className="p-segmented-control__list">
+              <Button
+                type="button"
+                className="p-segmented-control__button"
+                onClick={createSidePathPusher("edit")}
+                hasIcon
+                disabled={!script.is_editable}
+              >
+                <Icon name="edit" />
+                <span>Edit</span>
+              </Button>
 
-            <Button
-              type="button"
-              className="p-segmented-control__button"
-              onClick={handleRunScript}
-              hasIcon
-              disabled={!script?.is_executable}
-            >
-              <Icon name="play" />
-              <span>Run</span>
-            </Button>
+              <Button
+                type="button"
+                className="p-segmented-control__button"
+                onClick={createSidePathPusher("run")}
+                hasIcon
+                disabled={!script.is_executable}
+              >
+                <Icon name="play" />
+                <span>Run</span>
+              </Button>
 
-            <Button
-              className="p-segmented-control__button"
-              type="button"
-              onClick={openModal}
-              hasIcon
-              aria-label={`Archive ${script?.title}`}
-              disabled={!script?.is_editable}
-            >
-              <Icon name="archive--negative" />
-              <span className="u-text--negative">Archive</span>
-            </Button>
+              <Button
+                className="p-segmented-control__button"
+                type="button"
+                onClick={openModal}
+                hasIcon
+                aria-label={`Archive ${script.title}`}
+                disabled={!script.is_editable}
+              >
+                <Icon name="archive--negative" />
+                <span className="u-text--negative">Archive</span>
+              </Button>
 
-            <Button
-              className="p-segmented-control__button"
-              type="button"
-              onClick={openDeleteModal}
-              hasIcon
-              aria-label={`Redact ${script?.title}`}
-              disabled={!script?.is_redactable}
-            >
-              <Icon name={`${ICONS.delete}--negative`} />
-              <span className="u-text--negative">Redact</span>
-            </Button>
+              <Button
+                className="p-segmented-control__button"
+                type="button"
+                onClick={openDeleteModal}
+                hasIcon
+                aria-label={`Redact ${script.title}`}
+                disabled={!script.is_redactable}
+              >
+                <Icon name={`${ICONS.delete}--negative`} />
+                <span className="u-text--negative">Redact</span>
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
-      {script ? (
+        )}
+
         <Suspense fallback={<LoadingState />}>
-          <ScriptDetailsTabs
-            script={script}
-            viewVersionHistory={viewVersionHistory}
-            initialTabId={initialTabId}
-          />
+          <ScriptDetailsTabs script={script} initialTabId={initialTabId} />
         </Suspense>
-      ) : (
-        <LoadingState />
-      )}
+      </SidePanel.Content>
 
       <TextConfirmationModal
         isOpen={modalOpen}
-        confirmationText={`archive ${script?.title}`}
+        confirmationText={`archive ${script.title}`}
         title={archiveModalTitle}
         confirmButtonLabel={archiveModalButtonLabel}
         confirmButtonAppearance="negative"
@@ -215,7 +162,7 @@ const ScriptDetails: FC<ScriptDetailsProps> = ({
 
       <TextConfirmationModal
         isOpen={deleteModalOpen}
-        confirmationText={`redact ${script?.title}`}
+        confirmationText={`redact ${script.title}`}
         title={deleteModalTitle}
         confirmButtonLabel={deleteModalButtonLabel}
         confirmButtonAppearance="negative"

@@ -632,6 +632,15 @@ describe("InstancesPageActions", () => {
     });
 
     it("'Upgrade' menu item", async () => {
+      cleanup();
+
+      renderWithProviders(
+        <>
+          <InstancesPageActions {...defaultProps} />
+          <LocationDisplay />
+        </>,
+      );
+
       await userEvent.click(
         await screen.findByRole("button", { name: MENU_LABELS[0] }),
       );
@@ -639,9 +648,7 @@ describe("InstancesPageActions", () => {
         screen.getByRole("menuitem", { name: /^upgrade$/i }),
       );
 
-      expect(
-        screen.getByRole("heading", { name: /upgrades/i }),
-      ).toBeInTheDocument();
+      expect(getLocationDisplay()).toHaveTextContent("sidePath=upgrades");
     });
 
     it("'Upgrade' deb management menu item opens the package upgrade form", async () => {

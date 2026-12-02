@@ -1,24 +1,11 @@
 import type { FC } from "react";
-import { lazy, Suspense } from "react";
 import { Button } from "@canonical/react-components";
 import EmptyState from "@/components/layout/EmptyState";
-import useSidePanel from "@/hooks/useSidePanel";
-import LoadingState from "@/components/layout/LoadingState";
+import usePageParams from "@/hooks/usePageParams";
 import { REMOTE_SCRIPT_EXECUTION_DOCUMENTATION_URL } from "./constants";
 
-const CreateScriptForm = lazy(async () => import("../CreateScriptForm"));
-
 const ScriptsEmptyState: FC = () => {
-  const { setSidePanelContent } = useSidePanel();
-
-  const handleScriptCreate = () => {
-    setSidePanelContent(
-      "Add script",
-      <Suspense fallback={<LoadingState />}>
-        <CreateScriptForm />
-      </Suspense>,
-    );
-  };
+  const { createPageParamsSetter } = usePageParams();
 
   return (
     <EmptyState
@@ -33,7 +20,7 @@ const ScriptsEmptyState: FC = () => {
         <Button
           appearance="positive"
           key="table-add-new-mirror"
-          onClick={handleScriptCreate}
+          onClick={createPageParamsSetter({ sidePath: ["add"], name: "" })}
           type="button"
         >
           Add script

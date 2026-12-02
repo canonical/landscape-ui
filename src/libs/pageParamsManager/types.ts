@@ -34,6 +34,8 @@ export interface PageParams {
   code: string;
   sidePath: string[];
   name: string;
+  /** A version of the side panel's item, e.g. a script version number. */
+  version: string;
   mirror: string;
   updateModal: boolean;
 }

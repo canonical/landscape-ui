@@ -1,11 +1,22 @@
 import { expectLoadingState } from "@/tests/helpers";
 import { detailedScriptsData } from "@/tests/mocks/script";
 import { renderWithProviders } from "@/tests/render";
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, it } from "vitest";
 import { setEndpointStatus } from "@/tests/controllers/controller";
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import ScriptDetails from "./ScriptDetails";
+
+const renderScriptDetails = (scriptId: number, search = "") =>
+  renderWithProviders(
+    <>
+      <ScriptDetails />
+      <LocationDisplay />
+    </>,
+    undefined,
+    `/scripts?tab=scripts&sidePath=view&name=${scriptId}${search}`,
+  );
 
 const archivedScriptId = detailedScriptsData.find(
   (script) => script.status === "ARCHIVED",
@@ -41,9 +52,7 @@ describe("ScriptDetails", () => {
   assert(notRedactableScriptId);
 
   it("should display details for an active script", async () => {
-    const { container } = renderWithProviders(
-      <ScriptDetails scriptId={activeScriptId} />,
-    );
+    const { container } = renderScriptDetails(activeScriptId);
 
     await expectLoadingState();
 
@@ -52,7 +61,7 @@ describe("ScriptDetails", () => {
   });
 
   it("should disable the Run button when the script is not executable", async () => {
-    renderWithProviders(<ScriptDetails scriptId={notExecutableScriptId} />);
+    renderScriptDetails(notExecutableScriptId);
 
     await expectLoadingState();
 
@@ -61,7 +70,7 @@ describe("ScriptDetails", () => {
   });
 
   it("should disable the Redact button when the script is not redactable", async () => {
-    renderWithProviders(<ScriptDetails scriptId={notRedactableScriptId} />);
+    renderScriptDetails(notRedactableScriptId);
 
     await expectLoadingState();
 
@@ -72,7 +81,7 @@ describe("ScriptDetails", () => {
   });
 
   it("opens redact confirmation modal when clicking Redact button", async () => {
-    renderWithProviders(<ScriptDetails scriptId={activeScriptId} />);
+    renderScriptDetails(activeScriptId);
 
     await expectLoadingState();
 
@@ -88,7 +97,7 @@ describe("ScriptDetails", () => {
   });
 
   it("should display details for an archived script", async () => {
-    renderWithProviders(<ScriptDetails scriptId={archivedScriptId} />);
+    renderScriptDetails(archivedScriptId);
 
     await expectLoadingState();
 
@@ -105,7 +114,7 @@ describe("ScriptDetails", () => {
   });
 
   it("should display details for a redacted script", async () => {
-    renderWithProviders(<ScriptDetails scriptId={redactedScriptId} />);
+    renderScriptDetails(redactedScriptId);
 
     await expectLoadingState();
 
@@ -125,7 +134,7 @@ describe("ScriptDetails", () => {
   });
 
   it("opens modal when clicking on Archive button", async () => {
-    renderWithProviders(<ScriptDetails scriptId={activeScriptId} />);
+    renderScriptDetails(activeScriptId);
 
     await expectLoadingState();
 
@@ -141,71 +150,40 @@ describe("ScriptDetails", () => {
     expect(modalTitle).toBeInTheDocument();
   });
 
-  it("opens the edit script form when clicking Edit button", async () => {
-    renderWithProviders(<ScriptDetails scriptId={activeScriptId} />);
+  it("should display the script title as the panel header", async () => {
+    renderScriptDetails(activeScriptId);
+
+    const script = detailedScriptsData.find(({ id }) => id === activeScriptId);
+    assert(script);
+
+    expect(
+      await screen.findByRole("heading", { name: script.title }),
+    ).toBeInTheDocument();
+  });
+
+  it("pushes the edit segment to the side path when clicking Edit button", async () => {
+    renderScriptDetails(activeScriptId);
 
     await expectLoadingState();
 
     const editButton = await screen.findByRole("button", { name: /^edit$/i });
     await user.click(editButton);
 
-    expect(await screen.findByLabelText(/^title$/i)).toBeInTheDocument();
+    expect(getLocationDisplay()).toHaveTextContent(
+      `sidePath=view%2Cedit&name=${activeScriptId}`,
+    );
   });
 
-  it("opens the run script form when clicking Run button", async () => {
-    renderWithProviders(<ScriptDetails scriptId={activeScriptId} />);
+  it("pushes the run segment to the side path when clicking Run button", async () => {
+    renderScriptDetails(activeScriptId);
 
     await expectLoadingState();
 
     const runButton = await screen.findByRole("button", { name: /^run$/i });
     await user.click(runButton);
 
-    expect(
-      await screen.findByText(/run as user/i, {}, { timeout: 3000 }),
-    ).toBeInTheDocument();
-  });
-
-  it("should navigate back from edit form to script details", async () => {
-    renderWithProviders(<ScriptDetails scriptId={activeScriptId} />);
-
-    await expectLoadingState();
-
-    const editButton = await screen.findByRole("button", { name: /^edit$/i });
-    await user.click(editButton);
-
-    expect(await screen.findByLabelText(/^title$/i)).toBeInTheDocument();
-
-    const backButton = screen.getByRole("button", { name: /^back$/i });
-    await user.click(backButton);
-
-    await waitFor(() => {
-      expect(screen.queryByLabelText(/^title$/i)).not.toBeInTheDocument();
-    });
-  });
-
-  it("should navigate back from version history details", async () => {
-    renderWithProviders(
-      <ScriptDetails
-        scriptId={activeScriptId}
-        initialTabId="version-history"
-      />,
+    expect(getLocationDisplay()).toHaveTextContent(
+      `sidePath=view%2Crun&name=${activeScriptId}`,
     );
-
-    const versionButton = await screen.findByRole("button", { name: "1" });
-    await user.click(versionButton);
-
-    const useAsNewVersionButton = await screen.findByRole("button", {
-      name: /use as new version/i,
-    });
-    expect(useAsNewVersionButton).toBeInTheDocument();
-
-    const backButton = screen.getByRole("button", { name: /back/i });
-    await user.click(backButton);
-
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("button", { name: /use as new version/i }),
-      ).not.toBeInTheDocument();
-    });
   });
 });

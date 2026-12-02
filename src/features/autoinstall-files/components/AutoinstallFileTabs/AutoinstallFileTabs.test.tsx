@@ -9,9 +9,7 @@ describe("AutoinstallFileTabs", () => {
   it("should change tabs", async () => {
     const [file] = autoinstallFiles;
 
-    renderWithProviders(
-      <AutoinstallFileTabs file={file} viewVersionHistory={vi.fn()} />,
-    );
+    renderWithProviders(<AutoinstallFileTabs file={file} />);
 
     await userEvent.click(screen.getByRole("tab", { name: "Version history" }));
   });

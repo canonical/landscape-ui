@@ -10,6 +10,7 @@ import { activities } from "@/tests/mocks/activity";
 import { instances } from "@/tests/mocks/instance";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { expectErrorNotification } from "@/tests/helpers";
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
 import Upgrades from "./Upgrades";
@@ -447,5 +448,22 @@ describe("Upgrades", () => {
     expect(
       await screen.findByText("You queued packages to be upgraded"),
     ).toBeInTheDocument();
+  });
+
+  it("clears the upgrades side path when Cancel is clicked", async () => {
+    const user = userEvent.setup();
+
+    renderWithProviders(
+      <>
+        <Upgrades selectedInstances={instances} />
+        <LocationDisplay />
+      </>,
+      undefined,
+      "/instances?sidePath=upgrades",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(getLocationDisplay()).not.toHaveTextContent("sidePath");
   });
 });
