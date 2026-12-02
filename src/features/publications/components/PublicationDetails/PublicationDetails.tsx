@@ -1,6 +1,6 @@
 import Blocks from "@/components/layout/Blocks";
 import InfoGrid from "@/components/layout/InfoGrid";
-import { Tooltip, TOOLTIP_DIRECTIONS } from "@/components/ui";
+import { ActionBar, Tooltip, TOOLTIP_DIRECTIONS } from "@/components/ui";
 import { boolToLabel } from "@/utils/output";
 import type { Publication } from "@canonical/landscape-openapi";
 import { Button } from "@canonical/react-ds-global";
@@ -21,7 +21,6 @@ import {
   useCanCancelOperations,
 } from "@/features/operations";
 import LoadingState from "@/components/layout/LoadingState";
-import { ActionBar } from "@/components/ui";
 import MissingSourceLabel from "../MissingSourceLabel";
 
 interface PublicationDetailsProps {
