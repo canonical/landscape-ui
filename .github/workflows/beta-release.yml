@@ -85,8 +85,6 @@ jobs:
 
   publish-assets:
     needs: [route, build]
-    # Alpha rehearsals in the daily PPA publish no assets and no tag.
-    if: needs.route.outputs.ppa == 'landscape/self-hosted-beta'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -168,8 +166,7 @@ jobs:
     needs: [route, package-source, publish-assets]
     if: >-
       !cancelled() && needs.route.result == 'success' && needs.package-source.result == 'success' &&
-      ((needs.route.outputs.ppa == 'landscape/self-hosted-daily' && needs.publish-assets.result == 'skipped') ||
-       (needs.route.outputs.ppa == 'landscape/self-hosted-beta' && needs.publish-assets.result == 'success'))
+      needs.route.outputs.ppa == 'landscape/self-hosted-beta' && needs.publish-assets.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # The only job with a Launchpad secret: the signing key. The environment's
@@ -205,11 +202,6 @@ jobs:
           PPA: ${{ needs.route.outputs.ppa }}
           GPG_PRIVATE_KEY: ${{ secrets.LAUNCHPAD_GPG_PRIVATE_KEY }}
         run: python3 scripts/launchpad-beta.py upload "$VERSION" --ppa "$PPA" --marker "$MARKER" --directory "$RUNNER_TEMP/beta-source"
-      - name: Exercise recovery after Jammy acceptance
-        if: needs.route.outputs.ppa == 'landscape/self-hosted-daily' && github.run_attempt == '1'
-        run: |
-          echo '::error::Intentional alpha rehearsal failure after Jammy acceptance. Use Re-run failed jobs on this run.'
-          exit 1
 
   resolve-publication:
     # Read-only: no environment and no Launchpad secret. The release owner copies
