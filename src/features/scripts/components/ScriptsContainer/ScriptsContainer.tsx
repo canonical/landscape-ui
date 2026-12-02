@@ -9,8 +9,7 @@ import {
 import useSetDynamicFilterValidation from "@/hooks/useDynamicFilterValidation";
 import usePageParams from "@/hooks/usePageParams";
 import type { FC } from "react";
-import { lazy, useState } from "react";
-import type { ScriptTabId } from "../../types";
+import { lazy } from "react";
 import ScriptsHeader from "../ScriptsHeader";
 
 const CreateScriptSidePanel = lazy(
@@ -27,16 +26,10 @@ const ScriptsContainer: FC = () => {
   const {
     search,
     status,
-    name,
     sidePath,
     lastSidePathSegment,
     popSidePathUntilClear,
   } = usePageParams();
-
-  const [detailsInitialTab, setDetailsInitialTab] = useState<{
-    name: string;
-    tabId: ScriptTabId;
-  } | null>(null);
 
   const { scripts, scriptsCount, isGettingScripts } = useGetScripts();
 
@@ -48,24 +41,10 @@ const ScriptsContainer: FC = () => {
     "version",
   ]);
 
-  const isDetailsInitialTabValid =
-    !!detailsInitialTab &&
-    !!sidePath.length &&
-    (lastSidePathSegment === "view" || lastSidePathSegment === "version") &&
-    detailsInitialTab.name === name;
-
-  if (detailsInitialTab && !isDetailsInitialTabValid) {
-    setDetailsInitialTab(null);
-  }
-
   const isFilteringScripts = !!status || !!search;
 
   const hasNoScripts =
     !isFilteringScripts && scriptsCount === 0 && !isGettingScripts;
-
-  const initialTabId = isDetailsInitialTabValid
-    ? detailsInitialTab.tabId
-    : undefined;
 
   return (
     <>
@@ -94,30 +73,26 @@ const ScriptsContainer: FC = () => {
         )}
 
         {lastSidePathSegment === "view" && (
-          <SidePanel.Suspense key={`view-${name}`}>
-            <ScriptDetails initialTabId={initialTabId} />
+          <SidePanel.Suspense key="view">
+            <ScriptDetails />
           </SidePanel.Suspense>
         )}
 
         {lastSidePathSegment === "edit" && (
-          <SidePanel.Suspense key={`edit-${name}`}>
+          <SidePanel.Suspense key="edit">
             <EditScriptSidePanel />
           </SidePanel.Suspense>
         )}
 
         {lastSidePathSegment === "run" && (
-          <SidePanel.Suspense key={`run-${name}`}>
+          <SidePanel.Suspense key="run">
             <RunScriptSidePanel />
           </SidePanel.Suspense>
         )}
 
         {lastSidePathSegment === "version" && (
-          <SidePanel.Suspense key={`version-${name}`}>
-            <ScriptVersionHistoryDetails
-              onReturnToVersionHistory={() => {
-                setDetailsInitialTab({ name, tabId: "version-history" });
-              }}
-            />
+          <SidePanel.Suspense key="version">
+            <ScriptVersionHistoryDetails />
           </SidePanel.Suspense>
         )}
       </SidePanel>

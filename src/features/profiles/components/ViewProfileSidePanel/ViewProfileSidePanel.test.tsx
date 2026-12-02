@@ -51,6 +51,8 @@ describe("ViewProfileSidePanel", () => {
         profile={scriptProfile}
         type={ProfileTypes.script}
       />,
+      undefined,
+      "/profiles?sidePath=view",
     );
 
     expect(screen.getByText("Info")).toBeInTheDocument();
@@ -71,6 +73,8 @@ describe("ViewProfileSidePanel", () => {
         profile={packageProfile}
         type={ProfileTypes.package}
       />,
+      undefined,
+      "/profiles?sidePath=view",
     );
 
     expect(screen.getByText("Info")).toBeInTheDocument();

@@ -7,7 +7,7 @@ import { ErrorBoundary } from "@sentry/react";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { getAuthorInfo } from "../../helpers";
 import ScriptVersionHistoryDetails from "./ScriptVersionHistoryDetails";
 
@@ -22,7 +22,6 @@ const archivedScript = detailedScriptsData.find(
 const renderComponent = (
   scriptId = activeScript?.id,
   search = `&version=${scriptVersion.version_number}`,
-  onReturnToVersionHistory?: () => void,
 ) =>
   renderWithProviders(
     <>
@@ -30,9 +29,7 @@ const renderComponent = (
         fallback={({ error }) => <p>{`Panel error: ${String(error)}`}</p>}
       >
         <Suspense fallback={<SidePanel.LoadingState />}>
-          <ScriptVersionHistoryDetails
-            onReturnToVersionHistory={onReturnToVersionHistory}
-          />
+          <ScriptVersionHistoryDetails />
         </Suspense>
       </ErrorBoundary>
       <LocationDisplay />
@@ -113,12 +110,7 @@ describe("Script Version History Details", () => {
   });
 
   it("should return to the version history tab after submitting a new version", async () => {
-    const onReturnToVersionHistory = vi.fn();
-    renderComponent(
-      activeScript.id,
-      `&version=${scriptVersion.version_number}`,
-      onReturnToVersionHistory,
-    );
+    renderComponent();
 
     await user.click(
       await screen.findByRole("button", { name: /use as new version/i }),
@@ -129,28 +121,20 @@ describe("Script Version History Details", () => {
 
     await waitFor(() => {
       expect(getLocationDisplay()).toHaveTextContent(
-        `/scripts?tab=scripts&sidePath=view&name=${activeScript.id}`,
+        `/scripts?tab=scripts&tab=panel%3Aversion-history&sidePath=view&name=${activeScript.id}`,
       );
     });
-    expect(getLocationDisplay()).not.toHaveTextContent("version=");
-    expect(onReturnToVersionHistory).toHaveBeenCalledOnce();
   });
 
   it("should return to the version history tab when Back button is clicked", async () => {
-    const onReturnToVersionHistory = vi.fn();
-    renderComponent(
-      activeScript.id,
-      `&version=${scriptVersion.version_number}`,
-      onReturnToVersionHistory,
-    );
+    renderComponent();
 
     await user.click(await screen.findByRole("button", { name: /back/i }));
 
     expect(getLocationDisplay()).toHaveTextContent(
-      `/scripts?tab=scripts&sidePath=view&name=${activeScript.id}`,
+      `/scripts?tab=scripts&tab=panel%3Aversion-history&sidePath=view&name=${activeScript.id}`,
     );
     expect(getLocationDisplay()).not.toHaveTextContent("version=");
-    expect(onReturnToVersionHistory).toHaveBeenCalledOnce();
   });
 
   it("should throw when the version cannot be loaded", async () => {

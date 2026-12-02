@@ -1,11 +1,10 @@
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { scriptProfiles } from "@/tests/mocks/scriptProfiles";
 import { renderWithProviders } from "@/tests/render";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import ScriptsTabs from "./ScriptsTabs";
-import { TABS } from "./constants";
 
 const [scriptProfile] = scriptProfiles;
 
@@ -17,24 +16,38 @@ describe("Scripts Tabs", () => {
   });
 
   it("should switch between script tabs", async () => {
-    renderWithProviders(<ScriptsTabs />);
+    renderWithProviders(<ScriptsTabs />, undefined, "/scripts");
 
-    const scriptsTab = screen.getByRole("tab", {
-      name: TABS[0].label,
-    });
+    const nav = screen.getByRole("navigation", { name: "Scripts" });
+    expect(nav).toBeInTheDocument();
 
-    expect(scriptsTab).toBeInTheDocument();
-    expect(scriptsTab).toHaveAttribute("aria-selected", "true");
+    const scriptsTab = screen.getByRole("link", { name: "Scripts" });
+    const profilesTab = screen.getByRole("link", { name: "Profiles" });
 
-    const profilesTab = screen.getByRole("tab", {
-      name: TABS[1].label,
-    });
-    expect(profilesTab).toBeInTheDocument();
-    expect(profilesTab).toHaveAttribute("aria-selected", "false");
+    expect(scriptsTab).toHaveAttribute("aria-current", "page");
+    expect(profilesTab).not.toHaveAttribute("aria-current");
+    expect(profilesTab).toHaveAttribute("href", "/scripts?tab=profiles");
 
     await user.click(profilesTab);
-    expect(profilesTab).toHaveAttribute("aria-selected", "true");
-    expect(scriptsTab).toHaveAttribute("aria-selected", "false");
+
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: "Profiles" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+    });
+    expect(screen.getByRole("link", { name: "Scripts" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("should open the tab from a direct link", () => {
+    renderWithProviders(<ScriptsTabs />, undefined, "/scripts?tab=profiles");
+
+    expect(screen.getByRole("link", { name: "Profiles" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("archives a script profile through the Profiles tab", async () => {

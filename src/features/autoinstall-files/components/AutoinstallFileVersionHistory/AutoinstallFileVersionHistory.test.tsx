@@ -73,7 +73,7 @@ describe("AutoinstallFileVersionHistory", () => {
         <LocationDisplay />
       </>,
       undefined,
-      `/?sidePath=view&name=${file.id}`,
+      `/?tab=panel:version-history&sidePath=view&name=${file.id}`,
     );
     await expectLoadingState();
     const versionButton = await screen.findByRole("button", {
