@@ -17,6 +17,7 @@ run so CI verifies all three series.
 """
 
 import argparse
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -76,7 +77,8 @@ def fresh(url, attempts=3):
             if error.code not in TRANSIENT_HTTP or attempt == attempts:
                 raise
             reason = f"HTTP {error.code}"
-        except (URLError, TimeoutError) as error:
+        except (URLError, TimeoutError, HTTPException, ConnectionError) as error:
+            # HTTPException covers IncompleteRead; ConnectionError covers resets mid-body.
             if attempt == attempts:
                 raise
             reason = f"read failure ({error})"
@@ -95,7 +97,7 @@ def wait_for(check, seconds, description):
             if error.code not in TRANSIENT_HTTP:
                 raise
             print(f"Launchpad returned HTTP {error.code}; retrying {description}")
-        except (URLError, TimeoutError):
+        except (URLError, TimeoutError, HTTPException, ConnectionError):
             print(f"Launchpad read failed; retrying {description}")
         if time.monotonic() >= deadline:
             raise Timeout(f"Timed out waiting for {description}")

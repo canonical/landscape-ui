@@ -215,6 +215,9 @@ jobs:
     # Read-only: no environment and no Launchpad secret. The release owner copies
     # the Jammy build locally (see the job summary), then reruns failed jobs.
     needs: [route, upload-jammy]
+    # Explicit: the default success() also skips this job when any job further
+    # up its chain was skipped, which would leave the copies unverified.
+    if: ${{ !cancelled() && needs.route.result == 'success' && needs.upload-jammy.result == 'success' }}
     runs-on: ubuntu-latest
     # One pass of about ten Launchpad reads, each retried at most 3 times.
     timeout-minutes: 20
@@ -233,7 +236,7 @@ jobs:
 
   tag:
     needs: [route, resolve-publication]
-    if: needs.route.outputs.ppa == 'landscape/self-hosted-beta'
+    if: ${{ !cancelled() && needs.resolve-publication.result == 'success' && needs.route.outputs.ppa == 'landscape/self-hosted-beta' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

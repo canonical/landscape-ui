@@ -3,6 +3,7 @@
 import json
 import os
 from configparser import MissingSectionHeaderError
+from http.client import IncompleteRead
 from pathlib import Path
 import re
 import runpy
@@ -534,8 +535,16 @@ class WorkflowGates(unittest.TestCase):
     def test_beta_is_tagged_only_after_verification_and_alpha_never(self):
         tag = self.jobs["tag"]
         self.assertIn("needs: [route, resolve-publication]", tag)
-        self.assertIn("    if: needs.route.outputs.ppa == 'landscape/self-hosted-beta'\n", tag)
-        self.assertNotRegex(tag, r"always\(\)|cancelled\(\)|failure\(\)")
+        self.assertIn("    if: ${{ !cancelled() && needs.resolve-publication.result == 'success' && "
+                      "needs.route.outputs.ppa == 'landscape/self-hosted-beta' }}\n", tag)
+        self.assertNotRegex(tag, r"always\(\)|failure\(\)")
+
+    def test_verification_runs_on_alpha_reruns_despite_skipped_asset_publication(self):
+        # publish-assets is skipped on alpha runs; the default success() would skip verification too.
+        verify = self.jobs["resolve-publication"]
+        self.assertIn("    if: ${{ !cancelled() && needs.route.result == 'success' && "
+                      "needs.upload-jammy.result == 'success' }}\n", verify)
+        self.assertNotRegex(verify, r"always\(\)|failure\(\)")
 
     def test_alpha_fails_once_after_jammy_acceptance(self):
         upload = self.jobs["upload-jammy"]
@@ -565,6 +574,16 @@ class LaunchpadReads(unittest.TestCase):
             self.assertEqual(LP["fresh"]("https://lp/x"), b"ok")
         self.assertEqual(urlopen.call_count, 3)
         self.assertEqual(sleep.call_count, 2)
+
+    def test_connection_drops_while_reading_the_body_are_retried(self):
+        truncated = self.response(b"")
+        truncated.read.side_effect = IncompleteRead(b"partial")
+        reset = self.response(b"")
+        reset.read.side_effect = ConnectionResetError("reset by peer")
+        urlopen = Mock(side_effect=[truncated, reset, self.response(b"ok")])
+        with patch.dict(GLOBALS, {"urlopen": urlopen}), patch("time.sleep"):
+            self.assertEqual(LP["fresh"]("https://lp/x"), b"ok")
+        self.assertEqual(urlopen.call_count, 3)
 
     def test_permanent_failures_and_exhausted_retries_raise(self):
         urlopen = Mock(side_effect=self.error(404))

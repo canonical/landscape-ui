@@ -164,8 +164,6 @@ For a transient failure, use **Re-run failed jobs** on the original Actions run 
 
 **Signing boundary.** Only the upload job runs in the `launchpad-beta` environment, whose deployment branch rule is `beta/*` (the workflow's push trigger is `beta/**`). The signing key exists only there, so merging the reviewed prep PR is what authorizes publication. Actions holds no copy credential.
 
-**Alpha rehearsal (temporary).** A `beta/YY.MM-alpha.N` branch (first `beta/27.04-alpha.1`) follows the same prep and publication path, but publishes `landscape-dashboard 27.04~alpha.1-0landscape0` to `landscape/self-hosted-daily`, with no `ppa-build-*` assets and no tag. Its first attempt fails on purpose after Jammy accepts; once the Jammy binary is published, copy it locally as above, then use **Re-run failed jobs** on that run to confirm it reuses the original artifacts and upload without signing again and verifies both copies. A later push to the same alpha branch stops at preflight; use a new `alpha.N` branch instead. See `docs/ci-workflows.md`.
-
 **Tag and hand-off.** CI tags the exact built SHA with the dash-form version only after verifying that Noble and Resolute publish the exact Jammy build. Check the beta PPA for the exact installable Debian binary in Jammy, Noble, and Resolute before handing off to the server release owner. Until [LNDENG-5872](https://warthogs.atlassian.net/browse/LNDENG-5872) lands, name a UI release owner to forward-port the tagged cut manually before the next beta.
 
 ## 6. UI Version Identification
@@ -178,7 +176,6 @@ The current version and commit hash are baked into `VITE_APP_VERSION` / `VITE_AP
 - `YY.MM.0.X` (no suffix) → a **released** cycle base (`release/YY.MM`)
 - `<cycle>.0.<count>-beta` → `main`'s version label only; never installed
 - `YY.MM-beta.N` or `YY.MM-beta.N.R` → a **beta** or **beta respin** (§5a)
-- `YY.MM-alpha.N` → a daily-PPA **alpha rehearsal** of the beta path (§5a); never a release
 
 A production install should always show a clean `YY.MM.N.X` version with no `-rc` or `-beta` suffix.
 
