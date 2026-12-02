@@ -363,7 +363,6 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/setup@v3
         with:
-          version: 12
           runtime: node@26
           require-lockfile: true
 
