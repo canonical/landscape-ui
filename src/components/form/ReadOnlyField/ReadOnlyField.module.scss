@@ -6,8 +6,10 @@
   flex-direction: column;
 }
 
-.container > span {
-  width: 100%;
+@layer app {
+  .container > span {
+    width: 100%;
+  }
 }
 
 .locked {

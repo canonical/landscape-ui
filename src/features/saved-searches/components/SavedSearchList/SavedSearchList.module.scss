@@ -62,11 +62,13 @@
   padding-right: 0;
 }
 
-.truncated {
-  display: block !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+@layer app {
+  .truncated {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 .actions {
