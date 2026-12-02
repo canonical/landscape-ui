@@ -17,13 +17,7 @@ import useDebug from "@/hooks/useDebug";
 import usePageParams from "@/hooks/usePageParams";
 import { getAuthorInfo, getCode, getEditScriptParams } from "../../helpers";
 
-interface ScriptVersionHistoryDetailsProps {
-  readonly onReturnToVersionHistory?: () => void;
-}
-
-const ScriptVersionHistoryDetails: FC<ScriptVersionHistoryDetailsProps> = ({
-  onReturnToVersionHistory,
-}) => {
+const ScriptVersionHistoryDetails: FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
 
   const debug = useDebug();
@@ -62,9 +56,9 @@ const ScriptVersionHistoryDetails: FC<ScriptVersionHistoryDetailsProps> = ({
   }
 
   const goBack = () => {
-    onReturnToVersionHistory?.();
     setPageParams({
       sidePath: sidePath.slice(0, -1),
+      tabSlots: { panel: "version-history" },
     });
   };
 

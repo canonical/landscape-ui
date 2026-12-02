@@ -5,14 +5,13 @@ import { TablePagination } from "@/components/layout/TablePagination";
 import {
   AutoinstallFilesHeader,
   AutoinstallFilesList,
-  type AutoinstallFileTabId,
   useAddAutoinstallFile,
   useGetAutoinstallFiles,
 } from "@/features/autoinstall-files";
 import useSetDynamicFilterValidation from "@/hooks/useDynamicFilterValidation";
 import usePageParams from "@/hooks/usePageParams";
 import { Button } from "@canonical/react-components";
-import { lazy, useState, type FC } from "react";
+import { lazy, type FC } from "react";
 import { ADD_AUTOINSTALL_FILE_NOTIFICATION } from "./constants";
 
 const AutoinstallFileForm = lazy(
@@ -40,29 +39,13 @@ const AutoinstallFilesPanel: FC = () => {
     currentPage,
     pageSize,
     search,
-    name,
     sidePath,
     lastSidePathSegment,
     createPageParamsSetter,
     popSidePathUntilClear,
   } = usePageParams();
 
-  const [detailsInitialTab, setDetailsInitialTab] = useState<{
-    name: string;
-    tabId: AutoinstallFileTabId;
-  } | null>(null);
-
   useSetDynamicFilterValidation("sidePath", ["add", "view", "edit", "version"]);
-
-  const isDetailsInitialTabValid =
-    !!detailsInitialTab &&
-    !!sidePath.length &&
-    (lastSidePathSegment === "view" || lastSidePathSegment === "version") &&
-    detailsInitialTab.name === name;
-
-  if (detailsInitialTab && !isDetailsInitialTabValid) {
-    setDetailsInitialTab(null);
-  }
 
   const { addAutoinstallFile } = useAddAutoinstallFile();
   const { autoinstallFiles, autoinstallFilesCount, isAutoinstallFilesLoading } =
@@ -76,10 +59,6 @@ const AutoinstallFilesPanel: FC = () => {
 
   const isEmpty =
     !autoinstallFiles.length && !search && !isAutoinstallFilesLoading;
-
-  const initialTabId = isDetailsInitialTabValid
-    ? detailsInitialTab.tabId
-    : undefined;
 
   return (
     <>
@@ -130,24 +109,20 @@ const AutoinstallFilesPanel: FC = () => {
         )}
 
         {lastSidePathSegment === "view" && (
-          <SidePanel.Suspense key={`view-${name}`}>
-            <AutoinstallFileDetailsSidePanel initialTabId={initialTabId} />
+          <SidePanel.Suspense key="view">
+            <AutoinstallFileDetailsSidePanel />
           </SidePanel.Suspense>
         )}
 
         {lastSidePathSegment === "edit" && (
-          <SidePanel.Suspense key={`edit-${name}`}>
+          <SidePanel.Suspense key="edit">
             <AutoinstallFileEditSidePanel />
           </SidePanel.Suspense>
         )}
 
         {lastSidePathSegment === "version" && (
-          <SidePanel.Suspense key={`version-${name}`}>
-            <AutoinstallFileVersion
-              onReturnToVersionHistory={() => {
-                setDetailsInitialTab({ name, tabId: "version-history" });
-              }}
-            />
+          <SidePanel.Suspense key="version">
+            <AutoinstallFileVersion />
           </SidePanel.Suspense>
         )}
       </SidePanel>

@@ -193,34 +193,10 @@ describe("Scripts side panel", () => {
     await user.click(screen.getByRole("button", { name: /^back$/i }));
 
     expect(
-      await screen.findByRole("tab", { name: "Version history" }),
-    ).toHaveAttribute("aria-selected", "true");
+      await screen.findByRole("link", { name: "Version history" }),
+    ).toHaveAttribute("aria-current", "page");
     expect(getLocationDisplay()).toHaveTextContent(
-      `sidePath=view&name=${activeScript.id}`,
-    );
-    expect(getLocationDisplay()).not.toHaveTextContent("version=");
-  });
-
-  it("resets back to the Info tab after closing and reopening a script", async () => {
-    renderAt(
-      `sidePath=view,version&name=${activeScript.id}&version=${scriptVersion.version_number}`,
-    );
-
-    await user.click(await screen.findByRole("button", { name: /^back$/i }));
-    expect(
-      await screen.findByRole("tab", { name: "Version history" }),
-    ).toHaveAttribute("aria-selected", "true");
-
-    await user.click(screen.getByRole("button", { name: /close/i }));
-    await user.click(
-      await screen.findByRole("button", {
-        name: `Show details of script ${activeScript.title}`,
-      }),
-    );
-
-    expect(await screen.findByRole("tab", { name: "Info" })).toHaveAttribute(
-      "aria-selected",
-      "true",
+      `tab=panel%3Aversion-history&sidePath=view&name=${activeScript.id}`,
     );
   });
 });

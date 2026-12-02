@@ -1,6 +1,7 @@
-import { useState, type FC } from "react";
+import { type FC } from "react";
+import AppTabs from "@/components/AppTabs";
 import SidePanel from "@/components/layout/SidePanel/SidePanel";
-import { Notification, Tabs } from "@canonical/react-components";
+import { Notification } from "@canonical/react-components";
 import { useGetMirror } from "../../api";
 import usePageParams from "@/hooks/usePageParams";
 import { DEFAULT_POLLING_INTERVAL } from "@/constants";
@@ -12,13 +13,10 @@ import {
   OperationStatusNotification,
 } from "@/features/operations";
 import LoadingState from "@/components/layout/LoadingState";
-import classes from "./MirrorDetails.module.scss";
 
 const MirrorDetails: FC = () => {
   const { name } = usePageParams();
   const { mirror, isGettingMirror } = useGetMirror(name);
-
-  const [tabId, setTabId] = useState<"details" | "packages">("details");
 
   const { operation, isGettingOperation } = useGetOperation(
     mirror?.lastOperation ?? "",
@@ -29,25 +27,6 @@ const MirrorDetails: FC = () => {
           : DEFAULT_POLLING_INTERVAL,
     },
   );
-
-  const tabs: { label: string; id: "details" | "packages" }[] = [
-    {
-      label: "General details",
-      id: "details",
-    },
-    {
-      label: "Packages",
-      id: "packages",
-    },
-  ];
-
-  const links = tabs.map(({ label, id }) => ({
-    label,
-    active: tabId == id,
-    onClick: () => {
-      setTabId(id);
-    },
-  }));
 
   if (isGettingMirror) {
     return <SidePanel.LoadingState />;
@@ -68,18 +47,30 @@ const MirrorDetails: FC = () => {
             mirror={mirror}
             isUpdating={!!operation && !operation.done}
           />
-          <Tabs listClassName={classes.tabs} links={links} />
-          {tabId === "details" && (
-            <MirrorDetailsTab mirror={mirror} operation={operation} />
-          )}
-          {tabId === "packages" &&
-            (mirror.preserveSignatures ? (
-              <Notification severity="information">
-                Signature-preserving mirrors do not display packages.
-              </Notification>
-            ) : (
-              mirror.name && <MirrorPackagesList mirrorName={mirror.name} />
-            ))}
+          <AppTabs
+            aria-label="Mirror details"
+            slot="panel"
+            items={[
+              {
+                id: "details",
+                label: "General details",
+                panel: (
+                  <MirrorDetailsTab mirror={mirror} operation={operation} />
+                ),
+              },
+              {
+                id: "packages",
+                label: "Packages",
+                panel: mirror.preserveSignatures ? (
+                  <Notification severity="information">
+                    Signature-preserving mirrors do not display packages.
+                  </Notification>
+                ) : mirror.name ? (
+                  <MirrorPackagesList mirrorName={mirror.name} />
+                ) : undefined,
+              },
+            ]}
+          />
         </SidePanel.Content>
       )}
     </>
