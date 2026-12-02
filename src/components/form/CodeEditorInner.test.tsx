@@ -1,3 +1,4 @@
+import { completionStatus, pickedCompletion } from "@codemirror/autocomplete";
 import { undo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -107,6 +108,33 @@ describe("CodeEditorInner", () => {
       "Press Escape (repeat to close inner menus), then Tab to leave the editor.";
     expect(screen.getByText(hint)).toBeVisible();
     expect(view.contentDOM).toHaveAccessibleDescription(hint);
+  });
+
+  it("reopens completion only for options accepted by activateOnCompletion", () => {
+    const pick = (view: EditorView) => {
+      const completion = { label: "key", apply: "key:" };
+      act(() => {
+        view.dispatch({
+          changes: { from: view.state.doc.length, insert: completion.apply },
+          userEvent: "input.complete",
+          annotations: pickedCompletion.of(completion),
+        });
+      });
+    };
+    const props = { label: "Code", value: "" };
+    const { rerender } = render(
+      <CodeEditorInner {...props} activateOnCompletion={() => true} />,
+    );
+    const view = getView();
+    pick(view);
+    expect(completionStatus(view.state)).not.toBeNull();
+
+    rerender(<CodeEditorInner {...props} />);
+    act(() => {
+      view.dispatch({ selection: { anchor: 0 } });
+    });
+    pick(view);
+    expect(completionStatus(view.state)).toBeNull();
   });
 
   it("edits every occurrence selected with Ctrl+D", () => {

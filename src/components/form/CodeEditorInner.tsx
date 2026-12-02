@@ -6,6 +6,7 @@ import {
   closeBracketsKeymap,
   completeAnyWord,
 } from "@codemirror/autocomplete";
+import type { Completion } from "@codemirror/autocomplete";
 import {
   defaultKeymap,
   history,
@@ -61,6 +62,7 @@ interface CodeEditorProps {
   readonly readOnly?: boolean;
   readonly wrapLines?: boolean;
   readonly showGutter?: boolean;
+  readonly activateOnCompletion?: (completion: Completion) => boolean;
 }
 
 const KEYBOARD_HINT =
@@ -85,7 +87,6 @@ const baseExtensions = [
   indentOnInput(),
   bracketMatching(),
   closeBrackets(),
-  autocompletion(),
   keymap.of([
     { key: "Tab", run: acceptCompletion },
     indentWithTab,
@@ -123,6 +124,7 @@ const CodeEditorInner: FC<CodeEditorProps> = ({
   readOnly = false,
   wrapLines = false,
   showGutter = true,
+  activateOnCompletion,
   onBlur,
   warning,
 }) => {
@@ -173,6 +175,7 @@ const CodeEditorInner: FC<CodeEditorProps> = ({
         typeof language === "string"
           ? [languages[language], wordCompletion]
           : language,
+        autocompletion(activateOnCompletion ? { activateOnCompletion } : {}),
         showGutter
           ? [lineNumbers(), foldGutter(), highlightActiveLineGutter()]
           : [],
@@ -192,6 +195,7 @@ const CodeEditorInner: FC<CodeEditorProps> = ({
     });
   }, [
     language,
+    activateOnCompletion,
     showGutter,
     wrapLines,
     isDarkMode,

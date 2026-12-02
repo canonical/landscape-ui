@@ -11,7 +11,10 @@ import { useFormik } from "formik";
 import type { FC } from "react";
 import { useMemo, useState } from "react";
 import { USG_STATUSES, WSL_STATUSES } from "./constants";
-import { createSearchLanguage } from "./helpers/searchQueryLanguage";
+import {
+  activateOnSeparator,
+  createSearchLanguage,
+} from "./helpers/searchQueryLanguage";
 import { VALIDATION_SCHEMA } from "./helpers/searchQuerySchema";
 import { validateSearchQuery } from "./helpers/searchQueryValidation";
 import type { FormProps } from "./types";
@@ -125,6 +128,7 @@ const SavedSearchForm: FC<SavedSearchFormProps> = ({
         value={formik.values.search}
         onBlur={handleSearchBlur}
         language={searchLanguage}
+        activateOnCompletion={activateOnSeparator}
         wrapLines
         showGutter={false}
         onChange={(value) => {

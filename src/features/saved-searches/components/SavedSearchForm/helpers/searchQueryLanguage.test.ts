@@ -1,5 +1,6 @@
 import {
   acceptCompletion,
+  autocompletion,
   CompletionContext,
   completionStatus,
   currentCompletions,
@@ -28,7 +29,10 @@ import {
   LICENSE_TYPES,
   LOGICAL_OPERATORS,
 } from "../constants";
-import { createSearchLanguage } from "./searchQueryLanguage";
+import {
+  activateOnSeparator,
+  createSearchLanguage,
+} from "./searchQueryLanguage";
 
 const config = {
   profileTypes: ["usg", "wsl", "script"],
@@ -235,7 +239,10 @@ describe("saved-search completion in the editor", () => {
     const view = new EditorView({
       doc,
       selection: { anchor: doc.length },
-      extensions: language,
+      extensions: [
+        language,
+        autocompletion({ activateOnCompletion: activateOnSeparator }),
+      ],
       parent: document.body,
     });
     onTestFinished(() => {

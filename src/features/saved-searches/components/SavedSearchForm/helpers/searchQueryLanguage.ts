@@ -1,4 +1,4 @@
-import { autocompletion, completeAnyWord } from "@codemirror/autocomplete";
+import { completeAnyWord } from "@codemirror/autocomplete";
 import type { Completion, CompletionSource } from "@codemirror/autocomplete";
 import { StreamLanguage } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
@@ -139,9 +139,9 @@ export function createSearchLanguage(
   return [
     language,
     language.data.of({ autocomplete: searchCompletions(keys, config) }),
-    autocompletion({
-      activateOnCompletion: (option) =>
-        typeof option.apply === "string" && /[.:]$/.test(option.apply),
-    }),
   ];
 }
+
+// Picking a key or hardware root ("cpu.", "alert:") reopens suggestions for the next segment.
+export const activateOnSeparator = (option: Completion): boolean =>
+  typeof option.apply === "string" && /[.:]$/.test(option.apply);
