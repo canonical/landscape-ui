@@ -14,10 +14,11 @@ export const useGetSingleScript = (
 ) => {
   const authFetch = useFetch();
 
-  const { data: response, isLoading } = useQuery<
-    AxiosResponse<SingleScript>,
-    AxiosError<ApiError>
-  >({
+  const {
+    data: response,
+    isLoading,
+    error,
+  } = useQuery<AxiosResponse<SingleScript>, AxiosError<ApiError>>({
     queryKey: ["scripts", scriptId],
     queryFn: async () => authFetch.get(`scripts/${scriptId}`),
     ...config,
@@ -26,5 +27,6 @@ export const useGetSingleScript = (
   return {
     script: response?.data ?? null,
     isScriptLoading: isLoading,
+    scriptError: error,
   };
 };

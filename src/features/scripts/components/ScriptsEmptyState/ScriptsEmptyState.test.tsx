@@ -1,3 +1,4 @@
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import { renderWithProviders } from "@/tests/render";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -33,7 +34,12 @@ describe("Scripts Empty State", () => {
   });
 
   it("should open side panel when button is clicked", async () => {
-    renderWithProviders(<ScriptsEmptyState />);
+    renderWithProviders(
+      <>
+        <ScriptsEmptyState />
+        <LocationDisplay />
+      </>,
+    );
 
     const emptyStateButton = screen.getByRole("button", {
       name: /Add script/i,
@@ -41,9 +47,6 @@ describe("Scripts Empty State", () => {
 
     await user.click(emptyStateButton);
 
-    const sidePanelTitle = screen.getByRole("heading", {
-      name: /Add script/i,
-    });
-    expect(sidePanelTitle).toBeInTheDocument();
+    expect(getLocationDisplay()).toHaveTextContent("sidePath=add");
   });
 });

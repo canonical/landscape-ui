@@ -1,5 +1,6 @@
 export { useGetScripts } from "./useGetScripts";
 export { useGetSingleScript } from "./useGetSingleScript";
+export { useGetPageScript } from "./useGetPageScript";
 export { useGetScriptsInfinite } from "./useGetScriptsInfinite";
 export { useGetSingleScriptAttachment } from "./useGetSingleScriptAttachment";
 export { useGetScriptVersions } from "./useGetScriptVersions";

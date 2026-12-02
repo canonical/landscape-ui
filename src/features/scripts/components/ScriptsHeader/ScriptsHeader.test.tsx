@@ -1,3 +1,4 @@
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import { renderWithProviders } from "@/tests/render";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -7,7 +8,12 @@ describe("ScriptsHeader", () => {
   const user = userEvent.setup();
 
   beforeEach(() => {
-    renderWithProviders(<ScriptsHeader />);
+    renderWithProviders(
+      <>
+        <ScriptsHeader />
+        <LocationDisplay />
+      </>,
+    );
   });
 
   it("should render ScriptsHeader correctly", () => {
@@ -36,8 +42,8 @@ describe("ScriptsHeader", () => {
     ).toBeInTheDocument();
   });
 
-  it("should open Create script form when Add script is clicked", async () => {
+  it("should open the add script side panel when Add script is clicked", async () => {
     await user.click(screen.getByRole("button", { name: /add script/i }));
-    expect(await screen.findByLabelText(/^title$/i)).toBeInTheDocument();
+    expect(getLocationDisplay()).toHaveTextContent("sidePath=add");
   });
 });

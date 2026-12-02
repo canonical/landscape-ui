@@ -22,10 +22,15 @@ export const useGetAutoinstallFile = <T extends GetAutoinstallFileParams>({
 }: T): {
   autoinstallFile: GetAutoinstallFileResult<T> | undefined;
   isAutoinstallFileLoading: boolean;
+  autoinstallFileError: AxiosError<ApiError> | null;
 } => {
   const authFetch = useFetch();
 
-  const { data: response, isLoading } = useQuery<
+  const {
+    data: response,
+    isLoading,
+    error,
+  } = useQuery<
     AxiosResponse<GetAutoinstallFileResult<T>>,
     AxiosError<ApiError>
   >({
@@ -39,5 +44,6 @@ export const useGetAutoinstallFile = <T extends GetAutoinstallFileParams>({
   return {
     autoinstallFile: response?.data,
     isAutoinstallFileLoading: isLoading,
+    autoinstallFileError: error,
   };
 };

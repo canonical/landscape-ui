@@ -2,8 +2,8 @@ import CodeEditor from "@/components/form/CodeEditor";
 import SidePanelFormButtons from "@/components/form/SidePanelFormButtons";
 import useAuth from "@/hooks/useAuth";
 import useDebug from "@/hooks/useDebug";
+import useNotify from "@/hooks/useNotify";
 import useRoles from "@/hooks/useRoles";
-import useSidePanel from "@/hooks/useSidePanel";
 import type { ApiError } from "@/types/api/ApiError";
 import type { SelectOption } from "@/types/SelectOption";
 import { getFormikError } from "@/utils/formikErrors";
@@ -25,7 +25,15 @@ import ScriptFormAttachments from "../ScriptFormAttachments";
 import { SCRIPT_FORM_INITIAL_VALUES } from "./constants";
 import { getValidationSchema } from "./helpers";
 
-const CreateScript: FC = () => {
+interface CreateScriptFormProps {
+  readonly onSuccess: () => void;
+  readonly onCancel: () => void;
+}
+
+const CreateScriptForm: FC<CreateScriptFormProps> = ({
+  onSuccess,
+  onCancel,
+}) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [titleFocusRequest, setTitleFocusRequest] = useState(0);
@@ -38,9 +46,9 @@ const CreateScript: FC = () => {
     }
   }, [titleFocusRequest]);
 
-  const { closeSidePanel } = useSidePanel();
   const { isFeatureEnabled } = useAuth();
   const debug = useDebug();
+  const { notify } = useNotify();
   const { getAccessGroupQuery } = useRoles();
 
   const { createScript } = useCreateScript();
@@ -74,7 +82,12 @@ const CreateScript: FC = () => {
           }),
         );
       }
-      closeSidePanel();
+      onSuccess();
+
+      notify.success({
+        title: `You have successfully added ${values.title}`,
+        message: "The script is now available to run or use in profiles.",
+      });
     } catch (error) {
       // This overrides the error message to be a bit more detailed.
       if (isAxiosError<ApiError>(error) && error.response?.data) {
@@ -206,9 +219,10 @@ const CreateScript: FC = () => {
       <SidePanelFormButtons
         submitButtonText="Add script"
         submitButtonLoading={formik.isSubmitting}
+        onCancel={onCancel}
       />
     </Form>
   );
 };
 
-export default CreateScript;
+export default CreateScriptForm;

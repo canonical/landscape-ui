@@ -1,20 +1,12 @@
-import LoadingState from "@/components/layout/LoadingState";
 import useNotify from "@/hooks/useNotify";
-import useSidePanel from "@/hooks/useSidePanel";
-import { lazy, Suspense } from "react";
+import usePageParams from "@/hooks/usePageParams";
 import { useUpdateAutoinstallFile } from "../api";
-import AutoinstallFileSidePanelTitle from "../components/AutoinstallFileSidePanelTitle";
-import type { AutoinstallFile, AutoinstallFileTabId } from "../types";
+import type { AutoinstallFile } from "../types";
 import useOpenAutoinstallFileDetails from "./useOpenAutoinstallFileDetails";
-
-const AutoinstallFileEditForm = lazy(
-  async () =>
-    import("@/features/autoinstall-files/components/AutoinstallFileEditForm"),
-);
 
 const useAutoinstallFileActions = (autoinstallFile: AutoinstallFile) => {
   const { notify } = useNotify();
-  const { closeSidePanel, setSidePanelContent } = useSidePanel();
+  const { closeSidePanel, setPageParams } = usePageParams();
 
   const { updateAutoinstallFile, isAutoinstallFileUpdating } =
     useUpdateAutoinstallFile();
@@ -22,17 +14,12 @@ const useAutoinstallFileActions = (autoinstallFile: AutoinstallFile) => {
   const openAutoinstallFileDetails = useOpenAutoinstallFileDetails();
 
   return {
-    openAutoinstallFileDetails: (initialTabId?: AutoinstallFileTabId) => {
-      openAutoinstallFileDetails(autoinstallFile, initialTabId);
+    openAutoinstallFileDetails: () => {
+      openAutoinstallFileDetails(autoinstallFile);
     },
 
     openAutoinstallFileEditForm: () => {
-      setSidePanelContent(
-        <AutoinstallFileSidePanelTitle file={autoinstallFile} title="Edit" />,
-        <Suspense fallback={<LoadingState />}>
-          <AutoinstallFileEditForm autoinstallFile={autoinstallFile} />
-        </Suspense>,
-      );
+      setPageParams({ sidePath: ["edit"], name: String(autoinstallFile.id) });
     },
 
     setAutoinstallFileAsDefault: async () => {
