@@ -6,6 +6,7 @@ import LoadingState from "@/components/layout/LoadingState";
 import { NO_DATA_TEXT } from "@/components/layout/NoData";
 import ResponsiveTable from "@/components/layout/ResponsiveTable";
 import {
+  getCellProps,
   getRebootColumn,
   getRemovalColumn,
   hasAssociations,
@@ -18,16 +19,10 @@ import {
 import usePageParams from "@/hooks/usePageParams";
 import useRoles from "@/hooks/useRoles";
 import { getTitleByName, pluralize } from "@/utils/_helpers";
-import { createTablePropGetters } from "@/utils/table";
 import { Button } from "@canonical/react-components";
 import type { FC } from "react";
 import { useMemo } from "react";
 import type { CellProps, Column } from "react-table";
-
-const { getCellProps } = createTablePropGetters<Profile>({
-  itemTypeName: "profile",
-  headerColumnId: LIST_TITLE_COLUMN_PROPS.id,
-});
 
 /** The association count as text: a support session cannot open instances. */
 const AssociatedCell: FC<{ readonly profile: Profile }> = ({ profile }) => {
@@ -84,7 +79,7 @@ const SupportProfilesList: FC<SupportProfilesListProps> = ({
             <Button
               type="button"
               appearance="link"
-              className="u-no-margin--bottom u-no-padding--top u-align-text--left"
+              className="u-no-margin--bottom u-no-padding--top u-align--left"
               onClick={() => {
                 openProfileSidePanel(profile, "view");
               }}

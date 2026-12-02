@@ -14,6 +14,7 @@ import {
   getUsgColumns,
   getStatusColumn,
   getMinWidth,
+  getCellProps,
 } from "./helpers";
 import {
   canArchiveProfile,
@@ -22,12 +23,6 @@ import {
   ProfileTypes,
 } from "../../helpers";
 import { useOpenProfileSidePanel } from "../../hooks/useOpenProfileSidePanel";
-import { createTablePropGetters } from "@/utils/table";
-
-const { getCellProps } = createTablePropGetters<Profile>({
-  itemTypeName: "profile",
-  headerColumnId: "title",
-});
 
 interface ProfilesListProps {
   readonly profiles: Profile[];

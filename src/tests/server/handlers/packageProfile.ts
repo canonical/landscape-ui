@@ -13,6 +13,14 @@ export default [
       if (status === "error") {
         throw createEndpointStatusError();
       }
+
+      if (status === "forbidden") {
+        throw createEndpointStatusError({
+          status: 403,
+          error: "Forbidden",
+          message: "Forbidden.",
+        });
+      }
     }
 
     const { searchParams } = new URL(request.url);

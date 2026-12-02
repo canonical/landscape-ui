@@ -338,7 +338,7 @@ describe("SupportProfilesPage (integration)", () => {
   it("surfaces a failed profile list instead of an empty one", async () => {
     setEndpointStatus([
       signedInStatus,
-      { status: "error", path: "packageprofiles" },
+      { status: "forbidden", path: "packageprofiles" },
     ]);
 
     renderProfiles("package");
