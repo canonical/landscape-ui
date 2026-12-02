@@ -9,16 +9,11 @@ import type { FC } from "react";
 import { lazy, Suspense } from "react";
 import { useGetPageScript } from "../../api";
 import { useArchiveScriptModal, useDeleteScriptModal } from "../../hooks";
-import type { ScriptTabId } from "../../types";
 import { useBoolean } from "usehooks-ts";
 
 const ScriptDetailsTabs = lazy(async () => import("../ScriptDetailsTabs"));
 
-interface ScriptDetailsProps {
-  readonly initialTabId?: ScriptTabId;
-}
-
-const ScriptDetails: FC<ScriptDetailsProps> = ({ initialTabId }) => {
+const ScriptDetails: FC = () => {
   const {
     setTrue: openModal,
     setFalse: closeModal,
@@ -141,7 +136,7 @@ const ScriptDetails: FC<ScriptDetailsProps> = ({ initialTabId }) => {
         )}
 
         <Suspense fallback={<LoadingState />}>
-          <ScriptDetailsTabs script={script} initialTabId={initialTabId} />
+          <ScriptDetailsTabs script={script} />
         </Suspense>
       </SidePanel.Content>
 

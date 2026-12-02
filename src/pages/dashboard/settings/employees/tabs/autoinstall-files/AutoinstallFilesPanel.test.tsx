@@ -113,7 +113,7 @@ describe("AutoinstallFilesPanel side panels", () => {
       );
 
       await user.click(
-        await screen.findByRole("tab", { name: /version history/i }),
+        await screen.findByRole("link", { name: /version history/i }),
       );
       await user.click(
         await screen.findByRole("button", { name: "Version 1" }),
@@ -131,11 +131,11 @@ describe("AutoinstallFilesPanel side panels", () => {
       await user.click(screen.getByRole("button", { name: buttonName }));
 
       expect(getLocationDisplay()).toHaveTextContent(
-        `/settings/employees?tab=autoinstall-files&sidePath=view&name=${file.id}`,
+        `/settings/employees?tab=autoinstall-files&tab=panel%3Aversion-history&sidePath=view&name=${file.id}`,
       );
       expect(
-        await screen.findByRole("tab", { name: /version history/i }),
-      ).toHaveAttribute("aria-selected", "true");
+        await screen.findByRole("link", { name: /version history/i }),
+      ).toHaveAttribute("aria-current", "page");
     },
   );
 });

@@ -107,15 +107,14 @@ describe("AutoinstallFileDetails", () => {
     });
   });
 
-  it("renders with an initial tab id", () => {
+  it("opens the tab from the panel tab slot", () => {
     renderWithProviders(
-      <AutoinstallFileDetails
-        {...defaultProps}
-        initialTabId="version-history"
-      />,
+      <AutoinstallFileDetails {...defaultProps} />,
+      undefined,
+      "/settings/employees?tab=autoinstall-files&tab=panel:version-history",
     );
     expect(
-      screen.getByRole("tab", { name: /version history/i }),
-    ).toHaveAttribute("aria-selected", "true");
+      screen.getByRole("link", { name: /version history/i }),
+    ).toHaveAttribute("aria-current", "page");
   });
 });
