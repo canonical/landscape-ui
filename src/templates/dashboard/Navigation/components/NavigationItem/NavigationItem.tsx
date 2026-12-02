@@ -6,6 +6,7 @@ import type { MenuItem } from "@/templates/dashboard/Navigation/types";
 import NavigationLink from "@/templates/dashboard/Navigation/components/NavigationLink";
 import NavigationRoute from "@/templates/dashboard/Navigation/components/NavigationRoute";
 import NavigationExpandable from "@/templates/dashboard/Navigation/components/NavigationExpandable";
+import { ROUTES } from "@/libs/routes";
 
 interface NavigationItemProps {
   readonly item: MenuItem;
@@ -28,7 +29,14 @@ const NavigationItem: FC<NavigationItemProps> = ({ item }) => {
           {item.path.startsWith("http") ? (
             <NavigationLink item={item} />
           ) : (
-            <NavigationRoute item={item} current={pathname === item.path} />
+            <NavigationRoute
+              item={item}
+              current={
+                pathname === item.path ||
+                (item.path === ROUTES.instances.root() &&
+                  pathname.startsWith(`${item.path}/`))
+              }
+            />
           )}
         </>
       )}
