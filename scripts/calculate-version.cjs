@@ -1,4 +1,5 @@
 const { execSync } = require("child_process");
+const { readBetaRelease } = require("./beta-release-version.cjs");
 
 /**
  * Version derivation for Landscape UI.
@@ -129,6 +130,11 @@ function isReleasedBranch(branch) {
 
 function getVersion() {
   const branch = getBranch();
+
+  // An unprepared beta branch has no version yet, so this prints nothing.
+  // No CI job calls this script on beta branches; beta-release-version.cjs
+  // routes them to prep instead.
+  if (branch.startsWith("beta/")) return readBetaRelease(branch) ?? "";
 
   // main: integration trunk / CHANGELOG baseline. Never shipped — this version
   // only labels its "Version Packages" PR, so it stays calendar-derived.
