@@ -291,7 +291,7 @@ describe("ScriptProfilesTab", () => {
     },
   );
 
-  it.each(["/?search=profile", "/?status=archived", "/?status=all"])(
+  it.each(["/", "/?search=profile", "/?status=archived", "/?status=all"])(
     "does not request the onboarding count or block results for %s",
     async (path) => {
       const countRequest = vi.fn();

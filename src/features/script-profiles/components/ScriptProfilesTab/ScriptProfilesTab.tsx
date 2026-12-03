@@ -54,6 +54,8 @@ const ScriptProfilesTab: FC = () => {
     isGettingScriptProfiles,
     hasGotScriptProfiles,
   } = useGetScriptProfiles();
+  const shouldCheckAllScriptProfiles =
+    !isFiltering && hasGotScriptProfiles && scriptProfilesCount === 0;
 
   const {
     scriptProfilesCount: allScriptProfilesCount,
@@ -63,7 +65,7 @@ const ScriptProfilesTab: FC = () => {
   } = useGetScriptProfiles(
     { listenToUrlParams: false },
     { archived: "all", limit: 1, offset: 0 },
-    { enabled: !isFiltering },
+    { enabled: shouldCheckAllScriptProfiles },
   );
 
   const {
@@ -117,8 +119,7 @@ const ScriptProfilesTab: FC = () => {
   ]);
 
   const showEmptyState =
-    !isFiltering &&
-    hasGotScriptProfiles &&
+    shouldCheckAllScriptProfiles &&
     hasGotActiveScripts &&
     hasGotAllScriptProfiles &&
     !isFetchingAllScriptProfiles &&
@@ -140,7 +141,7 @@ const ScriptProfilesTab: FC = () => {
         }
         isPending={
           isGettingActiveScripts ||
-          (!isFiltering && isGettingAllScriptProfiles) ||
+          (shouldCheckAllScriptProfiles && isGettingAllScriptProfiles) ||
           isGettingScriptProfiles ||
           isGettingActiveScriptProfiles ||
           isGettingScriptProfileLimits
