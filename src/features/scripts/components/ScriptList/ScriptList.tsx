@@ -196,7 +196,7 @@ const ScriptList: FC<ScriptListProps> = ({ scripts }) => {
   )?.label;
   const emptyMessage = search
     ? "No scripts found according to your search parameters."
-    : `No ${statusLabel && status !== "all" ? `${statusLabel} ` : ""}scripts found.`;
+    : `No ${statusLabel && status !== "all" ? `${statusLabel.toLowerCase()} ` : ""}scripts found.`;
 
   return (
     <ResponsiveTable

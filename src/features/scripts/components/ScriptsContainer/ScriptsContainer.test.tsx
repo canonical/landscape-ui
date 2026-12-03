@@ -65,7 +65,7 @@ describe("Scripts Empty State", () => {
 
       expect(await screen.findByRole("searchbox")).toBeInTheDocument();
       expect(
-        await screen.findByText("No Active scripts found."),
+        await screen.findByText("No active scripts found."),
       ).toBeInTheDocument();
       expect(
         screen.queryByText("You haven’t added any scripts yet."),
@@ -109,7 +109,7 @@ describe("Scripts Empty State", () => {
     renderWithProviders(<ScriptsContainer />);
 
     expect(
-      await screen.findByText("No Active scripts found."),
+      await screen.findByText("No active scripts found."),
     ).toBeInTheDocument();
     expect(screen.getByRole("searchbox")).toBeInTheDocument();
     const user = userEvent.setup();
@@ -180,7 +180,7 @@ describe("Scripts Empty State", () => {
     expect(screen.getByRole("searchbox")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Status" })).toBeInTheDocument();
     expect(
-      screen.queryByText("No Active scripts found."),
+      screen.queryByText("No active scripts found."),
     ).not.toBeInTheDocument();
 
     await user.click(
@@ -291,8 +291,8 @@ describe("Scripts Empty State", () => {
   });
 
   it.each([
-    ["archived", "Archived"],
-    ["redacted", "Redacted"],
+    ["archived", "archived"],
+    ["redacted", "redacted"],
     ["all", ""],
   ])(
     "shows an empty message for the %s status without a search",
@@ -401,7 +401,7 @@ describe("All-status scripts count", () => {
     renderWithProviders(<ScriptsContainer />);
 
     expect(
-      await screen.findByText("No Active scripts found."),
+      await screen.findByText("No active scripts found."),
     ).toBeInTheDocument();
     expect(requests).toHaveLength(2);
     expect(requests[0]?.searchParams.get("script_type")).toBe("active");
