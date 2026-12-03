@@ -3,29 +3,24 @@ const { appendFileSync, readFileSync } = require("node:fs");
 const path = require("node:path");
 const { readPendingChangesets } = require("./manual-version-update.cjs");
 
-// Alpha branches (beta/YY.MM-alpha.N) rehearse the beta path in the daily PPA
-// under the real package name. Remove alpha support once betas run in production.
-const BASE = /^(?:beta\/)?(\d{2}\.(?:04|10))-(alpha|beta)\.([1-9]\d*)$/;
-const VERSION = /^(\d{2}\.(?:04|10))-(alpha|beta)\.([1-9]\d*)(?:\.[1-9]\d*)?$/;
+const BASE = /^(?:beta\/)?(\d{2}\.(?:04|10))-beta\.([1-9]\d*)$/;
+const VERSION = /^(\d{2}\.(?:04|10))-beta\.([1-9]\d*)(?:\.[1-9]\d*)?$/;
 const REVISION = "0landscape0";
-const PPA = {
-  alpha: "landscape/self-hosted-daily",
-  beta: "landscape/self-hosted-beta",
-};
+const PPA = "landscape/self-hosted-beta";
 
 function parseBetaVersion(input) {
   const match = BASE.exec(input);
   if (!match) {
     throw new Error(
-      `Invalid beta branch/version: '${input}'. Expected beta/YY.MM-beta.N or beta/YY.MM-alpha.N.`,
+      `Invalid beta branch/version: '${input}'. Expected beta/YY.MM-beta.N.`,
     );
   }
-  const version = `${match[1]}-${match[2]}.${match[3]}`;
+  const version = `${match[1]}-beta.${match[2]}`;
   return { version, debVersion: `${debianUpstream(version)}-${REVISION}` };
 }
 
 function debianUpstream(version) {
-  return version.replace(/-(alpha|beta)\./, "~$1.");
+  return version.replace("-beta.", "~beta.");
 }
 
 function readBetaRelease(branch, root = path.resolve(__dirname, "..")) {
@@ -106,7 +101,7 @@ function routeBetaPush(branch, runId) {
     version,
     "deb-version": `${debianUpstream(version)}-${REVISION}`,
     marker: `Landscape-UI-Beta:${runId}:${sha}`,
-    ppa: PPA[VERSION.exec(version)[2]],
+    ppa: PPA,
     sha,
   };
 }
