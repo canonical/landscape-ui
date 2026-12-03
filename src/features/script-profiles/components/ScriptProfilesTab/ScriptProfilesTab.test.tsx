@@ -81,7 +81,7 @@ describe("ScriptProfilesTab", () => {
 
     expect(await screen.findByRole("searchbox")).toBeInTheDocument();
     expect(
-      screen.getByText("No Active script profiles found."),
+      screen.getByText("No active script profiles found."),
     ).toBeInTheDocument();
     const user = userEvent.setup();
     const addProfile = screen.getByRole("button", { name: "Add profile" });
@@ -110,7 +110,7 @@ describe("ScriptProfilesTab", () => {
   });
 
   it.each([
-    ["archived", "Archived"],
+    ["archived", "archived"],
     ["all", ""],
   ])(
     "shows an empty message for the %s status without a search",

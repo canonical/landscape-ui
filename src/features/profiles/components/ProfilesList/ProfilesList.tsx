@@ -91,7 +91,7 @@ const ProfilesList: FC<ProfilesListProps> = ({ profiles, type }) => {
   )?.label;
   const emptyMessage =
     type === ProfileTypes.script && !search
-      ? `No ${statusLabel && status !== "all" ? `${statusLabel} ` : ""}script profiles found.`
+      ? `No ${statusLabel && status !== "all" ? `${statusLabel.toLowerCase()} ` : ""}script profiles found.`
       : `No ${type} profiles found according to your search parameters.`;
 
   return (
