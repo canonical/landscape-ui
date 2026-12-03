@@ -72,11 +72,15 @@ const ScriptsContainer: FC = () => {
           ]}
         />
       )}
-      {!isLoading && hasGotScripts && <ScriptList scripts={scripts} />}
-      <TablePagination
-        totalItems={scriptsCount}
-        currentItemCount={scripts.length}
-      />
+      {!isLoading && hasGotScripts && (
+        <>
+          <ScriptList scripts={scripts} />
+          <TablePagination
+            totalItems={scriptsCount}
+            currentItemCount={scripts.length}
+          />
+        </>
+      )}
     </>
   );
 };

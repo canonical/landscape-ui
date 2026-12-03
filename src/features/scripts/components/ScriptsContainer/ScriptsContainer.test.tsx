@@ -4,6 +4,7 @@ import { expectLoadingState } from "@/tests/helpers";
 import { scripts } from "@/tests/mocks/script";
 import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
+import { useQueryClient } from "@tanstack/react-query";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -195,6 +196,60 @@ describe("Scripts Empty State", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Error loading scripts")).not.toBeInTheDocument();
+  });
+
+  it("hides pagination after a failed refetch and restores it after retry", async () => {
+    let shouldFail = false;
+    server.use(
+      http.get(`${API_URL}scripts`, () =>
+        shouldFail
+          ? HttpResponse.json({}, { status: 500 })
+          : HttpResponse.json({ results: scripts, count: 100 }),
+      ),
+    );
+    const RefreshScripts = () => {
+      const queryClient = useQueryClient();
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            void queryClient.invalidateQueries({ queryKey: ["scripts"] });
+          }}
+        >
+          Refresh scripts
+        </button>
+      );
+    };
+
+    const user = userEvent.setup();
+    renderWithProviders(
+      <>
+        <RefreshScripts />
+        <ScriptsContainer />
+      </>,
+    );
+
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Table pagination" }),
+    ).toBeInTheDocument();
+
+    shouldFail = true;
+    await user.click(screen.getByRole("button", { name: "Refresh scripts" }));
+    expect(
+      await screen.findByText("Error loading scripts"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Table pagination" }),
+    ).not.toBeInTheDocument();
+
+    shouldFail = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Table pagination" }),
+    ).toBeInTheDocument();
   });
 
   it("should show scripts when there are scripts with search", async () => {
