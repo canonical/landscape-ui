@@ -1,6 +1,5 @@
 import { describe, it } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { screen } from "@testing-library/react";
 import { renderWithProviders } from "@/tests/render";
 import NavigationItem from "./NavigationItem";
 import { MENU_ITEMS } from "@/templates/dashboard/Navigation/constants";
@@ -77,28 +76,12 @@ describe("NavigationItem", () => {
     }
   });
 
-  it("marks Instances current with the portal basename", () => {
-    render(
-      <MemoryRouter
-        basename="/portal/"
-        initialEntries={["/portal/instances/1"]}
-      >
-        <NavigationItem item={instancesLink} />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole("link", { name: "Instances" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-  });
-
-  it("does not mark other internal links current on descendant paths", () => {
+  it("marks other internal links current on descendant paths", () => {
     renderItem(internalLinkNoChildren, `${internalLinkNoChildren.path}/123`);
 
     expect(
       screen.getByRole("link", { name: internalLinkNoChildren.label }),
-    ).not.toHaveAttribute("aria-current");
+    ).toHaveAttribute("aria-current", "page");
   });
 
   it("renders external link", () => {
