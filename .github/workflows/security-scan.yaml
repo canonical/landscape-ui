@@ -360,10 +360,26 @@ jobs:
       # No dependency cache here: the install runs against the scanned
       # commit, and a cache written by this job would be served to runs on
       # main as well.
+      - name: Select pnpm version fallback for legacy refs
+        id: pnpm-version
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const manifest = require('./package.json');
+          const isPnpmPin = (pin) => {
+            if (typeof pin === 'string') return pin.startsWith('pnpm@');
+            return pin?.name === 'pnpm' && typeof pin.version === 'string';
+          };
+
+          if (!isPnpmPin(manifest.packageManager) && !isPnpmPin(manifest.devEngines?.packageManager)) {
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'version=12\n');
+          }
+          NODE
+
       - name: Set up pnpm
         uses: pnpm/setup@v3
         with:
-          version: 12
+          version: ${{ steps.pnpm-version.outputs.version }}
           runtime: node@26
           require-lockfile: true
 

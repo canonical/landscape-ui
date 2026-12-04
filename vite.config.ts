@@ -6,6 +6,7 @@ import react from "@vitejs/plugin-react";
 import type { Plugin, PreviewServer, ViteDevServer } from "vite";
 
 const require = createRequire(import.meta.url);
+const GLOBAL_STYLES = "src/styles/index.scss";
 const PRAGMA_ICONS_ROUTE = "/icons/";
 const PRAGMA_ICONS_DIR = path.join(
   path.dirname(require.resolve("@canonical/ds-assets/package.json")),
@@ -137,17 +138,48 @@ export const createPragmaIconsPlugin = (): Plugin => {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
+  let base: string;
 
   return {
     build: {
       // Monaco is lazy-loaded but still produces a large chunk. We can remove this when we stop using Monaco.
       chunkSizeWarningLimit: 4000,
       rolldownOptions: {
+        input: { index: "index.html", global: GLOBAL_STYLES },
         external: /^\/icons\/[^?#]+\.svg(?:#[^?]*)?$/,
       },
     },
     plugins: [
       react(),
+      {
+        // A normal HTML stylesheet link is bundled into the JS entry's CSS,
+        // which Vite inserts after styles from shared component chunks.
+        name: "global-styles-first",
+        configResolved(config) {
+          ({ base } = config);
+        },
+        transformIndexHtml(_html, { bundle }) {
+          const asset =
+            bundle &&
+            Object.values(bundle).find(
+              (item) =>
+                item.type === "asset" &&
+                item.originalFileNames.includes(GLOBAL_STYLES),
+            );
+          if (bundle && !asset)
+            throw new Error("Missing global stylesheet in build output");
+          return [
+            {
+              tag: "link",
+              attrs: {
+                rel: "stylesheet",
+                href: `${base}${asset?.fileName ?? GLOBAL_STYLES}`,
+              },
+              injectTo: "head-prepend",
+            },
+          ];
+        },
+      },
       createPragmaIconsPlugin(),
       {
         name: "exclude-msw",

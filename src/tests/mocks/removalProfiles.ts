@@ -27,4 +27,18 @@ export const removalProfiles = [
       num_associated_computers: 1,
     },
   },
+  {
+    id: 3,
+    name: "profile-long-title",
+    title:
+      "Removal profile with a very long title that should overflow with an ellipsis in the table",
+    access_group: "global",
+    all_computers: false,
+    cascade_to_children: false,
+    days_without_exchange: 7,
+    tags: [],
+    computers: {
+      num_associated_computers: 0,
+    },
+  },
 ] as const satisfies RemovalProfile[];

@@ -1,4 +1,3 @@
-import "./styles/index.scss";
 import "@canonical/styles";
 import "@canonical/styles/fonts";
 import "@canonical/react-ds-global-form/dist/esm/index.css";

@@ -58,4 +58,23 @@ export const upgradeProfiles = [
       num_associated_computers: 1,
     },
   } satisfies UpgradeProfile as UpgradeProfile,
+  {
+    id: 13,
+    title:
+      "Upgrade profile with a very long title that should overflow with an ellipsis in the table",
+    name: "long-title",
+    access_group: "global",
+    upgrade_type: "all",
+    autoremove: false,
+    tags: [],
+    all_computers: false,
+    deliver_within: "1",
+    deliver_delay_window: "0",
+    next_run: "2024-04-01T00:30:04Z",
+    every: "hour",
+    at_minute: "30",
+    computers: {
+      num_associated_computers: 0,
+    },
+  } satisfies UpgradeProfile as UpgradeProfile,
 ] as const satisfies UpgradeProfile[];

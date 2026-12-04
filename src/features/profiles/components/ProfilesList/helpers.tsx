@@ -1,4 +1,5 @@
-import { Icon, ICONS, Tooltip } from "@canonical/react-components";
+import { Tooltip } from "@/components/ui";
+import { Button, Icon, ICONS } from "@canonical/react-components";
 import type { Profile, ProfileActions } from "../../types";
 import {
   getTriggerText,
@@ -15,7 +16,7 @@ import ProfileAssociatedInstancesLink from "../ProfileAssociatedInstancesLink";
 import { LIST_ACTIONS_COLUMN_PROPS } from "@/components/layout/ListActions";
 import NoData from "@/components/layout/NoData";
 import { getTitleByName } from "@/utils/_helpers";
-import { Button } from "@canonical/react-components";
+import { createTablePropGetters } from "@/utils/table";
 import type { CellProps, Column } from "react-table";
 import ProfilesListActions from "./components/ProfilesListActions";
 import date from "@/libs/date";
@@ -33,6 +34,11 @@ import {
 import AssociatedInstancesCell from "./components/AssociatedInstancesCell";
 import { MIN_TABLE_WIDTH } from "./constants";
 
+export const { getCellProps } = createTablePropGetters<Profile>({
+  itemTypeName: "profile",
+  headerColumnId: "title",
+});
+
 const getStatus = (profile: ScriptProfile | USGProfile) => {
   if (isProfileArchived(profile)) {
     return { label: "Archived", icon: "status-queued-small" };
@@ -46,10 +52,7 @@ const getStatus = (profile: ScriptProfile | USGProfile) => {
       label: (
         <div style={{ display: "inline-flex", gap: "1rem" }}>
           <span>Over limit</span>
-          <Tooltip
-            position="top-center"
-            message="Only the first 5,000 instances are covered. Instances beyond the limit are not covered."
-          >
+          <Tooltip message="Only the first 5,000 instances are covered. Instances beyond the limit are not covered.">
             <div style={{ transform: "translateX(16px)" }}>
               <Icon name={ICONS.help} />
             </div>
@@ -161,8 +164,8 @@ export const getComplianceColumns = (type: ProfileTypes): Column<Profile>[] => [
   {
     Header: "Compliant",
     meta: {
-      ariaLabel: ({ original }) =>
-        `${original.title} profile compliant instances`,
+      ariaLabel: ({ original: profile }) =>
+        `"${profile.title}" profile compliant instances`,
     },
     Cell: ({ row: { original: profile } }: CellProps<Profile>) => {
       if (isWslProfile(profile) || isPackageProfile(profile)) {
