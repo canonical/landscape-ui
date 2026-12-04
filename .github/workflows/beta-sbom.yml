@@ -20,6 +20,9 @@ jobs:
       - name: Generate SPDX SBOM from the lockfile
         uses: aquasecurity/trivy-action@v0.35.0
         with:
+          # Trivy < 0.72 reads only the first document of a pnpm 12 lockfile
+          # (packageManagerDependencies) and reports zero packages.
+          version: v0.77.0
           scan-type: fs
           scan-ref: .
           format: spdx-json
