@@ -14,8 +14,7 @@
 ### Patch Changes
 
 - Align the account details with the theme setting on the General account settings page, and add space between the name and email.
-- Align the single-instance snap actions with the bulk Snap management design: Uninstall, Refresh, Hold, Unhold and Change channel (previously "Switch channel") now confirm before queueing, warn about classic confinement, share the bulk notifications and wording, and keep delivery scheduling. Holds are always indefinite. Change channel is available for any selection in the Snaps tab, not only from a snap's details, and the single-instance confirmation names the snap and the instance.
-- Build, publish, and tag dashboard betas for Jammy, Noble, and Resolute.
+- Single-instance snap actions now confirm before queueing and warn about classic confinement. You can change channels from the Snaps tab, and holds are indefinite.
 - Show active status highlight on the instances menu tab when browsing single instances.
 - Require at least one hour for upgrade and reboot profile expiration, and prevent whitespace from bypassing validation. Show clear guidance to enter a whole number of hours, at least 1, for missing or malformed expiration input.
 - Fix header actions using outdated values after updates, for example the WSL limits edit panel.
