@@ -166,7 +166,7 @@ describe("CodeEditorInner", () => {
     expect(fireEvent.keyDown(view.contentDOM, tab)).toBe(true);
     expect(view.state.doc.toString()).toBe("  echo hi");
     const hint =
-      "To leave the editor, press Esc then Tab. Repeat Esc first to close menus or clear selected text.";
+      "To move focus out of the editor, press Escape, then Tab. If a menu is open or text is selected, press Escape again to close them before pressing Tab.";
     expect(screen.getByText(hint)).toBeVisible();
     expect(view.contentDOM).toHaveAccessibleDescription(hint);
   });
