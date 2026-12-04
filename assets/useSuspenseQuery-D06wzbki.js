@@ -1,0 +1,1 @@
+import{ct as e,dt as t,lt as n}from"./auth-DFGR0vGj.js";function r(r,i){return e({...r,enabled:!0,suspense:!0,throwOnError:n,placeholderData:void 0},t,i)}export{r as t};

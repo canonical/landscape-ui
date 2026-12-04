@@ -1,0 +1,1 @@
+import{n as e,r as t,t as n}from"./PageMain-Bq9Bnv5l.js";import{i as r}from"./super-admin-ClaEyeXS.js";import{t as i}from"./jsx-runtime-DjneOd1m.js";var a=i(),o=()=>(0,a.jsxs)(n,{children:[(0,a.jsx)(e,{title:`People`}),(0,a.jsx)(t,{hasTable:!0,children:(0,a.jsx)(r,{})})]});export{o as default};

@@ -1,0 +1,1 @@
+import{r as e,t}from"./DeliveryScheduling-dvr4JHtT.js";import{B as n,I as r,z as i}from"./auth-DFGR0vGj.js";var a=r().shape({...t,...e,new_kernel_version_id:i().required(`You have to select a kernel`),reboot_after:n()});export{a as t};

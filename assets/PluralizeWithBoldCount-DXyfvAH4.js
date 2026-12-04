@@ -1,0 +1,1 @@
+import{c as e}from"./_helpers-D-GeBZ52.js";import{t}from"./jsx-runtime-DjneOd1m.js";var n=t(),r=({count:t,singular:r,plural:i})=>(0,n.jsxs)(n.Fragment,{children:[(0,n.jsx)(`strong`,{children:t.toLocaleString()}),` `,e(t,[r,i])]});export{r as t};

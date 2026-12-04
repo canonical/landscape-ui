@@ -1,0 +1,1 @@
+import{W as e}from"./auth-DFGR0vGj.js";import"./auth-DW5Zz_ik.js";import{t}from"./AuthTemplate-D4gUo4hB.js";import{t as n}from"./jsx-runtime-DjneOd1m.js";var r=n(),i=()=>(0,r.jsx)(t,{title:`Sign in to Landscape`,children:(0,r.jsx)(e,{isStandaloneOidcEnabled:!1,isUbuntuOneEnabled:!0,oidcProviders:[]})});export{i as default};

@@ -1,0 +1,1 @@
+import"./AuthTemplate-D4gUo4hB.js";

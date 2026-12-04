@@ -1,0 +1,1 @@
+import{t as e}from"./InfoGrid-DIimxWKF.js";import{o as t,t as n}from"./jsx-runtime-DjneOd1m.js";var r=n(),i=({profile:t})=>(0,r.jsx)(e.Item,{label:`Removal Timeframe`,value:`${t.days_without_exchange} days`}),a=t({default:()=>i});export{a as t};

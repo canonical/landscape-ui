@@ -1,0 +1,1 @@
+import{c as e,r as t}from"./jsx-runtime-DjneOd1m.js";import{h as n}from"./index-B5ivqdit.js";var r=e(t(),1);function i(){let e=(0,r.useContext)(n);if(!e)throw Error(`useFetchDebArchive must be used within FetchDebArchiveProvider`);return e}export{i as t};
