@@ -164,7 +164,9 @@ For a transient failure, use **Re-run failed jobs** on the original Actions run 
 
 **Signing boundary.** Only the upload job runs in the `launchpad-beta` environment, whose deployment branch rule is `beta/*` (the workflow's push trigger is `beta/**`). The signing key exists only there, so merging the reviewed prep PR is what authorizes publication. Actions holds no copy credential.
 
-**Tag and hand-off.** CI tags the exact built SHA with the dash-form version only after verifying that Noble and Resolute publish the exact Jammy build. Check the beta PPA for the exact installable Debian binary in Jammy, Noble, and Resolute before handing off to the server release owner. Until [LNDENG-5872](https://warthogs.atlassian.net/browse/LNDENG-5872) lands, name a UI release owner to forward-port the tagged cut manually before the next beta.
+**Tag and hand-off.** CI tags the exact built SHA with the dash-form version only after verifying that Noble and Resolute publish the exact Jammy build. Check the beta PPA for the exact installable Debian binary in Jammy, Noble, and Resolute before handing off to the server release owner.
+
+**Forward-port.** After a successful tag, CI opens a PR to `main` from `beta-forward-port/<version>` that replays the prep and respin commits missing from `main`, in order, including fixes from earlier attempts that never tagged. Squash-merge it with `Landscape-Beta-Source: <tagged SHA>` in the commit message, so later respins start from that checkpoint. A retry reuses the open PR rather than opening another. If automation reports a conflict (for example, `main`'s Version Packages PR merged after the cut) or a replayed commit modifies `.github/workflows/`, replay the missing commits in a manual PR to `main`, keep later Changesets on `main`, keep the same trailer, and add an empty Changeset if the PR adds none. Close any stale forward-port PR for a cut already covered by a newer checkpoint. Do not republish the package or move the tag.
 
 ## 6. UI Version Identification
 
