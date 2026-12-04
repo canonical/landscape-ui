@@ -86,12 +86,4 @@ export const NUMERIC_KEYS: ValidRootKey[] = [
 export const INTEGER_REGEX = /^\d+$/;
 export const TRAILING_WHITESPACE_REGEX = /\s$/;
 export const QUERY_TOKEN_REGEX = /(?:[^\s"]+|"[^"]*")+/g;
-export const LAST_TOKEN_REGEX = /([^\s]+)$/;
 export const DOUBLE_QUOTE_REGEX = /"/g;
-export const WHITESPACE_TOKEN_REGEX = /\s+/;
-export const LOGICAL_OPERATOR_HIGHLIGHT_REGEX = /\b(AND|NOT)\b/;
-export const NUMBER_BEFORE_COLON_REGEX = /[0-9]+(?=:)/;
-export const KEY_BEFORE_COLON_REGEX = /[a-zA-Z0-9_-]+(?=:)/;
-export const QUOTED_STRING_REGEX = /".*?"/;
-export const NUMBER_REGEX = /[0-9]+/;
-export const COLON_REGEX = /:/;

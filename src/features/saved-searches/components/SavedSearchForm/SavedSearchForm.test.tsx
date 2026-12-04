@@ -9,40 +9,6 @@ import SavedSearchForm from "./SavedSearchForm";
 
 vi.mock("@/hooks/useAuth");
 
-vi.mock("@/components/filter/SearchQueryEditor", () => {
-  return {
-    default: ({
-      label,
-      value,
-      onChange,
-      onBlur,
-      error,
-      warning,
-    }: {
-      label: string;
-      value: string | undefined;
-      onChange?: (value: string | undefined) => void;
-      onBlur?: () => void;
-      error?: string | false;
-      warning?: string | false;
-    }) => (
-      <div>
-        <label>
-          {label}
-          <textarea
-            aria-label={label}
-            value={value ?? ""}
-            onChange={(e) => onChange?.(e.target.value)}
-            onBlur={onBlur}
-          />
-        </label>
-        {error && <span>{error}</span>}
-        {warning && <span>{warning}</span>}
-      </div>
-    ),
-  };
-});
-
 const authContextValues: AuthContextProps = {
   logout: vi.fn(),
   authorized: true,

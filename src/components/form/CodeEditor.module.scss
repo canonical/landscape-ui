@@ -7,8 +7,9 @@
   border-style: solid;
   border-top-color: $colors--theme--border-default;
   border-width: 1px;
+  height: 16rem;
   margin-bottom: $input-margin-bottom;
-  min-height: 16rem;
+  min-width: 0;
 
   &:not(.error, .warning) {
     border-bottom-color: $colors--theme--border-high-contrast;

@@ -142,8 +142,6 @@ export default defineConfig(({ mode }) => {
 
   return {
     build: {
-      // Monaco is lazy-loaded but still produces a large chunk. We can remove this when we stop using Monaco.
-      chunkSizeWarningLimit: 4000,
       rolldownOptions: {
         input: { index: "index.html", global: GLOBAL_STYLES },
         external: /^\/icons\/[^?#]+\.svg(?:#[^?]*)?$/,
@@ -199,9 +197,6 @@ export default defineConfig(({ mode }) => {
       alias: {
         "@": path.resolve(import.meta.dirname, "src"),
       },
-    },
-    optimizeDeps: {
-      exclude: ["monaco-editor"],
     },
     css: {
       preprocessorOptions: {
