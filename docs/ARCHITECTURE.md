@@ -10,7 +10,8 @@ The application boot path is:
 
 Current responsibilities in that path:
 
-- `src/main.tsx` initializes global styles, configures Sentry, conditionally starts MSW in local development, mounts React, and wraps the app with `AppErrorBoundary`, `BrowserRouter`, and `AppProviders`.
+- Vite links the global Sass bundle in the HTML before component styles (see [frontend styling conventions](FRONTEND.md#pragma-design-system-canonicalpragma)).
+- `src/main.tsx` imports Pragma package styles, configures Sentry, conditionally starts MSW in local development, mounts React, and wraps the app with `AppErrorBoundary`, `BrowserRouter`, and `AppProviders`.
 - `src/App.tsx` renders the global shell and installs the top-level React Router route tree.
 
 ## Provider Stack

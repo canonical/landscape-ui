@@ -7,6 +7,22 @@ import { isAction, shouldApplyEndpointStatus } from "./_helpers";
 
 export default [
   http.get(`${API_URL}packageprofiles`, ({ request }) => {
+    if (shouldApplyEndpointStatus("packageprofiles")) {
+      const { status } = getEndpointStatus("packageprofiles");
+
+      if (status === "error") {
+        throw createEndpointStatusError();
+      }
+
+      if (status === "forbidden") {
+        throw createEndpointStatusError({
+          status: 403,
+          error: "Forbidden",
+          message: "Forbidden.",
+        });
+      }
+    }
+
     const { searchParams } = new URL(request.url);
 
     const profileNames = searchParams.get("names")?.split(",");

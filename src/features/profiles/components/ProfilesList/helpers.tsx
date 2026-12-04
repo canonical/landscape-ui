@@ -16,6 +16,7 @@ import ProfileAssociatedInstancesLink from "../ProfileAssociatedInstancesLink";
 import { LIST_ACTIONS_COLUMN_PROPS } from "@/components/layout/ListActions";
 import NoData from "@/components/layout/NoData";
 import { getTitleByName } from "@/utils/_helpers";
+import { createTablePropGetters } from "@/utils/table";
 import type { CellProps, Column } from "react-table";
 import ProfilesListActions from "./components/ProfilesListActions";
 import date from "@/libs/date";
@@ -32,6 +33,11 @@ import {
 } from "@/features/usg-profiles";
 import AssociatedInstancesCell from "./components/AssociatedInstancesCell";
 import { MIN_TABLE_WIDTH } from "./constants";
+
+export const { getCellProps } = createTablePropGetters<Profile>({
+  itemTypeName: "profile",
+  headerColumnId: "title",
+});
 
 const getStatus = (profile: ScriptProfile | USGProfile) => {
   if (isProfileArchived(profile)) {
@@ -158,8 +164,8 @@ export const getComplianceColumns = (type: ProfileTypes): Column<Profile>[] => [
   {
     Header: "Compliant",
     meta: {
-      ariaLabel: ({ original }) =>
-        `${original.title} profile compliant instances`,
+      ariaLabel: ({ original: profile }) =>
+        `"${profile.title}" profile compliant instances`,
     },
     Cell: ({ row: { original: profile } }: CellProps<Profile>) => {
       if (isWslProfile(profile) || isPackageProfile(profile)) {
