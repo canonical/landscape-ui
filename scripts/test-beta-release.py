@@ -325,7 +325,8 @@ class LaunchpadRehearsal(unittest.TestCase):
         self.publication = Publication("landscape/self-hosted-daily", ALPHA_DEBIAN, MARKER)
 
     def test_retry_resumes_accepted_upload_without_signing_again(self):
-        with patch.object(self.publication, "accepted", return_value=True), \
+        with patch.object(self.publication, "run_upload", return_value="upload/1"), \
+                patch.object(self.publication, "sources", side_effect=lambda *args: iter(())), \
                 patch("subprocess.run") as run:
             self.publication.upload(Path("artifacts"))
         run.assert_not_called()
@@ -362,6 +363,7 @@ class LaunchpadRehearsal(unittest.TestCase):
         fresh_run = Publication("landscape/self-hosted-daily", ALPHA_DEBIAN, f"Landscape-UI-Beta:2:{SHA}")
         with patch.dict(GLOBALS, {"collection": Mock(side_effect=lambda *a, **k: iter([upload])),
                                   "fresh": Mock(return_value=changes)}), \
+                patch.object(self.publication, "sources", side_effect=lambda *args: iter(())), \
                 patch("subprocess.run") as run:
             self.publication.upload(Path("unused"))  # The original run's retry.
             for step in (fresh_run.preflight, lambda: fresh_run.upload(Path("unused"))):
@@ -621,13 +623,23 @@ class LocalCopyAndVerification(unittest.TestCase):
         self.publication.verify()
 
     def test_upload_hands_off_the_copy_and_retry_does_not_sign_again(self):
-        alpha = Publication("landscape/self-hosted-daily", ALPHA_DEBIAN, MARKER)
-        with patch.object(alpha, "accepted", return_value=True), patch("subprocess.run") as run:
-            alpha.upload(Path("unused"))
+        build_url = "https://launchpad.net/~landscape/+archive/ubuntu/self-hosted-beta/+build/123"
+        with patch.dict(GLOBALS, {"collection": Mock(return_value=iter([{"web_link": build_url}]))}), \
+                patch("subprocess.run") as run:
+            self.publication.upload(Path("unused"))
         run.assert_not_called()
         summary = self.read_summary()
-        self.assertIn(f"copy {ALPHA_DEBIAN} --ppa landscape/self-hosted-daily --marker {MARKER}", summary)
-        self.assertIn("alphas are never tagged", summary)
+        self.assertIn(f"copy {DEBIAN} --ppa landscape/self-hosted-beta --marker {MARKER}", summary)
+        self.assertIn("and tags only if all three publish this run's build.", summary)
+        self.assertIn(f"[Jammy build status]({build_url})", summary)
+
+    def test_upload_summary_falls_back_if_build_lookup_fails(self):
+        with patch.dict(GLOBALS, {"collection": Mock(side_effect=TimeoutError("API timeout"))}), \
+                patch("subprocess.run") as run:
+            self.publication.upload(Path("unused"))
+        run.assert_not_called()
+        self.assertIn("[PPA build list](https://launchpad.net/~landscape/+archive/ubuntu/self-hosted-beta/+builds)",
+                      self.read_summary())
 
 
 class WorkflowGates(unittest.TestCase):
