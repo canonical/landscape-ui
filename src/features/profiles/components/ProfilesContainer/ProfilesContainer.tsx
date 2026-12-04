@@ -16,12 +16,16 @@ interface ProfilesContainerProps {
   readonly profiles: Profile[];
   readonly isPending: boolean;
   readonly profilesCount?: number;
+  readonly showEmptyState?: boolean;
+  readonly hasActiveScripts?: boolean;
 }
 const ProfilesContainer: FC<ProfilesContainerProps> = ({
   type,
   profiles,
   isPending,
   profilesCount,
+  showEmptyState,
+  hasActiveScripts,
 }) => {
   const { isProfileLimitReached, profileLimit } = useProfiles();
   const { search } = usePageParams();
@@ -32,7 +36,7 @@ const ProfilesContainer: FC<ProfilesContainerProps> = ({
     return <LoadingState />;
   }
 
-  if (profiles.length === 0 && !search) {
+  if (showEmptyState ?? (profiles.length === 0 && !search)) {
     return <ProfilesEmptyState type={type} />;
   }
 
@@ -40,7 +44,7 @@ const ProfilesContainer: FC<ProfilesContainerProps> = ({
 
   return (
     <Suspense fallback={<LoadingState />}>
-      <ProfilesHeader type={type} />
+      <ProfilesHeader type={type} hasActiveScripts={hasActiveScripts} />
       {isNotificationVisible && isProfileLimitReached && (
         <Notification
           severity="caution"

@@ -1,9 +1,11 @@
 import { API_URL } from "@/constants";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { expectLoadingState } from "@/tests/helpers";
+import { scripts } from "@/tests/mocks/script";
 import { scriptProfiles } from "@/tests/mocks/scriptProfiles";
 import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
+import { useQueryClient } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -17,14 +19,163 @@ describe("ScriptProfilesTab", () => {
     setEndpointStatus("default");
   });
 
-  it("shows the no-scripts empty state when there are no active scripts", async () => {
-    setEndpointStatus({ status: "empty", path: "scripts" });
+  it("shows the no-scripts empty state when there are no scripts or profiles", async () => {
+    setEndpointStatus([
+      { status: "empty", path: "scripts" },
+      { status: "empty", path: "script-profiles" },
+    ]);
 
     renderWithProviders(<ScriptProfilesTab />);
 
     expect(
-      await screen.findByText("You need at least one script to add a profile."),
+      await screen.findByText(
+        "You need at least one active script to add a profile.",
+      ),
     ).toBeInTheDocument();
+  });
+
+  it.each(["archived", "redacted"])(
+    "requires an active script when only %s scripts and no profiles exist",
+    async (status) => {
+      setEndpointStatus({ status: "empty", path: "script-profiles" });
+      server.use(
+        http.get(`${API_URL}scripts`, ({ request }) => {
+          const type = new URL(request.url).searchParams.get("script_type");
+          const results =
+            type === "v2"
+              ? [{ ...scripts[0], status: status.toUpperCase() }]
+              : [];
+          return HttpResponse.json({ results, count: results.length });
+        }),
+      );
+
+      renderWithProviders(<ScriptProfilesTab />);
+
+      expect(
+        await screen.findByText(
+          "You need at least one active script to add a profile.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Add profile" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("keeps filters available when only archived profiles and scripts exist", async () => {
+    const archivedProfile = { ...scriptProfile, archived: true };
+    server.use(
+      http.get(`${API_URL}scripts`, ({ request }) => {
+        const type = new URL(request.url).searchParams.get("script_type");
+        const results = type === "v2" ? [scripts[0]] : [];
+        return HttpResponse.json({ results, count: results.length });
+      }),
+      http.get(`${API_URL}script-profiles`, ({ request }) => {
+        const status = new URL(request.url).searchParams.get("archived");
+        const results = status === "active" ? [] : [archivedProfile];
+        return HttpResponse.json({ results, count: results.length });
+      }),
+    );
+
+    renderWithProviders(<ScriptProfilesTab />);
+
+    expect(await screen.findByRole("searchbox")).toBeInTheDocument();
+    expect(
+      screen.getByText("No active script profiles found."),
+    ).toBeInTheDocument();
+    const user = userEvent.setup();
+    const addProfile = screen.getByRole("button", { name: "Add profile" });
+    expect(addProfile).toHaveAttribute("aria-disabled", "true");
+    await user.hover(addProfile);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Add an active script before adding a script profile.",
+    );
+    await user.click(addProfile);
+    expect(
+      screen.queryByRole("heading", { name: "Add script profile" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Status" }));
+    await user.click(screen.getByRole("button", { name: "Archived" }));
+    expect(await screen.findByText(archivedProfile.title)).toBeInTheDocument();
+  });
+
+  it("keeps profile filters available when no scripts remain but profiles exist", async () => {
+    setEndpointStatus({ status: "empty", path: "scripts" });
+
+    renderWithProviders(<ScriptProfilesTab />);
+
+    expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Status" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["archived", "archived"],
+    ["all", ""],
+  ])(
+    "shows an empty message for the %s status without a search",
+    async (status, label) => {
+      setEndpointStatus({ status: "empty", path: "script-profiles" });
+
+      renderWithProviders(
+        <ScriptProfilesTab />,
+        undefined,
+        `/?status=${status}`,
+      );
+
+      expect(await screen.findByRole("searchbox")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          `No ${label ? `${label} ` : ""}script profiles found.`,
+        ),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("shows a search message when searching with a status filter", async () => {
+    setEndpointStatus({ status: "empty", path: "script-profiles" });
+    renderWithProviders(
+      <ScriptProfilesTab />,
+      undefined,
+      "/?status=archived&search=missing",
+    );
+
+    expect(
+      await screen.findByText(
+        "No script profiles found according to your search parameters.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the profile empty state when scripts exist but no profiles do", async () => {
+    setEndpointStatus({ status: "empty", path: "script-profiles" });
+
+    renderWithProviders(<ScriptProfilesTab />);
+
+    expect(
+      await screen.findByText("You haven't added any script profiles yet."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the profile filters available if the active scripts request fails", async () => {
+    setEndpointStatus([
+      { status: "error", path: "scripts" },
+      { status: "empty", path: "script-profiles" },
+    ]);
+
+    renderWithProviders(<ScriptProfilesTab />);
+
+    expect(await screen.findByRole("searchbox")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Status" })).toBeInTheDocument();
+    expect(
+      screen.queryByText("You haven't added any script profiles yet."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "You need at least one active script to add a profile.",
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it("renders the profiles list when active scripts exist", async () => {
@@ -32,6 +183,139 @@ describe("ScriptProfilesTab", () => {
 
     expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
   });
+
+  it.each([false, true])(
+    "does not trust a cached zero while the count refetch is pending or fails (no active scripts: %s)",
+    async (noActiveScripts) => {
+      if (noActiveScripts) {
+        setEndpointStatus({ status: "empty", path: "scripts" });
+      }
+      let refetching = false;
+      const countRequest = vi.fn();
+      const countResponse = Promise.withResolvers<boolean>();
+      server.use(
+        http.get(`${API_URL}script-profiles`, async ({ request }) => {
+          const params = new URL(request.url).searchParams;
+          if (params.get("archived") === "all") {
+            countRequest();
+            if (refetching) {
+              await countResponse.promise;
+              return HttpResponse.json({}, { status: 500 });
+            }
+          }
+          const results = refetching ? scriptProfiles : [];
+          return HttpResponse.json({ results, count: results.length });
+        }),
+      );
+      const RefreshProfiles = () => {
+        const queryClient = useQueryClient();
+        return (
+          <button
+            type="button"
+            onClick={() => {
+              void queryClient.invalidateQueries({
+                queryKey: ["scriptProfiles"],
+              });
+            }}
+          >
+            Refresh profiles
+          </button>
+        );
+      };
+
+      const user = userEvent.setup();
+      renderWithProviders(
+        <>
+          <RefreshProfiles />
+          <ScriptProfilesTab />
+        </>,
+      );
+      expect(
+        await screen.findByText(
+          noActiveScripts
+            ? "You need at least one active script to add a profile."
+            : "You haven't added any script profiles yet.",
+        ),
+      ).toBeInTheDocument();
+
+      refetching = true;
+      await user.click(
+        screen.getByRole("button", { name: "Refresh profiles" }),
+      );
+      expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
+      expect(countRequest).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole("searchbox")).toBeInTheDocument();
+
+      countResponse.resolve(true);
+      expect(
+        await screen.findByText("Something went wrong"),
+      ).toBeInTheDocument();
+      expect(screen.getByText(scriptProfile.title)).toBeInTheDocument();
+      expect(screen.getByRole("searchbox")).toBeInTheDocument();
+    },
+  );
+
+  it.each([false, true])(
+    "does not show onboarding when the displayed profiles request fails (no active scripts: %s)",
+    async (noActiveScripts) => {
+      if (noActiveScripts) {
+        setEndpointStatus({ status: "empty", path: "scripts" });
+      }
+      server.use(
+        http.get(`${API_URL}script-profiles`, ({ request }) => {
+          const params = new URL(request.url).searchParams;
+          if (params.get("archived") === "active" && params.has("limit")) {
+            return HttpResponse.json({}, { status: 500 });
+          }
+          return HttpResponse.json({ results: [], count: 0 });
+        }),
+      );
+
+      renderWithProviders(<ScriptProfilesTab />);
+
+      expect(
+        await screen.findByText("Something went wrong"),
+      ).toBeInTheDocument();
+      expect(await screen.findByRole("searchbox")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Status" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("You haven't added any script profiles yet."),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "You need at least one active script to add a profile.",
+        ),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["/", "/?search=profile", "/?status=archived", "/?status=all"])(
+    "does not request the onboarding count or block results for %s",
+    async (path) => {
+      const countRequest = vi.fn();
+      server.use(
+        http.get(`${API_URL}script-profiles`, ({ request }) => {
+          const params = new URL(request.url).searchParams;
+          if (params.get("archived") === "all" && params.get("limit") === "1") {
+            countRequest();
+            return HttpResponse.json({}, { status: 500 });
+          }
+          return HttpResponse.json({
+            results: scriptProfiles,
+            count: scriptProfiles.length,
+          });
+        }),
+      );
+
+      renderWithProviders(<ScriptProfilesTab />, undefined, path);
+
+      expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
+      expect(screen.getByRole("searchbox")).toBeInTheDocument();
+      expect(countRequest).not.toHaveBeenCalled();
+    },
+  );
 
   it("has a button to add a profile", async () => {
     renderWithProviders(<ScriptProfilesTab />);
@@ -97,7 +381,10 @@ describe("Script profiles request params", () => {
 
         // Only capture the URL-param-driven request (paginated), which is the
         // one that forwards the `search` page param via `useGetScriptProfiles`.
-        if (url.searchParams.has("limit")) {
+        if (
+          url.searchParams.get("archived") === "active" &&
+          url.searchParams.has("limit")
+        ) {
           capturedUrl = url;
         }
 

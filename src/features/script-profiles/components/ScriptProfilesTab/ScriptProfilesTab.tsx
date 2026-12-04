@@ -26,12 +26,19 @@ const ScriptProfileEditSidePanel = lazy(
 );
 
 const ScriptProfilesTab: FC = () => {
-  const { sidePath, lastSidePathSegment, popSidePathUntilClear } =
-    usePageParams();
+  const {
+    sidePath,
+    lastSidePathSegment,
+    popSidePathUntilClear,
+    search,
+    status,
+  } = usePageParams();
+  const isFiltering = !!search || !!status;
 
   const {
     scriptsCount: activeScriptsCount,
     isGettingScripts: isGettingActiveScripts,
+    hasGotScripts: hasGotActiveScripts,
   } = useGetScripts(
     { listenToUrlParams: false },
     {
@@ -41,8 +48,25 @@ const ScriptProfilesTab: FC = () => {
     },
   );
 
-  const { scriptProfiles, scriptProfilesCount, isGettingScriptProfiles } =
-    useGetScriptProfiles();
+  const {
+    scriptProfiles,
+    scriptProfilesCount,
+    isGettingScriptProfiles,
+    hasGotScriptProfiles,
+  } = useGetScriptProfiles();
+  const shouldCheckAllScriptProfiles =
+    !isFiltering && hasGotScriptProfiles && scriptProfilesCount === 0;
+
+  const {
+    scriptProfilesCount: allScriptProfilesCount,
+    isGettingScriptProfiles: isGettingAllScriptProfiles,
+    hasGotScriptProfiles: hasGotAllScriptProfiles,
+    isFetchingScriptProfiles: isFetchingAllScriptProfiles,
+  } = useGetScriptProfiles(
+    { listenToUrlParams: false },
+    { archived: "all", limit: 1, offset: 0 },
+    { enabled: shouldCheckAllScriptProfiles },
+  );
 
   const {
     scriptProfilesCount: activeScriptProfilesCount,
@@ -94,7 +118,14 @@ const ScriptProfilesTab: FC = () => {
     setProfileLimit,
   ]);
 
-  if (!isGettingActiveScripts && !activeScriptsCount) {
+  const showEmptyState =
+    shouldCheckAllScriptProfiles &&
+    hasGotActiveScripts &&
+    hasGotAllScriptProfiles &&
+    !isFetchingAllScriptProfiles &&
+    allScriptProfilesCount === 0;
+
+  if (showEmptyState && activeScriptsCount === 0) {
     return <NoScriptsEmptyState />;
   }
 
@@ -104,8 +135,13 @@ const ScriptProfilesTab: FC = () => {
         type={ProfileTypes.script}
         profiles={scriptProfiles}
         profilesCount={scriptProfilesCount}
+        showEmptyState={showEmptyState}
+        hasActiveScripts={
+          hasGotActiveScripts ? activeScriptsCount > 0 : undefined
+        }
         isPending={
           isGettingActiveScripts ||
+          (shouldCheckAllScriptProfiles && isGettingAllScriptProfiles) ||
           isGettingScriptProfiles ||
           isGettingActiveScriptProfiles ||
           isGettingScriptProfileLimits
