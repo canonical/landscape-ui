@@ -55,6 +55,22 @@ describe("EditScriptForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows field validation errors without opening the confirmation modal", async () => {
+    const user = userEvent.setup();
+
+    renderWithProviders(<EditScriptForm {...props} />);
+    await user.clear(screen.getByRole("textbox", { name: "Title" }));
+    await user.clear(screen.getByRole("textbox", { name: "Code" }));
+    await user.click(
+      screen.getByRole("button", { name: "Submit new version" }),
+    );
+
+    expect(await screen.findAllByText("This field is required")).toHaveLength(
+      2,
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("should submit the new version and show a success notification", async () => {
     const user = userEvent.setup();
     renderWithProviders(<EditScriptForm {...props} />);

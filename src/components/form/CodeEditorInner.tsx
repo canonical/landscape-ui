@@ -5,6 +5,7 @@ import {
   closeBrackets,
   closeBracketsKeymap,
   completeAnyWord,
+  completionKeymap,
 } from "@codemirror/autocomplete";
 import type { Completion } from "@codemirror/autocomplete";
 import {
@@ -25,7 +26,7 @@ import {
 import { shell } from "@codemirror/legacy-modes/mode/shell";
 import { searchKeymap } from "@codemirror/search";
 import type { Extension } from "@codemirror/state";
-import { Annotation, Compartment, EditorState } from "@codemirror/state";
+import { Annotation, Compartment, EditorState, Prec } from "@codemirror/state";
 import {
   crosshairCursor,
   drawSelection,
@@ -66,7 +67,7 @@ interface CodeEditorProps {
 }
 
 const KEYBOARD_HINT =
-  "Press Escape (repeat to close inner menus), then Tab to leave the editor.";
+  "To move focus out of the editor, press Escape, then Tab. If a menu is open or text is selected, press Escape again to close them before pressing Tab.";
 
 const languages = {
   // The shell mode tags the shebang as `meta`, the same tag as YAML's `---`.
@@ -87,6 +88,9 @@ const baseExtensions = [
   indentOnInput(),
   bracketMatching(),
   closeBrackets(),
+  Prec.highest(
+    keymap.of(completionKeymap.filter(({ key }) => key !== "Enter")),
+  ),
   keymap.of([
     { key: "Tab", run: acceptCompletion },
     indentWithTab,
@@ -157,6 +161,7 @@ const CodeEditorInner: FC<CodeEditorProps> = ({
     });
     editor.current = view;
     return () => {
+      initialDoc.current = view.state.doc.toString();
       view.destroy();
       editor.current = null;
     };
@@ -175,7 +180,7 @@ const CodeEditorInner: FC<CodeEditorProps> = ({
         typeof language === "string"
           ? [languages[language], wordCompletion]
           : language,
-        autocompletion(activateOnCompletion ? { activateOnCompletion } : {}),
+        autocompletion({ defaultKeymap: false, activateOnCompletion }),
         showGutter
           ? [lineNumbers(), foldGutter(), highlightActiveLineGutter()]
           : [],

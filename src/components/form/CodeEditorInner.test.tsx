@@ -1,8 +1,18 @@
-import { completionStatus, pickedCompletion } from "@codemirror/autocomplete";
+import {
+  autocompletion,
+  completeAnyWord,
+  completionStatus,
+  pickedCompletion,
+  selectedCompletion,
+  startCompletion,
+} from "@codemirror/autocomplete";
 import { undo } from "@codemirror/commands";
+import { EditorState, StateEffect } from "@codemirror/state";
+import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { Activity } from "react";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import CodeEditorInner from "./CodeEditorInner";
 
 const getTheme = vi.hoisted(() => vi.fn(() => ({ isDarkMode: true })));
@@ -15,6 +25,18 @@ function getView() {
 }
 
 describe("CodeEditorInner", () => {
+  beforeAll(() => {
+    Range.prototype.getClientRects = () =>
+      document.createElement("span").getClientRects();
+    Range.prototype.getBoundingClientRect = () =>
+      document.createElement("span").getBoundingClientRect();
+  });
+
+  afterAll(() => {
+    Reflect.deleteProperty(Range.prototype, "getClientRects");
+    Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
+  });
+
   it("syncs file uploads without echoing changes and keeps undo across rerenders", () => {
     const onChange = vi.fn();
     const props = { label: "Code", defaultValue: "#!/bin/bash", onChange };
@@ -68,6 +90,45 @@ describe("CodeEditorInner", () => {
     expect(onBlur).toHaveBeenCalledOnce();
   });
 
+  it("preserves edits when an Activity recreates the editor view", () => {
+    const onChange = vi.fn();
+    const props = { label: "Code", onChange };
+    const { rerender } = render(
+      <Activity mode="visible">
+        <CodeEditorInner {...props} value="echo hi" />
+      </Activity>,
+    );
+    const view = getView();
+    act(() => {
+      view.dispatch({ changes: { from: view.state.doc.length, insert: "!" } });
+    });
+    rerender(
+      <Activity mode="visible">
+        <CodeEditorInner {...props} value="echo hi!" />
+      </Activity>,
+    );
+    rerender(
+      <Activity mode="hidden">
+        <CodeEditorInner {...props} value="echo hi!" />
+      </Activity>,
+    );
+    rerender(
+      <Activity mode="visible">
+        <CodeEditorInner {...props} value="echo hi!" />
+      </Activity>,
+    );
+    const restored = getView();
+    expect(restored).not.toBe(view);
+    expect(restored.state.doc.toString()).toBe("echo hi!");
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("echo hi!");
+    act(() => {
+      restored.dispatch({
+        changes: { from: restored.state.doc.length, insert: "!" },
+      });
+    });
+    expect(onChange).toHaveBeenLastCalledWith("echo hi!!");
+  });
+
   it("switches theme and query layout without losing selection or validation", () => {
     const props = { label: "Search query", value: "id:7", required: true };
     const { rerender } = render(<CodeEditorInner {...props} />);
@@ -105,10 +166,73 @@ describe("CodeEditorInner", () => {
     expect(fireEvent.keyDown(view.contentDOM, tab)).toBe(true);
     expect(view.state.doc.toString()).toBe("  echo hi");
     const hint =
-      "Press Escape (repeat to close inner menus), then Tab to leave the editor.";
+      "To leave the editor, press Esc then Tab. Repeat Esc first to close menus or clear selected text.";
     expect(screen.getByText(hint)).toBeVisible();
     expect(view.contentDOM).toHaveAccessibleDescription(hint);
   });
+
+  it("clears selected text before Esc then Tab can leave the editor", () => {
+    render(<CodeEditorInner label="Code" value="echo hi" />);
+    const view = getView();
+    act(() => {
+      view.dispatch({ selection: { anchor: 0, head: 4 } });
+    });
+    const escape = { key: "Escape", keyCode: 27 };
+    expect(fireEvent.keyDown(view.contentDOM, escape)).toBe(false);
+    expect(view.state.selection.main.empty).toBe(true);
+    expect(fireEvent.keyDown(view.contentDOM, escape)).toBe(true);
+    expect(fireEvent.keyDown(view.contentDOM, { key: "Tab", keyCode: 9 })).toBe(
+      true,
+    );
+    expect(view.state.doc.toString()).toBe("echo hi");
+  });
+
+  it.each<[string, "shell" | "yaml" | Extension, string, string]>([
+    ["shell", "shell", "echo hi\necho", "echo"],
+    ["YAML", "yaml", "key: value\nkey", "key"],
+    [
+      "custom-language word fallback",
+      EditorState.languageData.of(() => [{ autocomplete: completeAnyWord }]),
+      "hostname:server AND hostname:server",
+      "server",
+    ],
+  ])(
+    "inserts a newline with Enter and accepts suggestions with Tab in %s",
+    async (_name, language, doc, label) => {
+      render(<CodeEditorInner label="Code" value={doc} language={language} />);
+      const view = getView();
+      act(() => {
+        view.dispatch({
+          selection: { anchor: doc.length },
+          effects: StateEffect.appendConfig.of(
+            autocompletion({ interactionDelay: 0 }),
+          ),
+        });
+        startCompletion(view);
+      });
+      await vi.waitFor(() => {
+        expect(selectedCompletion(view.state)?.label).toBe(label);
+      });
+      fireEvent.keyDown(view.contentDOM, { key: "Enter", keyCode: 13 });
+      expect(view.state.doc.toString()).toBe(`${doc}\n`);
+
+      act(() => {
+        view.dispatch({
+          changes: { from: doc.length - 1, to: view.state.doc.length },
+          selection: { anchor: doc.length - 1 },
+        });
+        startCompletion(view);
+      });
+      await vi.waitFor(() => {
+        expect(selectedCompletion(view.state)?.label).toBe(label);
+      });
+      expect(
+        fireEvent.keyDown(view.contentDOM, { key: "Tab", keyCode: 9 }),
+      ).toBe(false);
+      expect(view.state.doc.toString()).toBe(doc);
+      expect(completionStatus(view.state)).toBeNull();
+    },
+  );
 
   it("reopens completion only for options accepted by activateOnCompletion", () => {
     const pick = (view: EditorView) => {
@@ -150,7 +274,7 @@ describe("CodeEditorInner", () => {
     expect(view.state.doc.toString()).toBe("printf a\nprintf b");
   });
 
-  it("colors shebangs and YAML values like Monaco", () => {
+  it("colors shell tokens and YAML values like Monaco", () => {
     const colorOf = (text: string) => {
       const span = [
         ...getView().contentDOM.querySelectorAll(".cm-line span"),
@@ -161,6 +285,12 @@ describe("CodeEditorInner", () => {
       <CodeEditorInner label="Code" value="#!/bin/bash" />,
     );
     expect(colorOf("#!/bin/bash")).toBe("rgb(221, 106, 111)");
+    getTheme.mockReturnValueOnce({ isDarkMode: false });
+    rerender(<CodeEditorInner label="Code" value="echo --flag" />);
+    expect(colorOf("--flag")).toBe("rgb(215, 0, 0)");
+    getTheme.mockReturnValueOnce({ isDarkMode: true });
+    rerender(<CodeEditorInner label="Code" value="# comment" />);
+    expect(colorOf("# comment")).toBe("rgb(106, 153, 85)");
     rerender(
       <CodeEditorInner
         label="Code"
