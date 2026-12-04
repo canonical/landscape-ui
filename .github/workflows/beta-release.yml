@@ -61,7 +61,6 @@ jobs:
       - uses: pnpm/setup@v3
         if: steps.retained.outputs.id == ''
         with:
-          version: 12
           runtime: node@26
           cache: true
           require-lockfile: true
