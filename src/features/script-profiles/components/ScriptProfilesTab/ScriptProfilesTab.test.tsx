@@ -6,7 +6,7 @@ import { scriptProfiles } from "@/tests/mocks/scriptProfiles";
 import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
 import { useQueryClient } from "@tanstack/react-query";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -182,6 +182,193 @@ describe("ScriptProfilesTab", () => {
     renderWithProviders(<ScriptProfilesTab />);
 
     expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
+  });
+
+  it.each([false, true])(
+    "shows loading while a cached empty profile count refetches (no active scripts: %s)",
+    async (noActiveScripts) => {
+      if (noActiveScripts) {
+        setEndpointStatus({ status: "empty", path: "scripts" });
+      }
+      let refetching = false;
+      const countRequest = vi.fn();
+      const countResponse = Promise.withResolvers<boolean>();
+      server.use(
+        http.get(`${API_URL}script-profiles`, async ({ request }) => {
+          const params = new URL(request.url).searchParams;
+          if (params.get("archived") === "all") {
+            countRequest();
+            if (refetching) {
+              await countResponse.promise;
+            }
+          }
+          return HttpResponse.json({ results: [], count: 0 });
+        }),
+      );
+      const RefreshCount = () => {
+        const queryClient = useQueryClient();
+        return (
+          <button
+            type="button"
+            onClick={() => {
+              void queryClient.invalidateQueries({
+                queryKey: [
+                  "scriptProfiles",
+                  { archived: "all", limit: 1, offset: 0 },
+                ],
+                exact: true,
+              });
+            }}
+          >
+            Refresh count
+          </button>
+        );
+      };
+
+      const user = userEvent.setup();
+      renderWithProviders(
+        <>
+          <RefreshCount />
+          <ScriptProfilesTab />
+        </>,
+      );
+      const emptyMessage = noActiveScripts
+        ? "You need at least one active script to add a profile."
+        : "You haven't added any script profiles yet.";
+      expect(await screen.findByText(emptyMessage)).toBeInTheDocument();
+
+      refetching = true;
+      await user.click(screen.getByRole("button", { name: "Refresh count" }));
+      await waitFor(() => {
+        expect(countRequest).toHaveBeenCalledTimes(2);
+      });
+      expect(screen.getByRole("status")).toBeInTheDocument();
+      expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("No active script profiles found."),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
+
+      countResponse.resolve(true);
+      expect(await screen.findByText(emptyMessage)).toBeInTheDocument();
+    },
+  );
+
+  it("shows a persistent error and retries an initial profiles request failure", async () => {
+    let shouldFail = true;
+    server.use(
+      http.get(`${API_URL}script-profiles`, ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        if (params.get("archived") === "active" && params.has("limit")) {
+          return shouldFail
+            ? HttpResponse.json({}, { status: 500 })
+            : HttpResponse.json({
+                results: scriptProfiles,
+                count: scriptProfiles.length,
+              });
+        }
+        return HttpResponse.json({ results: [], count: 0 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(<ScriptProfilesTab />);
+
+    expect(
+      await screen.findByText("Error loading script profiles"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Status" })).toBeInTheDocument();
+    expect(
+      screen.queryByText("No active script profiles found."),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Close notification" }),
+    );
+    expect(
+      screen.getByText("Error loading script profiles"),
+    ).toBeInTheDocument();
+
+    shouldFail = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
+    expect(
+      screen.queryByText("Error loading script profiles"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides stale profiles and pagination after a failed refetch and restores them on retry", async () => {
+    let shouldFail = false;
+    let retrying = false;
+    const retryResponse = Promise.withResolvers<boolean>();
+    server.use(
+      http.get(`${API_URL}script-profiles`, async ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        if (params.get("archived") === "active" && params.has("limit")) {
+          if (retrying) {
+            await retryResponse.promise;
+          }
+          return shouldFail
+            ? HttpResponse.json({}, { status: 500 })
+            : HttpResponse.json({ results: scriptProfiles, count: 100 });
+        }
+        return HttpResponse.json({ results: [], count: 0 });
+      }),
+    );
+    const RefreshProfiles = () => {
+      const queryClient = useQueryClient();
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            void queryClient.invalidateQueries({
+              queryKey: ["scriptProfiles"],
+            });
+          }}
+        >
+          Refresh profiles
+        </button>
+      );
+    };
+
+    const user = userEvent.setup();
+    renderWithProviders(
+      <>
+        <RefreshProfiles />
+        <ScriptProfilesTab />
+      </>,
+    );
+
+    expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Table pagination" }),
+    ).toBeInTheDocument();
+
+    shouldFail = true;
+    await user.click(screen.getByRole("button", { name: "Refresh profiles" }));
+    expect(
+      await screen.findByText("Error loading script profiles"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(scriptProfile.title)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Table pagination" }),
+    ).not.toBeInTheDocument();
+
+    shouldFail = false;
+    retrying = true;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Try again" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+    });
+    retryResponse.resolve(true);
+    expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Table pagination" }),
+    ).toBeInTheDocument();
   });
 
   it.each([false, true])(

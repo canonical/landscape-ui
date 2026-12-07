@@ -16,6 +16,8 @@ import useProfiles from "@/hooks/useProfiles";
 import SidePanel from "@/components/layout/SidePanel";
 import useSetDynamicFilterValidation from "@/hooks/useDynamicFilterValidation";
 import usePageParams from "@/hooks/usePageParams";
+import EmptyState from "@/components/layout/EmptyState";
+import { Button } from "@canonical/react-components";
 
 const ScriptProfileAddSidePanel = lazy(
   () => import("../ScriptProfileAddSidePanel"),
@@ -53,6 +55,8 @@ const ScriptProfilesTab: FC = () => {
     scriptProfilesCount,
     isGettingScriptProfiles,
     hasGotScriptProfiles,
+    isFetchingScriptProfiles,
+    refetchScriptProfiles,
   } = useGetScriptProfiles();
   const shouldCheckAllScriptProfiles =
     !isFiltering && hasGotScriptProfiles && scriptProfilesCount === 0;
@@ -129,6 +133,25 @@ const ScriptProfilesTab: FC = () => {
     return <NoScriptsEmptyState />;
   }
 
+  const errorState = !hasGotScriptProfiles ? (
+    <EmptyState
+      title="Error loading script profiles"
+      body="There was an issue loading the script profiles."
+      cta={[
+        <Button
+          key="retry"
+          appearance="positive"
+          disabled={isFetchingScriptProfiles}
+          onClick={() => {
+            void refetchScriptProfiles();
+          }}
+        >
+          Try again
+        </Button>,
+      ]}
+    />
+  ) : undefined;
+
   return (
     <>
       <ProfilesContainer
@@ -136,12 +159,14 @@ const ScriptProfilesTab: FC = () => {
         profiles={scriptProfiles}
         profilesCount={scriptProfilesCount}
         showEmptyState={showEmptyState}
+        errorState={errorState}
         hasActiveScripts={
           hasGotActiveScripts ? activeScriptsCount > 0 : undefined
         }
         isPending={
           isGettingActiveScripts ||
-          (shouldCheckAllScriptProfiles && isGettingAllScriptProfiles) ||
+          (shouldCheckAllScriptProfiles &&
+            (isGettingAllScriptProfiles || isFetchingAllScriptProfiles)) ||
           isGettingScriptProfiles ||
           isGettingActiveScriptProfiles ||
           isGettingScriptProfileLimits

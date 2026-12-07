@@ -20,7 +20,7 @@ const AddProfileButton: FC<AddProfileButtonProps> = ({
     ? { className: "u-no-margin--bottom" }
     : { appearance: "positive", light: true };
 
-  const ARIASettings =
+  const disabledReason =
     isInsideScriptHeader && hasActiveScripts === false
       ? "Add an active script before adding a script profile."
       : undefined;
@@ -38,16 +38,16 @@ const AddProfileButton: FC<AddProfileButtonProps> = ({
       onClick={openAddSidePanel}
       hasIcon
       disabled={isProfileLimitReached || hasActiveScripts === false}
-      aria-description={ARIASettings}
+      aria-description={disabledReason}
     >
       <Icon name="plus" light={settings.light} />
       <span>Add profile</span>
     </Button>
   );
 
-  return isInsideScriptHeader && hasActiveScripts === false ? (
+  return disabledReason ? (
     <Tooltip
-      message="Add an active script before adding a script profile."
+      message={disabledReason}
       preferredDirections={["inline-start", "block-start", "block-end"]}
     >
       {button}
