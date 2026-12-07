@@ -394,6 +394,9 @@ jobs:
       # API/appserver liveness check above. The self-hosted suite's global-setup
       # polls the same endpoint, but this step fails fast with clear CI logs
       # before spending time on Playwright/browser startup.
+      # Generation is synchronous and includes all ESM archives even for an
+      # archive-only request. Allow one cold fetch to finish rather than polling
+      # with five-second request limits.
       - name: Wait for landscape-server archive-info cache to warm up
         run: |
           token=""
@@ -410,21 +413,26 @@ jobs:
             echo "::error::Login request failed after 3 attempts — no token returned, cannot warm up archive-info cache"
             exit 1
           fi
-          timeout 90 bash -c '
-            until curl -sf --max-time 5 \
-                    -H "Authorization: Bearer '"$token"'" \
-                    "http://localhost:9091/api/v2/repository/ubuntu-archive-info?archive_type=archive" \
-                  | python3 -c "import json,sys; raw=sys.stdin.read(); d=json.loads(raw) if raw else {}; sys.exit(0 if d.get(\"distributions\") else 1)";
-            do sleep 5; done' || {
-            echo "=== Timed out waiting for archive-info to warm up ==="
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          if http_status=$(curl --silent --show-error --fail-with-body --max-time 300 \
+              --output "$response" --write-out '%{http_code}' \
+              -H "Authorization: Bearer $token" \
+              "http://localhost:9091/api/v2/repository/ubuntu-archive-info?archive_type=archive") && \
+              python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); distributions=d.get("distributions"); sys.exit(0 if isinstance(distributions, list) and distributions else 1)' "$response"; then
+            echo "Ubuntu archive-info is warm"
+          else
+            echo "::error::Archive-info warm-up failed (HTTP $http_status; request timeout: 300s)"
+            echo "--- Response body (first 2000 bytes) ---"
+            head -c 2000 "$response"
+            echo
             echo "--- API logs (last 100 lines) ---"
             docker compose -p "ls-integration-${{ github.run_id }}" \
               -f .landscape-packaging/docker/ui-dev/compose.yaml \
               -f .landscape-packaging/docker/ui-dev/compose.ci-override.yaml \
               logs --tail=100 api
             exit 1
-          }
-          echo "Ubuntu archive-info is warm"
+          fi
 
       - name: Run API Contract tests
         run: pnpm exec playwright test --config e2e/docker-stack/playwright.api-contract.config.ts
