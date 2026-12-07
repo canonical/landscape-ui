@@ -11,6 +11,7 @@ export { default as InstanceRemoveFromLandscapeModal } from "./components/Instan
 export { default as InstancesHeader } from "./components/InstancesHeader";
 export { default as InstancesEmptyState } from "./components/InstancesEmptyState";
 export { default as PendingInstancesNotification } from "./components/PendingInstancesNotification";
+export { default as ExistingInstanceDropdown } from "./components/ExistingInstanceDropdown";
 export { default as InstancesPageActions } from "./components/InstancesPageActions";
 export { default as RecoveryKeyStatus } from "./components/RecoveryKeyStatus";
 export { default as TagsAddConfirmationModal } from "./components/TagsAddConfirmationModal";
