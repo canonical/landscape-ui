@@ -26,7 +26,7 @@ const buildFilter = (query: string | undefined): string | undefined => {
     if (source) return `source="${source}"`;
   }
 
-  return `display_name="*${trimmed}*"`;
+  return `display_name=${JSON.stringify(`*${trimmed}*`)}`;
 };
 
 export const useGetPublications = () => {
