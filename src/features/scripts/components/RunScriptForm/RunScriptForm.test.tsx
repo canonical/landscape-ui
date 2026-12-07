@@ -100,7 +100,9 @@ describe("RunScriptForm", () => {
     renderWithProviders(<RunScriptForm script={script} />);
 
     expect(await screen.findByText(/script code/i)).toBeInTheDocument();
-    expect(screen.getByTestId("mock-monaco")).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: "Script code" }),
+    ).toBeInTheDocument();
   });
 
   it("should change submit button label to 'Save and run' when code is modified", async () => {
@@ -108,7 +110,7 @@ describe("RunScriptForm", () => {
 
     await screen.findByRole("button", { name: /run script/i });
 
-    const codeEditor = screen.getByTestId("mock-monaco");
+    const codeEditor = screen.getByRole("textbox", { name: "Script code" });
     await user.clear(codeEditor);
     await user.type(codeEditor, "#!/bin/bash\necho hello");
 
@@ -122,7 +124,7 @@ describe("RunScriptForm", () => {
 
     await selectTag(user, "appservers");
 
-    const codeEditor = screen.getByTestId("mock-monaco");
+    const codeEditor = screen.getByRole("textbox", { name: "Script code" });
     await user.clear(codeEditor);
     await user.type(codeEditor, "#!/bin/bash\necho hello");
 
@@ -167,7 +169,7 @@ describe("RunScriptForm", () => {
 
     await selectTag(user, "appservers");
 
-    const codeEditor = screen.getByTestId("mock-monaco");
+    const codeEditor = screen.getByRole("textbox", { name: "Script code" });
     await user.clear(codeEditor);
     await user.type(codeEditor, "#!/bin/bash\necho hello");
 

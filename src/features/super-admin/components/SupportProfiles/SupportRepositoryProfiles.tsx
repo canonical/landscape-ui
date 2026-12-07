@@ -8,6 +8,7 @@ import SidePanel from "@/components/layout/SidePanel";
 import { TablePagination } from "@/components/layout/TablePagination";
 import { ProfilesHeader, ProfileTypes } from "@/features/profiles";
 import {
+  getCellProps,
   type RepositoryProfile,
   useRepositoryProfiles,
 } from "@/features/repository-profiles";
@@ -131,6 +132,7 @@ const SupportRepositoryProfiles: FC = () => {
         columns={columns}
         data={profiles}
         emptyMsg={`No repository profiles found with the search "${search}"`}
+        getCellProps={getCellProps()}
       />
       <TablePagination
         totalItems={data?.data.count}

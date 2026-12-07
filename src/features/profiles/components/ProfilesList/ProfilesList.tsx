@@ -14,6 +14,7 @@ import {
   getUsgColumns,
   getStatusColumn,
   getMinWidth,
+  getCellProps,
 } from "./helpers";
 import {
   canArchiveProfile,
@@ -100,6 +101,7 @@ const ProfilesList: FC<ProfilesListProps> = ({ profiles, type }) => {
       data={filteredProfiles}
       emptyMsg={emptyMessage}
       minWidth={getMinWidth(type)}
+      getCellProps={getCellProps()}
     />
   );
 };

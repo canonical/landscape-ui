@@ -53,4 +53,18 @@ export const rebootProfiles = [
     num_computers: 0,
     schedule: "FREQ=WEEKLY;BYDAY=mo,tu;BYHOUR=12;BYMINUTE=50",
   },
+  {
+    name: "",
+    id: 5,
+    title:
+      "Reboot profile with a very long title that should overflow with an ellipsis in the table",
+    next_run: "2025-04-21T15:30:12Z",
+    deliver_within: 1,
+    deliver_delay_window: 0,
+    access_group: "global",
+    tags: [],
+    all_computers: false,
+    num_computers: 0,
+    schedule: "FREQ=WEEKLY;BYDAY=mo;BYHOUR=12;BYMINUTE=0",
+  },
 ] as const satisfies RebootProfile[];
