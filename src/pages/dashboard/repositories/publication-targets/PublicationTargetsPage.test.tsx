@@ -36,11 +36,11 @@ describe("PublicationTargetsPage", () => {
     it.each([
       {
         search: 'Audit "quoted"',
-        filter: String.raw`display_name="Audit \"quoted\"*"`,
+        filter: String.raw`display_name="*Audit \"quoted\"*"`,
       },
       {
         search: "Audit \\path\\",
-        filter: String.raw`display_name="Audit \\path\\*"`,
+        filter: String.raw`display_name="*Audit \\path\\*"`,
       },
     ])("escapes search $search in the filter", async ({ search, filter }) => {
       renderWithProviders(
@@ -58,7 +58,7 @@ describe("PublicationTargetsPage", () => {
       expect(latestFilter).toBe(filter);
     });
 
-    it("keeps ordinary prefix matching and omits the filter after clearing search", async () => {
+    it("keeps ordinary substring matching and omits the filter after clearing search", async () => {
       const user = userEvent.setup();
 
       renderWithProviders(
@@ -70,7 +70,7 @@ describe("PublicationTargetsPage", () => {
       await screen.findByText(
         'No publication targets found with the search: "Audit"',
       );
-      expect(latestFilter).toBe('display_name="Audit*"');
+      expect(latestFilter).toBe('display_name="*Audit*"');
 
       await user.click(
         screen.getByRole("button", { name: /clear search field/i }),
