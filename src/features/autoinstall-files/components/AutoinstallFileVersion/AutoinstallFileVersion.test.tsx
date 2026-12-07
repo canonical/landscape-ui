@@ -55,7 +55,9 @@ describe("AutoinstallFileVersion", () => {
         date(versionInfo.created_at).format(DISPLAY_DATE_FORMAT),
       ),
     ).toBeInTheDocument();
-    expect(await screen.findByTestId("mock-monaco")).toHaveValue(file.contents);
+    expect(await screen.findByRole("textbox", { name: "Code" })).toHaveValue(
+      file.contents,
+    );
   });
 
   it("throws when the version is not in the file history", async () => {
@@ -82,6 +84,8 @@ describe("AutoinstallFileVersion", () => {
         timeout: 10000,
       }),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("mock-monaco")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("textbox", { name: "Code" }),
+    ).not.toBeInTheDocument();
   });
 });

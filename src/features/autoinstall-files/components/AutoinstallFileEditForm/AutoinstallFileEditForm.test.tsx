@@ -72,7 +72,7 @@ describe("AutoinstallFileEditForm", () => {
     await screen.findByRole("button", { name: /save changes/i });
 
     // Change content so the submit button is enabled
-    const editor = screen.getByTestId("mock-monaco");
+    const editor = screen.getByRole("textbox", { name: "Code" });
     await user.clear(editor);
     await user.type(editor, "changed-content");
 

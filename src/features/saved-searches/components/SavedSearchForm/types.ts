@@ -13,12 +13,6 @@ export interface FormProps {
   title: string;
   search: string;
 }
-export interface MonacoRange {
-  startLineNumber: number;
-  endLineNumber: number;
-  startColumn: number;
-  endColumn: number;
-}
 
 type ArrayToUnion<T extends readonly string[]> = T[number];
 

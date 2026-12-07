@@ -29,7 +29,6 @@ jobs:
         id: install
         uses: pnpm/setup@v3
         with:
-          version: 12
           runtime: node@26
           cache: true
           require-lockfile: true
@@ -57,7 +56,6 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/setup@v3
         with:
-          version: 12
           runtime: node@26
           cache: true
           require-lockfile: true
@@ -75,7 +73,6 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/setup@v3
         with:
-          version: 12
           runtime: node@26
           cache: true
           require-lockfile: true
@@ -127,9 +124,22 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Set up pnpm
+        id: pnpm-setup
+        continue-on-error: true
         uses: pnpm/setup@v3
         with:
-          version: 12
+          runtime: node@26
+          cache: true
+          require-lockfile: true
+
+      - name: Back off before retrying pnpm setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        run: sleep 15
+
+      - name: Retry pnpm setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        uses: pnpm/setup@v3
+        with:
           runtime: node@26
           cache: true
           require-lockfile: true
@@ -204,9 +214,22 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Set up pnpm
+        id: pnpm-setup
+        continue-on-error: true
         uses: pnpm/setup@v3
         with:
-          version: 12
+          runtime: node@26
+          cache: true
+          require-lockfile: true
+
+      - name: Back off before retrying pnpm setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        run: sleep 15
+
+      - name: Retry pnpm setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        uses: pnpm/setup@v3
+        with:
           runtime: node@26
           cache: true
           require-lockfile: true
@@ -257,7 +280,6 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/setup@v3
         with:
-          version: 12
           runtime: node@26
           cache: true
           require-lockfile: true

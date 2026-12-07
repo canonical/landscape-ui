@@ -135,7 +135,10 @@ describe("WslProfileAddSidePanel", () => {
     );
 
     await user.selectOptions(screen.getByLabelText("cloud-init"), "text");
-    await user.type(screen.getByTestId("mock-monaco"), "cloud-config-content");
+    await user.type(
+      screen.getByRole("textbox", { name: "cloud-init configuration" }),
+      "cloud-config-content",
+    );
 
     await clickSubmit(user);
 

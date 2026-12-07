@@ -104,7 +104,7 @@ const AutoinstallFileVersion: FC<AutoinstallFileVersionProps> = ({
           <CodeEditor
             label="Code"
             value={autoinstallFileVersion?.contents}
-            options={{ readOnly: true }}
+            readOnly
             language={AUTOINSTALL_FILE_LANGUAGE}
           />
         )}

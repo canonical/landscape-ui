@@ -49,7 +49,9 @@ describe("CreateScriptForm", () => {
     expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue(
       "bootstrap",
     );
-    expect(screen.getByTestId("mock-monaco")).toHaveValue("echo hello");
+    expect(screen.getByRole("textbox", { name: "Code" })).toHaveValue(
+      "echo hello",
+    );
   });
 
   it("keeps entered title when uploading a file", async () => {
@@ -66,7 +68,9 @@ describe("CreateScriptForm", () => {
     await user.upload(screen.getByTestId("create-script-upload-input"), file);
 
     expect(titleInput).toHaveValue("custom title");
-    expect(screen.getByTestId("mock-monaco")).toHaveValue("echo from file");
+    expect(screen.getByRole("textbox", { name: "Code" })).toHaveValue(
+      "echo from file",
+    );
   });
 
   it("shows required field validation on empty submit", async () => {
@@ -103,7 +107,7 @@ describe("CreateScriptForm", () => {
       screen.getByRole("textbox", { name: "Title" }),
       "My script",
     );
-    await user.type(screen.getByTestId("mock-monaco"), "echo run");
+    await user.type(screen.getByRole("textbox", { name: "Code" }), "echo run");
     await user.upload(
       screen.getByLabelText("first attachment"),
       new File(["attachment"], "notes.txt", { type: "text/plain" }),
@@ -122,7 +126,7 @@ describe("CreateScriptForm", () => {
       screen.getByRole("textbox", { name: "Title" }),
       "My script",
     );
-    await user.type(screen.getByTestId("mock-monaco"), "echo run");
+    await user.type(screen.getByRole("textbox", { name: "Code" }), "echo run");
     await user.click(screen.getByRole("button", { name: "Add script" }));
 
     expect(screen.queryByText(/error/i)).not.toBeInTheDocument();
@@ -152,7 +156,7 @@ describe("CreateScriptForm", () => {
       screen.getByRole("textbox", { name: "Title" }),
       "My script",
     );
-    await user.type(screen.getByTestId("mock-monaco"), "echo run");
+    await user.type(screen.getByRole("textbox", { name: "Code" }), "echo run");
     await user.click(screen.getByRole("button", { name: "Add script" }));
 
     expect(
@@ -198,7 +202,10 @@ describe("CreateScriptForm", () => {
         screen.getByRole("textbox", { name: "Title" }),
         "Existing script",
       );
-      await user.type(screen.getByTestId("mock-monaco"), "echo run");
+      await user.type(
+        screen.getByRole("textbox", { name: "Code" }),
+        "echo run",
+      );
       await user.click(screen.getByRole("button", { name: "Add script" }));
 
       const titleError = await screen.findByText(message);
@@ -223,7 +230,7 @@ describe("CreateScriptForm", () => {
       screen.getByRole("textbox", { name: "Title" }),
       "My script",
     );
-    await user.type(screen.getByTestId("mock-monaco"), "echo run");
+    await user.type(screen.getByRole("textbox", { name: "Code" }), "echo run");
     await user.upload(
       screen.getByLabelText("first attachment"),
       new File(["attachment"], "notes.txt", { type: "text/plain" }),
