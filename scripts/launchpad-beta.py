@@ -149,9 +149,10 @@ class Publication:
                     raise RuntimeError(f"{series} already has {self.version}; use a new upstream version")
 
     def upload(self, directory):
-        if self.accepted():
+        upload = self.run_upload()
+        if upload:
             print(f"{JAMMY} already accepted {self.version} from this run; skipping upload")
-            self.handoff()
+            self.handoff(upload=upload)
             return
         self.preflight()
         path = directory / JAMMY / f"{self.package}_{self.version}_source.changes"
@@ -174,8 +175,8 @@ class Publication:
             subprocess.run(["debsign", "-k" + key, path.name], cwd=path.parent, env=env, check=True)
             result = subprocess.run(["dput", "ppa:" + self.ppa, path.name], cwd=path.parent, env=env)
             print(f"dput exited {result.returncode}; checking Launchpad for source acceptance")
-        wait_for(self.accepted, 600, "Jammy source acceptance")
-        self.handoff()
+        upload = wait_for(self.run_upload, 600, "Jammy source acceptance")
+        self.handoff(upload=upload)
 
     def builds(self, source, series):
         """Build IDs of the published landscape-dashboard binaries of one source publication."""
@@ -244,7 +245,22 @@ class Publication:
     def copy_command(self):
         return f"python3 scripts/launchpad-beta.py copy {self.version} --ppa {self.ppa} --marker {self.run_marker}"
 
-    def handoff(self, missing=()):
+    def build_status_link(self, upload):
+        # Acceptance can precede build creation. This lookup must not fail the upload.
+        if upload:
+            try:
+                for status in ("Pending", "Published"):
+                    for source in self.sources(JAMMY, status):
+                        if source.get("packageupload_link") != upload:
+                            continue
+                        builds = list(collection(source["self_link"], **{"ws.op": "getBuilds"}))
+                        if len(builds) == 1 and builds[0].get("web_link"):
+                            return f"[Jammy build status]({builds[0]['web_link']})"
+            except (URLError, TimeoutError, HTTPException, ConnectionError, ValueError) as error:
+                print(f"Could not look up the Jammy build link: {error}")
+        return f"[PPA build list](https://launchpad.net/~{self.owner}/+archive/ubuntu/{self.archive_name}/+builds)"
+
+    def handoff(self, missing=(), upload=None):
         """Record what the release owner copies, and how to resume, in the job summary."""
         _, run_id, sha = self.run_marker.split(":")
         server, repository = os.environ.get("GITHUB_SERVER_URL"), os.environ.get("GITHUB_REPOSITORY")
@@ -256,7 +272,7 @@ class Publication:
             "| PPA | Package | Debian version | Run | Commit |",
             "| --- | --- | --- | --- | --- |",
             f"| `{self.ppa}` | `{self.package}` | `{self.version}` | {run_id} | `{sha}` |", "",
-            f"1. Wait until the {JAMMY} binary is published in the PPA.",
+            f"1. Wait until the Jammy binary is published in the PPA ({self.build_status_link(upload)}).",
             "2. From a landscape-ui checkout, with `python3-launchpadlib` installed and a Launchpad "
             "login that can copy packages within the PPA, run:", "",
             "   ```", f"   {self.copy_command()}", "   ```", "",

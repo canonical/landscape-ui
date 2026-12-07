@@ -33,7 +33,7 @@ def stanza(version):
     )
 
 
-class VersionsAndHistory(unittest.TestCase):
+class BetaRepo(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -70,6 +70,8 @@ class VersionsAndHistory(unittest.TestCase):
         self.write("CHANGELOG.md", f"## {heading or ui}\n\n" + (self.root / "CHANGELOG.md").read_text())
         self.write("debian/changelog", stanza(deb) + (self.root / "debian/changelog").read_text())
 
+
+class VersionsAndHistory(BetaRepo):
     def test_exact_metadata_and_server_floor(self):
         self.commit("cut")
         self.assertEqual(self.version(f"beta/{BASE}"), "")
@@ -207,12 +209,127 @@ git() {{
         self.assertEqual(self.git("branch", "--list", f"ppa-build-{BASE}"), "")
 
 
+class ForwardPortHistory(BetaRepo):
+    def test_second_respin_is_first_tag(self):
+        self.write(".changeset/cut.md", '---\n"landscape-ui": patch\n---\n\nOriginal cut note.\n')
+        self.write(".changeset/README.md", "Keep this.\n")
+        self.commit("cut")
+        self.git("switch", "-qc", f"beta/{BASE}")
+        self.cmd("node", "scripts/beta-version-update.cjs", f"beta/{BASE}")
+        self.commit("prepare original beta")
+        for respin in (1, 2):
+            self.write(f"fix-{respin}", f"Fix {respin}\n")
+            self.stamp(f"{BASE}.{respin}", f"27.04~beta.3.{respin}-0landscape0")
+            self.commit(f"fix and stamp respin {respin}")
+        version = self.version(f"beta/{BASE}")
+        built = self.git("rev-parse", "HEAD")
+        self.git("tag", version, built)
+        self.git("switch", "-q", "main")
+        self.write(".changeset/later.md", "Later main work.\n")
+        self.commit("later main work")
+        self.cmd("bash", str(SCRIPTS / "forward-port-beta.sh"), version, built, "main")
+        self.assertEqual(self.git("tag", "--list"), BASE + ".2")
+        self.assertEqual(self.git("rev-parse", version), built)
+        self.assertEqual(self.git("log", "--reverse", "--format=%s", "main..HEAD").splitlines(), [
+            "prepare original beta", "fix and stamp respin 1", "fix and stamp respin 2",
+        ])
+        self.assertEqual(self.git("diff", "--name-status", "main", "--", ".changeset"), "D\t.changeset/cut.md")
+        self.assertEqual(self.git("diff", "--exit-code", built, "HEAD", "--", "CHANGELOG.md", "debian/changelog", "package.json", "fix-1", "fix-2"), "")
+        self.assertIn("Original cut note.", (self.root / "CHANGELOG.md").read_text())
+
+        self.git("switch", "-q", "main")
+        self.git("merge", "--squash", f"beta-forward-port/{version}")
+        self.git("commit", "-qm", f"forward-port\n\nLandscape-Beta-Source: {built}")
+        self.git("switch", "-q", f"beta/{BASE}")
+        self.stamp(f"{BASE}.3", "27.04~beta.3.3-0landscape0")
+        self.commit("respin after squash")
+        self.git("tag", f"{BASE}.3")
+        self.cmd("bash", str(SCRIPTS / "forward-port-beta.sh"), f"{BASE}.3", self.git("rev-parse", "HEAD"), "main")
+        self.assertEqual(self.git("log", "--format=%s", "main..HEAD"), "respin after squash")
+
+        # A retry for an older tag must not replay over a newer checkpoint.
+        older = self.git("rev-parse", f"{BASE}.2~1")
+        self.git("tag", f"{BASE}.1", older)
+        self.cmd("bash", str(SCRIPTS / "forward-port-beta.sh"), f"{BASE}.1", older, "main")
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.git("rev-parse", "main"))
+
+    def test_conflict_leaves_tag_and_reports_manual_checkpoint(self):
+        self.commit("cut")
+        self.git("switch", "-qc", f"beta/{BASE}")
+        self.stamp(BASE, DEBIAN)
+        self.commit("prepare beta")
+        built = self.git("rev-parse", "HEAD")
+        self.git("tag", BASE, built)
+        self.git("switch", "-q", "main")
+        self.write("package.json", '{"version":"26.10.0.1"}\n')
+        self.commit("independent main version edit")
+        main = self.git("rev-parse", "main")
+        with self.assertRaises(subprocess.CalledProcessError) as failed:
+            self.cmd("bash", str(SCRIPTS / "forward-port-beta.sh"), BASE, built, "main")
+        self.assertIn(f"Landscape-Beta-Source: {built}", failed.exception.stderr)
+        self.assertEqual(self.git("rev-parse", BASE), built)
+        self.assertEqual(self.git("rev-parse", "main"), main)
+
+    def test_coauthor_trailer_empty_commit_short_sha_and_out_of_order_checkpoints(self):
+        self.commit("cut")
+        self.git("switch", "-qc", f"beta/{BASE}")
+        self.stamp(BASE, DEBIAN)
+        self.commit("prepare beta")
+        first = self.git("rev-parse", "HEAD")
+        self.git("commit", "--allow-empty", "-qm", "retrigger CI")
+        self.write("fix-between", "Fix between\n")
+        self.commit("fix before respin 1")
+        between = self.git("rev-parse", "HEAD")
+        self.stamp(f"{BASE}.1", "27.04~beta.3.1-0landscape0")
+        self.commit("respin 1")
+        second = self.git("rev-parse", "HEAD")
+        self.git("tag", f"{BASE}.1", second)
+
+        # Replay with an originally empty commit on the beta branch.
+        self.cmd("bash", str(SCRIPTS / "forward-port-beta.sh"), f"{BASE}.1", second, "main")
+        self.assertEqual(
+            self.git("log", "--reverse", "--format=%s", "main..HEAD").splitlines(),
+            ["prepare beta", "fix before respin 1", "respin 1"],
+        )
+
+        # GitHub squash-merge appends a Co-authored-by paragraph after the trailer,
+        # and a hand-written recovery PR may record a short SHA.
+        self.git("switch", "-q", "main")
+        self.git("merge", "--squash", f"beta-forward-port/{BASE}.1")
+        short_second = second[:12]
+        self.git(
+            "commit", "-qm",
+            f"forward-port\n\nLandscape-Beta-Source: {short_second}\n\n"
+            "---------\n\nCo-authored-by: Dev <dev@example.org>",
+        )
+
+        # Simulate an out-of-order merge on main that records an older checkpoint
+        # after the newer checkpoint.
+        self.git("commit", "--allow-empty", "-qm", f"late merge\n\nLandscape-Beta-Source: {first}")
+
+        # A later respin must still pick the furthest-along checkpoint (second), not first.
+        self.git("switch", "-q", f"beta/{BASE}")
+        self.stamp(f"{BASE}.2", "27.04~beta.3.2-0landscape0")
+        self.commit("respin 2")
+        third = self.git("rev-parse", "HEAD")
+        self.git("tag", f"{BASE}.2", third)
+        self.cmd("bash", str(SCRIPTS / "forward-port-beta.sh"), f"{BASE}.2", third, "main")
+        self.assertEqual(self.git("log", "--format=%s", "main..HEAD"), "respin 2")
+
+        # Retrying an older tag strictly between first and second must scan past
+        # the late first checkpoint and recognize it is already incorporated via second.
+        self.git("tag", BASE, between)
+        self.cmd("bash", str(SCRIPTS / "forward-port-beta.sh"), BASE, between, "main")
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.git("rev-parse", "main"))
+
+
 class LaunchpadRehearsal(unittest.TestCase):
     def setUp(self):
         self.publication = Publication("landscape/self-hosted-beta", DEBIAN, MARKER)
 
     def test_retry_resumes_accepted_upload_without_signing_again(self):
-        with patch.object(self.publication, "accepted", return_value=True), \
+        with patch.object(self.publication, "run_upload", return_value="upload/1"), \
+                patch.object(self.publication, "sources", side_effect=lambda *args: iter(())), \
                 patch("subprocess.run") as run:
             self.publication.upload(Path("artifacts"))
         run.assert_not_called()
@@ -258,6 +375,7 @@ class LaunchpadRehearsal(unittest.TestCase):
         fresh_run = Publication("landscape/self-hosted-beta", DEBIAN, f"Landscape-UI-Beta:2:{SHA}")
         with patch.dict(GLOBALS, {"collection": Mock(side_effect=lambda *a, **k: iter([upload])),
                                   "fresh": Mock(return_value=changes)}), \
+                patch.object(self.publication, "sources", side_effect=lambda *args: iter(())), \
                 patch("subprocess.run") as run:
             self.publication.upload(Path("unused"))  # The original run's retry.
             for step in (fresh_run.preflight, lambda: fresh_run.upload(Path("unused"))):
@@ -517,12 +635,23 @@ class LocalCopyAndVerification(unittest.TestCase):
         self.publication.verify()
 
     def test_upload_hands_off_the_copy_and_retry_does_not_sign_again(self):
-        with patch.object(self.publication, "accepted", return_value=True), patch("subprocess.run") as run:
+        build_url = "https://launchpad.net/~landscape/+archive/ubuntu/self-hosted-beta/+build/123"
+        with patch.dict(GLOBALS, {"collection": Mock(return_value=iter([{"web_link": build_url}]))}), \
+                patch("subprocess.run") as run:
             self.publication.upload(Path("unused"))
         run.assert_not_called()
         summary = self.read_summary()
         self.assertIn(f"copy {DEBIAN} --ppa landscape/self-hosted-beta --marker {MARKER}", summary)
         self.assertIn("and tags only if all three publish this run's build.", summary)
+        self.assertIn(f"[Jammy build status]({build_url})", summary)
+
+    def test_upload_summary_falls_back_if_build_lookup_fails(self):
+        with patch.dict(GLOBALS, {"collection": Mock(side_effect=TimeoutError("API timeout"))}), \
+                patch("subprocess.run") as run:
+            self.publication.upload(Path("unused"))
+        run.assert_not_called()
+        self.assertIn("[PPA build list](https://launchpad.net/~landscape/+archive/ubuntu/self-hosted-beta/+builds)",
+                      self.read_summary())
 
 
 class WorkflowGates(unittest.TestCase):
@@ -563,6 +692,41 @@ class WorkflowGates(unittest.TestCase):
         self.assertNotIn("run_attempt", workflow)
         self.assertNotIn("    if:", self.jobs["publish-assets"])
         self.assertIn("needs.publish-assets.result == 'success'", self.jobs["upload-jammy"])
+
+    def test_forward_port_runs_only_after_a_successful_beta_tag(self):
+        job = self.jobs["forward-port"]
+        self.assertIn("needs: [route, tag]", job)
+        self.assertIn("    if: ${{ !cancelled() && needs.tag.result == 'success' && "
+                      "needs.route.outputs.ppa == 'landscape/self-hosted-beta' }}\n", job)
+        self.assertNotRegex(job, r"always\(\)|failure\(\)|secrets\.LAUNCHPAD")
+        self.assertIn("contents: read", job)
+
+    def test_forward_port_retry_reuses_the_existing_pr(self):
+        job = self.jobs["forward-port"]
+        lookup = job.index('-f state=all')
+        merged = job.index('if [[ "$EXISTING" == *MERGED* ]]; then exit 0; fi')
+        replay = job.index('bash "$SCRIPT" "$VERSION" "$SHA"')
+        reuse = job.index('if [[ "$EXISTING" == *OPEN* ]]; then exit 0; fi')
+        create = job.index("gh pr create --base main")
+        self.assertLess(lookup, merged)
+        self.assertLess(merged, replay)
+        self.assertLess(replay, reuse)
+        self.assertLess(reuse, create)
+        self.assertEqual(job.count("gh pr create"), 1)
+        self.assertIn('--force-with-lease="refs/heads/$BRANCH:$previous"', job)
+
+    def test_changeset_exemption_is_scoped_to_packager_prep_and_forward_port_prs(self):
+        text = (SCRIPTS.parent / ".github/workflows/validate.yml").read_text()
+        step = text.split("- name: Verify changeset present", 1)[1].split("        env:", 1)[0]
+        condition = " ".join(step.split("if: >-", 1)[1].split())
+        self.assertEqual(condition, (
+            "github.event.pull_request.base.ref && "
+            "!(github.event.pull_request.user.login == 'landscape-packager[bot]' && "
+            "github.event.pull_request.head.repo.full_name == github.repository && "
+            "((startsWith(github.event.pull_request.head.ref, 'beta-prep/') && "
+            "startsWith(github.event.pull_request.base.ref, 'beta/')) || "
+            "(startsWith(github.event.pull_request.head.ref, 'beta-forward-port/') && "
+            "github.event.pull_request.base.ref == 'main')))"))
 
 
 class LaunchpadReads(unittest.TestCase):
