@@ -133,6 +133,7 @@ const ScriptProfilesTab: FC = () => {
 
   const isCheckingOnboarding =
     shouldCheckAllScriptProfiles &&
+    (!hasGotAllScriptProfiles || allScriptProfilesCount === 0) &&
     (isFetchingActiveScripts ||
       isGettingAllScriptProfiles ||
       isFetchingAllScriptProfiles);

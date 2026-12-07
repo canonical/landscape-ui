@@ -184,6 +184,88 @@ describe("ScriptProfilesTab", () => {
     expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
   });
 
+  it.each(["scripts", "scriptProfiles"])(
+    "keeps controls visible during a %s refetch when archived profiles exist",
+    async (queryKey) => {
+      let refetching = false;
+      const refetchRequest = vi.fn();
+      const refetchCompleted = vi.fn();
+      const countResponse = Promise.withResolvers<boolean>();
+      server.use(
+        http.get(`${API_URL}scripts`, async () => {
+          if (refetching && queryKey === "scripts") {
+            refetchRequest();
+            await countResponse.promise;
+          }
+          return HttpResponse.json({ results: [], count: 1 });
+        }),
+        http.get(`${API_URL}script-profiles`, async ({ request }) => {
+          const archived = new URL(request.url).searchParams.get("archived");
+          if (archived === "all") {
+            if (refetching && queryKey === "scriptProfiles") {
+              refetchRequest();
+              await countResponse.promise;
+            }
+            return HttpResponse.json({
+              results: [{ ...scriptProfile, archived: true }],
+              count: 1,
+            });
+          }
+          return HttpResponse.json({ results: [], count: 0 });
+        }),
+      );
+      const RefreshCounts = () => {
+        const queryClient = useQueryClient();
+        return (
+          <button
+            type="button"
+            onClick={() => {
+              void queryClient
+                .invalidateQueries({ queryKey: [queryKey] })
+                .then(() => {
+                  refetchCompleted();
+                });
+            }}
+          >
+            Refresh counts
+          </button>
+        );
+      };
+
+      const user = userEvent.setup();
+      renderWithProviders(
+        <>
+          <RefreshCounts />
+          <ScriptProfilesTab />
+        </>,
+      );
+      const search = await screen.findByRole("searchbox");
+      const status = screen.getByRole("button", { name: "Status" });
+      const addProfile = screen.getByRole("button", { name: "Add profile" });
+
+      refetching = true;
+      await user.click(screen.getByRole("button", { name: "Refresh counts" }));
+      await waitFor(() => {
+        expect(refetchRequest).toHaveBeenCalledOnce();
+      });
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(screen.getByRole("searchbox")).toBe(search);
+      expect(screen.getByRole("button", { name: "Status" })).toBe(status);
+      expect(screen.getByRole("button", { name: "Add profile" })).toBe(
+        addProfile,
+      );
+      expect(
+        screen.getByText("No active script profiles found."),
+      ).toBeInTheDocument();
+
+      countResponse.resolve(true);
+      await waitFor(() => {
+        expect(refetchCompleted).toHaveBeenCalledOnce();
+      });
+      expect(screen.getByRole("searchbox")).toBe(search);
+    },
+  );
+
   it.each(["empty", "active", "error"] as const)(
     "waits for the active scripts count refetch before showing onboarding (%s)",
     async (result) => {
