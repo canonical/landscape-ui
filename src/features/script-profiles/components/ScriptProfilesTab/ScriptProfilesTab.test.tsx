@@ -184,6 +184,79 @@ describe("ScriptProfilesTab", () => {
     expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();
   });
 
+  it.each(["empty", "active", "error"] as const)(
+    "waits for the active scripts count refetch before showing onboarding (%s)",
+    async (result) => {
+      setEndpointStatus({ status: "empty", path: "script-profiles" });
+      let refetching = false;
+      const countRequest = vi.fn();
+      const countResponse = Promise.withResolvers<boolean>();
+      server.use(
+        http.get(`${API_URL}scripts`, async () => {
+          countRequest();
+          if (refetching) {
+            await countResponse.promise;
+            if (result === "error") {
+              return HttpResponse.json({}, { status: 500 });
+            }
+          }
+          return HttpResponse.json({
+            results: [],
+            count: refetching && result === "active" ? 1 : 0,
+          });
+        }),
+      );
+      const RefreshScripts = () => {
+        const queryClient = useQueryClient();
+        return (
+          <button
+            type="button"
+            onClick={() => {
+              void queryClient.invalidateQueries({ queryKey: ["scripts"] });
+            }}
+          >
+            Refresh scripts
+          </button>
+        );
+      };
+
+      const user = userEvent.setup();
+      renderWithProviders(
+        <>
+          <RefreshScripts />
+          <ScriptProfilesTab />
+        </>,
+      );
+      const noScripts = "You need at least one active script to add a profile.";
+      const noProfiles = "You haven't added any script profiles yet.";
+      expect(await screen.findByText(noScripts)).toBeInTheDocument();
+
+      refetching = true;
+      await user.click(screen.getByRole("button", { name: "Refresh scripts" }));
+      await waitFor(() => {
+        expect(countRequest).toHaveBeenCalledTimes(2);
+      });
+      expect(screen.getByRole("status")).toBeInTheDocument();
+      expect(screen.queryByText(noScripts)).not.toBeInTheDocument();
+      expect(screen.queryByText(noProfiles)).not.toBeInTheDocument();
+      expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+
+      countResponse.resolve(true);
+      if (result === "error") {
+        expect(
+          await screen.findByText("Something went wrong"),
+        ).toBeInTheDocument();
+        expect(screen.getByRole("searchbox")).toBeInTheDocument();
+        expect(screen.queryByText(noScripts)).not.toBeInTheDocument();
+        expect(screen.queryByText(noProfiles)).not.toBeInTheDocument();
+      } else {
+        expect(
+          await screen.findByText(result === "active" ? noProfiles : noScripts),
+        ).toBeInTheDocument();
+      }
+    },
+  );
+
   it.each([false, true])(
     "shows loading while a cached empty profile count refetches (no active scripts: %s)",
     async (noActiveScripts) => {

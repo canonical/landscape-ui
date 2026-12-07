@@ -40,6 +40,7 @@ const ScriptProfilesTab: FC = () => {
   const {
     scriptsCount: activeScriptsCount,
     isGettingScripts: isGettingActiveScripts,
+    isFetchingScripts: isFetchingActiveScripts,
     hasGotScripts: hasGotActiveScripts,
   } = useGetScripts(
     { listenToUrlParams: false },
@@ -125,9 +126,23 @@ const ScriptProfilesTab: FC = () => {
   const showEmptyState =
     shouldCheckAllScriptProfiles &&
     hasGotActiveScripts &&
+    !isFetchingActiveScripts &&
     hasGotAllScriptProfiles &&
     !isFetchingAllScriptProfiles &&
     allScriptProfilesCount === 0;
+
+  const isCheckingOnboarding =
+    shouldCheckAllScriptProfiles &&
+    (isFetchingActiveScripts ||
+      isGettingAllScriptProfiles ||
+      isFetchingAllScriptProfiles);
+
+  const isPending =
+    isGettingActiveScripts ||
+    isCheckingOnboarding ||
+    isGettingScriptProfiles ||
+    isGettingActiveScriptProfiles ||
+    isGettingScriptProfileLimits;
 
   if (showEmptyState && activeScriptsCount === 0) {
     return <NoScriptsEmptyState />;
@@ -163,14 +178,7 @@ const ScriptProfilesTab: FC = () => {
         hasActiveScripts={
           hasGotActiveScripts ? activeScriptsCount > 0 : undefined
         }
-        isPending={
-          isGettingActiveScripts ||
-          (shouldCheckAllScriptProfiles &&
-            (isGettingAllScriptProfiles || isFetchingAllScriptProfiles)) ||
-          isGettingScriptProfiles ||
-          isGettingActiveScriptProfiles ||
-          isGettingScriptProfileLimits
-        }
+        isPending={isPending}
       />
 
       <SidePanel onClose={popSidePathUntilClear} isOpen={!!sidePath.length}>

@@ -39,12 +39,14 @@ const ScriptsContainer: FC = () => {
 
   const hasNoScripts =
     shouldCheckAllScripts &&
+    !isFetchingScripts &&
     hasGotAllScripts &&
     !isFetchingAllScripts &&
     allScriptsCount === 0;
   const isLoading =
     isGettingScripts ||
-    (shouldCheckAllScripts && (isGettingAllScripts || isFetchingAllScripts));
+    (shouldCheckAllScripts &&
+      (isFetchingScripts || isGettingAllScripts || isFetchingAllScripts));
 
   if (hasNoScripts) {
     return <ScriptsEmptyState />;

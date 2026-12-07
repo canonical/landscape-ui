@@ -49,6 +49,89 @@ describe("Scripts Empty State", () => {
     expect(table).toBeInTheDocument();
   });
 
+  it.each(["active", "empty", "error"] as const)(
+    "waits for the main scripts refetch before showing onboarding (%s)",
+    async (result) => {
+      let refetching = false;
+      const activeRequest = vi.fn();
+      const activeResponse = Promise.withResolvers<boolean>();
+      server.use(
+        http.get(`${API_URL}scripts`, async ({ request }) => {
+          const type = new URL(request.url).searchParams.get("script_type");
+          if (type === "active") {
+            activeRequest();
+            if (refetching) {
+              await activeResponse.promise;
+              if (result === "error") {
+                return HttpResponse.json({}, { status: 500 });
+              }
+              if (result === "active") {
+                return HttpResponse.json({
+                  results: [scripts[0]],
+                  count: 1,
+                });
+              }
+            }
+          }
+          return HttpResponse.json({ results: [], count: 0 });
+        }),
+      );
+      const RefreshActiveScripts = () => {
+        const queryClient = useQueryClient();
+        return (
+          <button
+            type="button"
+            onClick={() => {
+              void queryClient.invalidateQueries({
+                queryKey: ["scripts", { script_type: "active" }],
+              });
+            }}
+          >
+            Refresh active scripts
+          </button>
+        );
+      };
+
+      const user = userEvent.setup();
+      renderWithProviders(
+        <>
+          <RefreshActiveScripts />
+          <ScriptsContainer />
+        </>,
+      );
+      expect(await screen.findByText("No scripts found")).toBeInTheDocument();
+
+      refetching = true;
+      await user.click(
+        screen.getByRole("button", { name: "Refresh active scripts" }),
+      );
+      await waitFor(() => {
+        expect(activeRequest).toHaveBeenCalledTimes(2);
+      });
+      expect(screen.getByRole("status")).toBeInTheDocument();
+      expect(screen.queryByText("No scripts found")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("No active scripts found."),
+      ).not.toBeInTheDocument();
+
+      activeResponse.resolve(true);
+      if (result === "active") {
+        expect(
+          await screen.findByRole("button", {
+            name: `Show details of script ${scripts[0].title}`,
+          }),
+        ).toBeInTheDocument();
+      } else if (result === "empty") {
+        expect(await screen.findByText("No scripts found")).toBeInTheDocument();
+      } else {
+        expect(
+          await screen.findByText("Error loading scripts"),
+        ).toBeInTheDocument();
+        expect(screen.queryByText("No scripts found")).not.toBeInTheDocument();
+      }
+    },
+  );
+
   it.each(["archived", "redacted"] as const)(
     "keeps filters available when only %s scripts exist",
     async (status) => {
