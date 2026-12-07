@@ -50,7 +50,9 @@ const MirrorsPage: FC = () => {
   ]);
 
   const { data } = useListMirrors({
-    filter: search ? `display_name=${JSON.stringify(`${search}*`)}` : undefined,
+    filter: search
+      ? `display_name=${JSON.stringify(`*${search}*`)}`
+      : undefined,
   });
 
   const openAddMirrorForm = createPageParamsSetter({

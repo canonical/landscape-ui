@@ -36,12 +36,10 @@ const parseApiFilter = (filter: string): ((pub: Publication) => boolean) => {
     return (pub) => pub.source === sourceValue;
   }
 
-  const displayNameMatch = filter.match(/^display_name="([^"]*)\*"$/);
+  const displayNameMatch = filter.match(/^display_name="\*?([^"]*)\*"$/);
   if (displayNameMatch) {
-    const [, prefix = ""] = displayNameMatch;
-    return (pub) =>
-      pub.displayName.startsWith(prefix) ||
-      (pub.label?.startsWith(prefix) ?? false);
+    const [, term = ""] = displayNameMatch;
+    return (pub) => pub.displayName.includes(term);
   }
 
   return () => true;

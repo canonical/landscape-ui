@@ -45,7 +45,7 @@ export default [
 
     return HttpResponse.json({
       locals: repositories.filter(({ displayName }) =>
-        displayName.startsWith(search.replaceAll(/"|\*/gm, "")),
+        displayName.includes(search.replaceAll(/"|\*/gm, "")),
       ),
     });
   }),

@@ -168,7 +168,7 @@ export const getDebArchivePaginatedResponse = <
   const paginatedData = data
     .filter(({ displayName }) => {
       if (!search) return true;
-      return displayName.startsWith(search ?? "");
+      return displayName.includes(search ?? "");
     })
     .slice(pageToken, pageToken + pageSize);
 
