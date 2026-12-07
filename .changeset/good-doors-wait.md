@@ -2,4 +2,4 @@
 "landscape-ui": patch
 ---
 
-Reenable enter to accept code suggestion in the code mirror code editor.
+Enable enter to accept code suggestions in the code mirror editor.
