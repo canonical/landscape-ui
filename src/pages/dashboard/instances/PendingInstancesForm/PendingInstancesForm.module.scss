@@ -1,3 +1,15 @@
+@import "vanilla-framework/scss/settings_colors";
+@import "vanilla-framework/scss/settings_spacing";
+
 .help {
   max-width: initial;
+}
+
+/* Intro text for the existing-instance field group below. */
+.existingInstancesHelp {
+  color: $colors--theme--text-default;
+  display: block;
+  font-size: 1rem;
+  margin-bottom: $spv--large;
+  margin-top: $spv--small;
 }

@@ -1,0 +1,32 @@
+@import "vanilla-framework/scss/settings_spacing";
+@import "vanilla-framework/scss/settings_colors";
+
+.container {
+  margin-bottom: $spv--large;
+  position: relative;
+}
+
+.suggestionsContainer {
+  max-height: 20rem;
+  overflow-y: auto;
+  padding: 0 !important;
+  position: absolute;
+  width: 100%;
+  z-index: var(--z-dropdown);
+}
+
+.pointer {
+  cursor: pointer;
+  padding: $spv--small !important;
+}
+
+.highlighted {
+  background-color: $colors--theme--background-alt;
+}
+
+/* Vanilla's .p-form-help-text pulls itself up with a negative top margin to
+   cancel a form control's bottom margin. The search box above it has no
+   bottom margin, so reset it here to avoid overlapping it. */
+.help p {
+  margin-top: $spv--small;
+}
