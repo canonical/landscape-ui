@@ -16,6 +16,16 @@ const [file] = autoinstallFiles;
 const [versionInfo] = autoinstallFileVersions;
 assert(versionInfo, "Mocks must include an autoinstall file version");
 
+const autoinstallMetadataStatus = {
+  status: "variant" as const,
+  path: "autoinstall",
+  response: {
+    current_version: 3,
+    max_versions: 5,
+    versions: autoinstallFileVersions,
+  },
+};
+
 const renderAtVersion = (version: number) =>
   renderWithProviders(
     <ErrorBoundary fallback={({ error }) => <p>{(error as Error).message}</p>}>
@@ -27,15 +37,7 @@ const renderAtVersion = (version: number) =>
 
 describe("AutoinstallFileVersion", () => {
   beforeEach(() => {
-    setEndpointStatus({
-      status: "variant",
-      path: "autoinstall",
-      response: {
-        current_version: 3,
-        max_versions: 5,
-        versions: autoinstallFileVersions,
-      },
-    });
+    setEndpointStatus(autoinstallMetadataStatus);
   });
 
   it("renders the version from the URL name and version", async () => {
@@ -65,5 +67,21 @@ describe("AutoinstallFileVersion", () => {
         `Autoinstall file version "${missingVersion}" was not found`,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("throws when loading the version contents fails", async () => {
+    setEndpointStatus([
+      autoinstallMetadataStatus,
+      { status: "error", path: "autoinstall/version" },
+    ]);
+
+    renderAtVersion(versionInfo.version);
+
+    expect(
+      await screen.findByText(/status code 500/i, undefined, {
+        timeout: 10000,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("mock-monaco")).not.toBeInTheDocument();
   });
 });

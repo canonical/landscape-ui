@@ -63,14 +63,15 @@ export default [
     const withMetadata = url.searchParams.get("with_metadata") === "true";
 
     if (withMetadata) {
-      if (
-        shouldApplyEndpointStatus("autoinstall") &&
-        getEndpointStatus().status === "variant"
-      ) {
-        return HttpResponse.json({
-          ...autoinstallFile,
-          metadata: getEndpointStatus().response,
-        });
+      if (shouldApplyEndpointStatus("autoinstall")) {
+        const { status, response } = getEndpointStatus("autoinstall");
+
+        if (status === "variant") {
+          return HttpResponse.json({
+            ...autoinstallFile,
+            metadata: response,
+          });
+        }
       }
 
       return HttpResponse.json({
@@ -81,6 +82,14 @@ export default [
           versions: [],
         },
       });
+    }
+
+    if (
+      url.searchParams.has("version") &&
+      shouldApplyEndpointStatus("autoinstall/version") &&
+      getEndpointStatus("autoinstall/version").status === "error"
+    ) {
+      throw createEndpointStatusError();
     }
 
     return HttpResponse.json(autoinstallFile);

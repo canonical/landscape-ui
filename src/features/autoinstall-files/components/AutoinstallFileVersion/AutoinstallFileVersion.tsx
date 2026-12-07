@@ -34,6 +34,7 @@ const AutoinstallFileVersion: FC<AutoinstallFileVersionProps> = ({
   const {
     autoinstallFile: autoinstallFileVersion,
     isAutoinstallFileLoading: isAutoinstallFileVersionLoading,
+    autoinstallFileError: autoinstallFileVersionError,
   } = useGetAutoinstallFile({ id, version: versionNumber });
 
   if (isAutoinstallFileLoading) {
@@ -51,6 +52,14 @@ const AutoinstallFileVersion: FC<AutoinstallFileVersionProps> = ({
   );
 
   if (!versionInfo) {
+    throw new Error(`Autoinstall file version "${version}" was not found`);
+  }
+
+  if (autoinstallFileVersionError) {
+    throw autoinstallFileVersionError;
+  }
+
+  if (!isAutoinstallFileVersionLoading && !autoinstallFileVersion) {
     throw new Error(`Autoinstall file version "${version}" was not found`);
   }
 
