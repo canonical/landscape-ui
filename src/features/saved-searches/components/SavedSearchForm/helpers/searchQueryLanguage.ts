@@ -1,361 +1,147 @@
-import type { Monaco } from "@monaco-editor/react";
+import { completeAnyWord } from "@codemirror/autocomplete";
+import type { Completion, CompletionSource } from "@codemirror/autocomplete";
+import { StreamLanguage } from "@codemirror/language";
+import type { Extension } from "@codemirror/state";
 import {
   ALERT_TYPES,
-  LICENSE_TYPES,
   BOOLEANS,
   DISTRIBUTION_UPGRADE_STATUSES,
   HARDWARE_ATTRIBUTES,
   HARDWARE_ROOT_KEYS,
+  LICENSE_TYPES,
   LOGICAL_OPERATORS,
-  LAST_TOKEN_REGEX,
-  WHITESPACE_TOKEN_REGEX,
-  LOGICAL_OPERATOR_HIGHLIGHT_REGEX,
-  NUMBER_BEFORE_COLON_REGEX,
-  KEY_BEFORE_COLON_REGEX,
-  QUOTED_STRING_REGEX,
-  NUMBER_REGEX,
-  COLON_REGEX,
 } from "../constants";
-import type { MonacoRange } from "../types";
+import type { ValidationConfig } from "./searchQueryValidation";
 
-interface LanguageConfig {
-  profileTypes: readonly string[];
-  usgStatuses: readonly string[];
-  wslStatuses: readonly string[];
-}
+type LanguageConfig = Required<ValidationConfig>;
 
-interface LanguageData {
-  terms: string[];
-  config: LanguageConfig;
-}
+const enumOptions = (values: readonly string[], detail: string): Completion[] =>
+  values.map((label) => ({ label, detail, type: "enum" }));
 
-const registeredLanguages = new Set<string>();
-const registeredCompletionProviders = new Set<string>();
-const languageTerms: Record<string, LanguageData> = {};
+const placeholder = (label: string, detail: string): Completion[] => [
+  { label, detail, type: "text" },
+];
 
-const escapeRegExp = (value: string) =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-export const createRootKeyRegex = (termPattern: string) =>
-  new RegExp(`\\b(${termPattern})(?=:)`);
-
-const getProfileSuggestions = (
+function valueOptions(
   segments: string[],
-  depth: number,
-  range: MonacoRange,
-  monaco: Monaco,
   config: LanguageConfig,
-) => {
-  const createItem = (label: string, detail: string, isKeyword = false) => ({
-    label,
-    kind: isKeyword
-      ? monaco.languages.CompletionItemKind.Keyword
-      : monaco.languages.CompletionItemKind.EnumMember,
-    insertText: label,
-    range,
-    detail,
-  });
-
-  const createPlaceholder = (label: string, detail: string) => ({
-    label: `<${label}>`,
-    kind: monaco.languages.CompletionItemKind.Text,
-    insertText: `<${label}>`,
-    range,
-    detail,
-  });
-
-  if (depth === 1) {
-    return config.profileTypes.map((t) => createItem(t, "Profile Type"));
-  }
-
-  const profileTypeIndex = 1;
-  const profileType = segments[profileTypeIndex];
-
-  if (depth === 2) {
-    return [createPlaceholder("profile_id", `ID for ${profileType}`)];
-  }
-
-  if (depth === 3) {
-    if (profileType === "usg" && config.usgStatuses.length > 0) {
-      return config.usgStatuses.map((s) => createItem(s, "Audit Result"));
-    }
-    if (profileType === "wsl" && config.wslStatuses.length > 0) {
-      return config.wslStatuses.map((s) => createItem(s, "Compliance Status"));
-    }
-  }
-
-  return [];
-};
-
-const getAnnotationSuggestions = (
-  depth: number,
-  range: MonacoRange,
-  monaco: Monaco,
-) => {
-  const createPlaceholder = (label: string, detail: string) => ({
-    label: `<${label}>`,
-    kind: monaco.languages.CompletionItemKind.Text,
-    insertText: `<${label}>`,
-    range,
-    detail,
-  });
-
-  if (depth === 1) {
-    return [createPlaceholder("key", "Annotation Key")];
-  }
-  if (depth === 2) {
-    return [createPlaceholder("string", "Value substring match")];
-  }
-  return [];
-};
-
-const getSimpleEnumSuggestions = <T extends string>(
-  values: readonly T[],
-  detail: string,
-  range: MonacoRange,
-  monaco: Monaco,
-) => {
-  return values.map((v) => ({
-    label: v,
-    kind: monaco.languages.CompletionItemKind.EnumMember,
-    insertText: v,
-    range,
-    detail,
-  }));
-};
-
-const getHardwareAttributeSuggestions = (
-  hwRoot: keyof typeof HARDWARE_ATTRIBUTES,
-  range: MonacoRange,
-  monaco: Monaco,
-) => {
-  return HARDWARE_ATTRIBUTES[hwRoot].map((attr) => ({
-    label: attr,
-    kind: monaco.languages.CompletionItemKind.Property,
-    insertText: `${attr}:`,
-    range,
-    detail: `${hwRoot} attribute`,
-  }));
-};
-
-const getDeepSuggestions = (
-  segments: string[],
-  range: MonacoRange,
-  monaco: Monaco,
-  config: LanguageConfig,
-) => {
-  const [rootKey] = segments;
+): Completion[] {
+  const [key, profileType] = segments;
   const depth = segments.length - 1;
-
-  if (rootKey?.includes(".") && depth === 1) {
-    return [
-      {
-        label: "<value>",
-        kind: monaco.languages.CompletionItemKind.Text,
-        insertText: "<value>",
-        range,
-        detail: "Hardware property value",
-      },
-    ];
+  if (key === "profile") {
+    if (depth === 1) return enumOptions(config.profileTypes, "Profile Type");
+    if (depth === 2)
+      return placeholder("<profile_id>", `ID for ${profileType}`);
+    if (depth === 3 && profileType === "usg")
+      return enumOptions(config.usgStatuses, "Audit Result");
+    if (depth === 3 && profileType === "wsl")
+      return enumOptions(config.wslStatuses, "Compliance Status");
   }
-
-  switch (rootKey) {
-    case "profile":
-      return getProfileSuggestions(segments, depth, range, monaco, config);
-
-    case "alert":
-      if (depth === 1) {
-        return getSimpleEnumSuggestions(
-          ALERT_TYPES,
-          "Alert Type",
-          range,
-          monaco,
-        );
-      }
-      return [];
-
-    case "license-type":
-      if (depth === 1) {
-        return getSimpleEnumSuggestions(
-          LICENSE_TYPES,
-          "License Type",
-          range,
-          monaco,
-        );
-      }
-      return [];
-
-    case "needs":
-      if (depth === 1) {
-        return getSimpleEnumSuggestions(
-          ["reboot", "license"],
-          "Requirement",
-          range,
-          monaco,
-        );
-      }
-      return [];
-
-    case "has":
-      if (depth === 1) {
-        return getSimpleEnumSuggestions(
-          ["upgrade-profile"],
-          "Feature",
-          range,
-          monaco,
-        );
-      }
-      return [];
-
-    case "has-pro-management":
-      if (depth === 1) {
-        return getSimpleEnumSuggestions(BOOLEANS, "Boolean", range, monaco);
-      }
-      return [];
-
+  if (key === "annotation" && depth === 2)
+    return placeholder("<string>", "Value substring match");
+  if (depth !== 1) return [];
+  if (key?.includes("."))
+    return placeholder("<value>", "Hardware property value");
+  switch (key) {
     case "annotation":
-      return getAnnotationSuggestions(depth, range, monaco);
-
+      return placeholder("<key>", "Annotation Key");
+    case "alert":
+      return enumOptions(ALERT_TYPES, "Alert Type");
+    case "license-type":
+      return enumOptions(LICENSE_TYPES, "License Type");
+    case "needs":
+      return enumOptions(["reboot", "license"], "Requirement");
+    case "has":
+      return enumOptions(["upgrade-profile"], "Feature");
+    case "has-pro-management":
+      return enumOptions(BOOLEANS, "Boolean");
     case "release-upgrade":
-      if (depth === 1) {
-        return getSimpleEnumSuggestions(
-          DISTRIBUTION_UPGRADE_STATUSES,
-          "Release Upgrade Status",
-          range,
-          monaco,
-        );
-      }
-      return [];
-
+      return enumOptions(
+        DISTRIBUTION_UPGRADE_STATUSES,
+        "Release Upgrade Status",
+      );
     default:
       return [];
   }
-};
+}
 
-export const configureSearchLanguage = (
-  monaco: Monaco,
-  languageId: string,
-  terms: string[],
+function hardwareRoot(key: string) {
+  return HARDWARE_ROOT_KEYS.find((root) => root === key);
+}
+
+function searchCompletions(
+  terms: readonly string[],
   config: LanguageConfig,
-) => {
-  const cleanedTerms = terms.map((t) => t.trim()).filter(Boolean);
-  const uniqueTerms = Array.from(new Set(cleanedTerms));
-  languageTerms[languageId] = { terms: uniqueTerms, config };
+): CompletionSource {
+  const rootOptions: Completion[] = [
+    ...terms.map((label) => ({
+      label,
+      type: "keyword",
+      detail: "Search term",
+      apply: label + (hardwareRoot(label) ? "." : ":"),
+    })),
+    ...LOGICAL_OPERATORS.map((label) => ({
+      label,
+      type: "operator",
+      detail: "Logical operator",
+    })),
+  ];
+  return (context) => {
+    const line = context.state.doc.lineAt(context.pos);
+    const token =
+      context.state.sliceDoc(line.from, context.pos).match(/\S+$/)?.[0] ?? "";
+    const segments = token.split(":");
+    const dot = /^([\w-]+)\.[\w-]*$/.exec(token);
+    const root = dot?.[1] && hardwareRoot(dot[1]);
+    let options = rootOptions;
+    if (segments.length > 1) {
+      options = valueOptions(segments, config);
+    } else if (root) {
+      options = HARDWARE_ATTRIBUTES[root].map((label) => ({
+        label,
+        type: "property",
+        detail: `${root} attribute`,
+        apply: `${label}:`,
+      }));
+    }
+    // Like Monaco, fall back to words already in the query.
+    if (!options.length) return completeAnyWord(context);
+    // Replace the partial segment, not its parent (e.g. keep "profile:usg:1:").
+    const suffix = /[\w-]*$/.exec(token)?.[0] ?? "";
+    return { from: context.pos - suffix.length, options, validFor: /^[\w-]*$/ };
+  };
+}
 
-  const termPattern =
-    uniqueTerms.length > 0
-      ? uniqueTerms.map(escapeRegExp).join("|")
-      : "NEVER_MATCH";
-
-  if (!registeredLanguages.has(languageId)) {
-    monaco.languages.register({ id: languageId });
-    registeredLanguages.add(languageId);
-  }
-
-  monaco.languages.setMonarchTokensProvider(languageId, {
-    tokenizer: {
-      root: [
-        [WHITESPACE_TOKEN_REGEX, "white"],
-        [LOGICAL_OPERATOR_HIGHLIGHT_REGEX, "keyword"],
-        [createRootKeyRegex(termPattern), "type.identifier"],
-        [NUMBER_BEFORE_COLON_REGEX, "number"],
-        [KEY_BEFORE_COLON_REGEX, "type.identifier"],
-        [QUOTED_STRING_REGEX, "string"],
-        [NUMBER_REGEX, "number"],
-        [COLON_REGEX, "delimiter"],
-      ],
+export function createSearchLanguage(
+  terms: readonly string[],
+  config: LanguageConfig,
+): Extension {
+  const keys = [...new Set(terms.map((term) => term.trim()).filter(Boolean))];
+  if (!keys.length) return [];
+  const rootKey = new RegExp(
+    `^(?:${keys.map((key) => key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?=:)`,
+  );
+  const language = StreamLanguage.define({
+    name: "instance-search-query",
+    token(stream) {
+      if (stream.eatSpace()) return null;
+      if (stream.match(/^(AND|NOT)\b/)) return "keyword";
+      if (stream.match(rootKey)) return "typeName";
+      if (stream.match(/^\d+(?=:)/)) return "number";
+      if (stream.match(/^[\w-]+(?=:)/)) return "typeName";
+      if (stream.match(/^"[^"]*"/)) return "string";
+      if (stream.match(/^\d+/)) return "number";
+      if (stream.eat(":")) return "punctuation";
+      if (!stream.eatWhile(/[\w-]/)) stream.next();
+      return null;
     },
   });
+  return [
+    language,
+    language.data.of({ autocomplete: searchCompletions(keys, config) }),
+  ];
+}
 
-  if (!registeredCompletionProviders.has(languageId)) {
-    monaco.languages.registerCompletionItemProvider(languageId, {
-      triggerCharacters: [":", " ", '"', "."],
-      provideCompletionItems(model, position) {
-        const word = model.getWordUntilPosition(position);
-        const range: MonacoRange = {
-          startLineNumber: position.lineNumber,
-          endLineNumber: position.lineNumber,
-          startColumn: word.startColumn,
-          endColumn: word.endColumn,
-        };
-
-        const lineContent = model.getLineContent(position.lineNumber);
-        const cursorIndex = position.column - 1;
-        const textBeforeCursor = lineContent.slice(0, cursorIndex);
-
-        const match = textBeforeCursor.match(LAST_TOKEN_REGEX);
-        const fullToken = match?.[1] ?? "";
-
-        const segments = fullToken.split(":");
-        const isValueContext = segments.length > 1;
-
-        const languageData = languageTerms[languageId];
-        const storedConfig = languageData?.config ?? {
-          profileTypes: [],
-          usgStatuses: [],
-          wslStatuses: [],
-        };
-
-        if (isValueContext) {
-          const suggestions = getDeepSuggestions(
-            segments,
-            range,
-            monaco,
-            storedConfig,
-          );
-          return { suggestions };
-        }
-
-        // Check if we're in a hardware dot context (e.g., "cpu.", "disk.vendor")
-        const hwDotMatch = fullToken.match(
-          /^([a-zA-Z0-9_-]+)\.([a-zA-Z0-9_]*)$/,
-        );
-        if (hwDotMatch) {
-          const [, hwRoot] = hwDotMatch;
-          if (
-            HARDWARE_ROOT_KEYS.includes(
-              hwRoot as keyof typeof HARDWARE_ATTRIBUTES,
-            )
-          ) {
-            return {
-              suggestions: getHardwareAttributeSuggestions(
-                hwRoot as keyof typeof HARDWARE_ATTRIBUTES,
-                range,
-                monaco,
-              ),
-            };
-          }
-        }
-
-        const currentTerms = languageData?.terms ?? [];
-
-        const termSuggestions = currentTerms.map((term) => {
-          const isHardwareRoot = HARDWARE_ROOT_KEYS.includes(
-            term as keyof typeof HARDWARE_ATTRIBUTES,
-          );
-          return {
-            label: term,
-            kind: monaco.languages.CompletionItemKind.Keyword,
-            insertText: isHardwareRoot ? `${term}.` : `${term}:`,
-            range,
-            detail: "Search term",
-          };
-        });
-
-        const operatorSuggestions = LOGICAL_OPERATORS.map((op) => ({
-          label: op,
-          kind: monaco.languages.CompletionItemKind.Operator,
-          insertText: op,
-          range,
-          detail: "Logical operator",
-        }));
-
-        return {
-          suggestions: [...termSuggestions, ...operatorSuggestions],
-        };
-      },
-    });
-
-    registeredCompletionProviders.add(languageId);
-  }
-};
+// Picking a key or hardware root ("cpu.", "alert:") reopens suggestions for the next segment.
+export const activateOnSeparator = (option: Completion): boolean =>
+  typeof option.apply === "string" && /[.:]$/.test(option.apply);

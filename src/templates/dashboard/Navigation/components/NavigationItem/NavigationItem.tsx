@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import classNames from "classnames";
 import classes from "@/templates/dashboard/Navigation/Navigation.module.scss";
-import { useLocation } from "react-router";
+import { matchPath, useLocation } from "react-router";
 import type { MenuItem } from "@/templates/dashboard/Navigation/types";
 import NavigationLink from "@/templates/dashboard/Navigation/components/NavigationLink";
 import NavigationRoute from "@/templates/dashboard/Navigation/components/NavigationRoute";
@@ -28,7 +28,10 @@ const NavigationItem: FC<NavigationItemProps> = ({ item }) => {
           {item.path.startsWith("http") ? (
             <NavigationLink item={item} />
           ) : (
-            <NavigationRoute item={item} current={pathname === item.path} />
+            <NavigationRoute
+              item={item}
+              current={!!matchPath({ path: item.path, end: false }, pathname)}
+            />
           )}
         </>
       )}

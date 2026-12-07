@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish a dashboard alpha or beta to Launchpad from its Jammy source upload.
+"""Publish a dashboard beta to Launchpad from its Jammy source upload.
 
 GitHub Actions runs `preflight`, `upload` (signs and uploads the Jammy source)
 and `verify` (read-only). The release owner runs `copy` locally, with their own
@@ -33,9 +33,8 @@ from urllib.request import Request, urlopen
 
 API = "https://api.launchpad.net/devel"
 PACKAGE = "landscape-dashboard"
-# Each PPA accepts only its own release stage. Alpha versions rehearse the beta
-# path in the daily PPA; remove them once betas run in production.
-STAGES = {"landscape/self-hosted-beta": "beta", "landscape/self-hosted-daily": "alpha"}
+# Each PPA accepts only its own release stage.
+STAGES = {"landscape/self-hosted-beta": "beta"}
 SERIES = ("jammy", "noble", "resolute")  # Keep aligned with landscape-server.
 JAMMY, *DESTINATIONS = SERIES
 FAILED_BUILD_STATES = {
@@ -278,9 +277,8 @@ class Publication:
             "login that can copy packages within the PPA, run:", "",
             "   ```", f"   {self.copy_command()}", "   ```", "",
             f"3. Wait for that command to confirm both {' and '.join(DESTINATIONS)} copies.",
-            f"4. Use **Re-run failed jobs** on {run}. CI checks {', '.join(SERIES)} once, without waiting"
-            + (", and tags only if all three publish this run's build." if STAGES[self.ppa] == "beta"
-               else "; alphas are never tagged."), "",
+            f"4. Use **Re-run failed jobs** on {run}. CI checks {', '.join(SERIES)} once, without waiting, "
+            "and tags only if all three publish this run's build.", "",
             "If CI runs before publication finishes, it fails at once and names what is missing.", "",
         ]
         text = "\n".join(lines)

@@ -23,8 +23,6 @@ BASE = "27.04-beta.3"
 DEBIAN = "27.04~beta.3-0landscape0"
 SHA = "0123456789abcdef0123456789abcdef01234567"
 MARKER = f"Landscape-UI-Beta:1:{SHA}"
-ALPHA = "27.04-alpha.1"
-ALPHA_DEBIAN = "27.04~alpha.1-0landscape0"
 
 
 def stanza(version):
@@ -138,41 +136,46 @@ class VersionsAndHistory(BetaRepo):
         self.cmd("node", "scripts/beta-release-version.cjs", env=env)
         return dict(line.split("=", 1) for line in output.read_text().splitlines())
 
-    def test_alpha_prepares_routes_to_daily_and_builds_the_real_package(self):
+    def test_alpha_branch_is_rejected_at_routing(self):
+        self.commit("cut")
+        with self.assertRaises(subprocess.CalledProcessError) as failed:
+            self.route("beta/27.04-alpha.2")
+        self.assertIn("Invalid beta branch/version: 'beta/27.04-alpha.2'", failed.exception.stderr)
+
+    def test_beta_prepares_routes_to_the_beta_ppa_and_builds_the_real_package(self):
         for name in ("control", "rules", "install", "source/format", "copyright"):
             (self.root / "debian" / name).parent.mkdir(exist_ok=True)
             shutil.copyfile(SCRIPTS.parent / "debian" / name, self.root / "debian" / name)
         shutil.copyfile(SCRIPTS / "build-beta-source.sh", self.root / "scripts/build-beta-source.sh")
         self.commit("cut")
         self.git("remote", "add", "origin", str(self.root))
-        branch = f"beta/{ALPHA}"
+        branch = f"beta/{BASE}"
         self.git("switch", "-qc", branch)
         self.assertEqual(self.route(branch), {"decision": "prepare"})
 
         env = {key: value for key, value in os.environ.items() if key != "GITHUB_OUTPUT"}
         self.cmd("node", "scripts/beta-version-update.cjs", branch, env=env)
-        self.assertEqual(self.version(branch), ALPHA)
+        self.assertEqual(self.version(branch), BASE)
         self.assertTrue((self.root / "debian/changelog").read_text().startswith(
-            f"landscape-dashboard ({ALPHA_DEBIAN}) jammy;"))
-        self.commit("prepared alpha")
+            f"landscape-dashboard ({DEBIAN}) jammy;"))
+        self.commit("prepared beta")
         built = self.git("rev-parse", "HEAD")
         self.assertEqual(self.route(branch), {
-            "decision": "publish", "version": ALPHA, "deb-version": ALPHA_DEBIAN,
-            "marker": f"Landscape-UI-Beta:17:{built}", "ppa": "landscape/self-hosted-daily", "sha": built,
+            "decision": "publish", "version": BASE, "deb-version": DEBIAN,
+            "marker": f"Landscape-UI-Beta:17:{built}", "ppa": "landscape/self-hosted-beta", "sha": built,
         })
-        self.cmd("dpkg", "--compare-versions", ALPHA_DEBIAN, "lt", "27.04~beta.1")
 
         for name in ("assets", "icons"):
             (self.root / "dist" / name).mkdir(parents=True)
         self.write("dist/index.html", "dashboard")
         self.write("dist/favicon.svg", "<svg/>")
         marker = f"Landscape-UI-Beta:17:{built}"
-        self.cmd("bash", "scripts/build-beta-source.sh", ALPHA_DEBIAN, str(self.root / "out"), marker)
-        changes = (self.root / f"out/jammy/landscape-dashboard_{ALPHA_DEBIAN}_source.changes").read_text().splitlines()
-        for line in ("Source: landscape-dashboard", f"Version: {ALPHA_DEBIAN}",
+        self.cmd("bash", "scripts/build-beta-source.sh", DEBIAN, str(self.root / "out"), marker)
+        changes = (self.root / f"out/jammy/landscape-dashboard_{DEBIAN}_source.changes").read_text().splitlines()
+        for line in ("Source: landscape-dashboard", f"Version: {DEBIAN}",
                      "Distribution: jammy", f"   * {marker}:jammy"):
             self.assertIn(line, changes)
-        dsc = (self.root / f"out/jammy/landscape-dashboard_{ALPHA_DEBIAN}.dsc").read_text().splitlines()
+        dsc = (self.root / f"out/jammy/landscape-dashboard_{DEBIAN}.dsc").read_text().splitlines()
         self.assertIn("Binary: landscape-dashboard", dsc)
 
     def test_asset_publication_fails_if_beta_advances_during_preparation(self):
@@ -322,7 +325,7 @@ class ForwardPortHistory(BetaRepo):
 
 class LaunchpadRehearsal(unittest.TestCase):
     def setUp(self):
-        self.publication = Publication("landscape/self-hosted-daily", ALPHA_DEBIAN, MARKER)
+        self.publication = Publication("landscape/self-hosted-beta", DEBIAN, MARKER)
 
     def test_retry_resumes_accepted_upload_without_signing_again(self):
         with patch.object(self.publication, "run_upload", return_value="upload/1"), \
@@ -333,13 +336,11 @@ class LaunchpadRehearsal(unittest.TestCase):
 
     def test_each_ppa_accepts_only_its_own_stage(self):
         cases = (
-            ("landscape/self-hosted-daily", ALPHA_DEBIAN, True),
             ("landscape/self-hosted-beta", DEBIAN, True),
             ("landscape/self-hosted-beta", "27.04~beta.3.1-0landscape0", True),
-            ("landscape/self-hosted-daily", DEBIAN, False),
-            ("landscape/self-hosted-beta", ALPHA_DEBIAN, False),
-            ("landscape/self-hosted-daily", "0~rehearsal.17-0landscape0", False),
-            ("landscape/self-hosted-daily", ALPHA_DEBIAN, False, "Landscape-UI-Beta:1:abc1234"),
+            ("landscape/self-hosted-beta", "27.04~alpha.1-0landscape0", False),
+            ("landscape/self-hosted-beta", "0~rehearsal.17-0landscape0", False),
+            ("landscape/self-hosted-beta", DEBIAN, False, "Landscape-UI-Beta:1:abc1234"),
         )
         for ppa, version, allowed, *marker in cases:
             marker = marker[0] if marker else MARKER
@@ -356,11 +357,22 @@ class LaunchpadRehearsal(unittest.TestCase):
                         LP["main"]()
                     publication.assert_not_called()
 
+    def test_daily_ppa_is_not_a_choice(self):
+        argv = ["launchpad-beta.py", "preflight", DEBIAN, "--ppa", "landscape/self-hosted-daily", "--marker", MARKER]
+        publication = Mock()
+        with patch.object(sys, "argv", argv), patch.dict(GLOBALS, {"Publication": publication}), \
+                patch("sys.stderr") as stderr, self.assertRaises(SystemExit) as exited:
+            LP["main"]()
+        self.assertEqual(exited.exception.code, 2)
+        written = "".join(call.args[0] for call in stderr.write.call_args_list)
+        self.assertIn("argument --ppa: invalid choice: 'landscape/self-hosted-daily'", written)
+        publication.assert_not_called()
+
     def test_original_retry_resumes_but_fresh_run_stops_before_upload(self):
-        upload = {"status": "Done", "contains_source": True, "package_version": ALPHA_DEBIAN,
+        upload = {"status": "Done", "contains_source": True, "package_version": DEBIAN,
                   "changes_file_url": "changes", "self_link": "upload/1"}
         changes = f"Changes:\n   * {MARKER}:jammy\n".encode()
-        fresh_run = Publication("landscape/self-hosted-daily", ALPHA_DEBIAN, f"Landscape-UI-Beta:2:{SHA}")
+        fresh_run = Publication("landscape/self-hosted-beta", DEBIAN, f"Landscape-UI-Beta:2:{SHA}")
         with patch.dict(GLOBALS, {"collection": Mock(side_effect=lambda *a, **k: iter([upload])),
                                   "fresh": Mock(return_value=changes)}), \
                 patch.object(self.publication, "sources", side_effect=lambda *args: iter(())), \
@@ -660,27 +672,26 @@ class WorkflowGates(unittest.TestCase):
         self.assertIn("timeout-minutes: 20\n", verify)
         self.assertNotIn("COPY_CREDENTIALS", "".join(self.jobs.values()))
 
-    def test_beta_is_tagged_only_after_verification_and_alpha_never(self):
+    def test_beta_is_tagged_only_after_verification(self):
         tag = self.jobs["tag"]
         self.assertIn("needs: [route, resolve-publication]", tag)
         self.assertIn("    if: ${{ !cancelled() && needs.resolve-publication.result == 'success' && "
                       "needs.route.outputs.ppa == 'landscape/self-hosted-beta' }}\n", tag)
         self.assertNotRegex(tag, r"always\(\)|failure\(\)")
 
-    def test_verification_runs_on_alpha_reruns_despite_skipped_asset_publication(self):
-        # publish-assets is skipped on alpha runs; the default success() would skip verification too.
+    def test_verification_gate_is_explicit(self):
+        # The default success() would skip verification if any job up the chain were skipped.
         verify = self.jobs["resolve-publication"]
         self.assertIn("    if: ${{ !cancelled() && needs.route.result == 'success' && "
                       "needs.upload-jammy.result == 'success' }}\n", verify)
         self.assertNotRegex(verify, r"always\(\)|failure\(\)")
 
-    def test_alpha_fails_once_after_jammy_acceptance(self):
-        upload = self.jobs["upload-jammy"]
-        sign = upload.index("- name: Sign, upload and check Launchpad acceptance")
-        fail = upload.index("- name: Exercise recovery after Jammy acceptance")
-        self.assertLess(sign, fail)
-        self.assertIn("if: needs.route.outputs.ppa == 'landscape/self-hosted-daily' && github.run_attempt == '1'",
-                      upload[fail:])
+    def test_no_daily_ppa_route_or_forced_failure(self):
+        workflow = "".join(self.jobs.values())
+        self.assertNotIn("self-hosted-daily", workflow)
+        self.assertNotIn("run_attempt", workflow)
+        self.assertNotIn("    if:", self.jobs["publish-assets"])
+        self.assertIn("needs.publish-assets.result == 'success'", self.jobs["upload-jammy"])
 
     def test_forward_port_runs_only_after_a_successful_beta_tag(self):
         job = self.jobs["forward-port"]

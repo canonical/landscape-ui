@@ -130,6 +130,17 @@ const EditScriptForm: FC<EditScriptFormProps> = ({ script, onBack }) => {
     onSubmit: handleSubmit,
   });
 
+  const requestSubmit = async () => {
+    const errors = await formik.validateForm();
+
+    if (Object.keys(errors).length) {
+      await formik.setTouched({ title: true, code: true }, false);
+      return;
+    }
+
+    showModal();
+  };
+
   const handleInputChange = async ({
     target: { files },
   }: React.ChangeEvent<HTMLInputElement>) => {
@@ -231,7 +242,7 @@ const EditScriptForm: FC<EditScriptFormProps> = ({ script, onBack }) => {
       />
 
       <SidePanelFormButtons
-        onSubmit={showModal}
+        onSubmit={requestSubmit}
         hasBackButton={!!onBack}
         onBackButtonPress={onBack}
         submitButtonText="Submit new version"

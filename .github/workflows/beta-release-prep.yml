@@ -27,9 +27,7 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    # Manual dispatch ignores the push branch filter, and the parser also
-    # accepts bare YY.MM-beta.N (for local use) — so a dispatch on the tag
-    # 27.04-beta.3 would otherwise prep from the wrong ref. Beta branches only.
+    # Only prepare beta branches; the version parser also accepts bare versions.
     if: startsWith(github.ref, 'refs/heads/beta/')
     steps:
       - uses: actions/create-github-app-token@v2
