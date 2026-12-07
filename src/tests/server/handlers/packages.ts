@@ -6,6 +6,7 @@ import { getEndpointStatus } from "@/tests/controllers/controller";
 import {
   downgradePackageVersions,
   getInstancePackages,
+  hasSecurityUpgradeAvailable,
   packages,
 } from "@/tests/mocks/packages";
 import { activities } from "@/tests/mocks/activity";
@@ -87,11 +88,28 @@ export default [
     const upgrade = parseBooleanParam(url.searchParams.get("upgrade"));
     const security = parseBooleanParam(url.searchParams.get("security"));
     const held = parseBooleanParam(url.searchParams.get("held"));
+    const securityUpgradesAvailable = parseBooleanParam(
+      url.searchParams.get("security_upgrades_available"),
+    );
     const instanceId = Number(params.id);
 
-    const hasFilters = [upgrade, security, held, available].some(
-      (value) => value === true,
-    );
+    if (securityUpgradesAvailable === false) {
+      return HttpResponse.json(
+        {
+          error: "BadRequest",
+          message: "security_upgrades_available only supports true",
+        },
+        { status: 400 },
+      );
+    }
+
+    const hasFilters = [
+      upgrade,
+      security,
+      held,
+      available,
+      securityUpgradesAvailable,
+    ].some((value) => value === true);
 
     let instancePackages = getInstancePackages(instanceId);
 
@@ -121,6 +139,10 @@ export default [
       instancePackages = instancePackages.filter(
         ({ status }) => status === "held",
       );
+    }
+
+    if (securityUpgradesAvailable === true) {
+      instancePackages = instancePackages.filter(hasSecurityUpgradeAvailable);
     }
 
     return HttpResponse.json(

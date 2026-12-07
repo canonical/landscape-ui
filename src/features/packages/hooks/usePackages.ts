@@ -26,7 +26,7 @@ export interface GetPackagesParams {
   upgrade?: boolean;
 }
 
-interface GetInstancePackagesParams {
+export interface GetInstancePackagesParams {
   instance_id: number;
   available?: boolean;
   held?: boolean;
@@ -36,6 +36,8 @@ interface GetInstancePackagesParams {
   offset?: number;
   search?: string;
   security?: boolean;
+  // The backend rejects `false` with a 400 error.
+  security_upgrades_available?: true;
   upgrade?: boolean;
 }
 
