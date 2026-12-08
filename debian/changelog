@@ -1,3 +1,9 @@
+landscape-dashboard (26.10.0.9-0landscape0) jammy; urgency=medium
+
+  * Release 26.10.0.9 for jammy
+
+ -- Landscape Team <landscape-team@canonical.com>  Tue, 08 Dec 2026 18:20:16 +0000
+
 landscape-dashboard (1.23.0-0landscape0) jammy; urgency=medium
 
   * Release 1.23.0 for jammy
