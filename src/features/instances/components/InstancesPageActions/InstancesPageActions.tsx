@@ -68,7 +68,8 @@ const InstancesPageActions = memo(function InstancesPageActions({
 }: InstancesPageActionsProps) {
   const { isFeatureEnabled } = useAuth();
   const { setSidePanelContent } = useSidePanel();
-  const { createSidePathPusher, lastSidePathSegment } = usePageParams();
+  const { createPageParamsSetter, createSidePathPusher, lastSidePathSegment } =
+    usePageParams();
   const menuPosition = useMediaQuery(`(min-width: ${BREAKPOINT_PX.xl}px)`)
     ? "left"
     : "right";
@@ -156,7 +157,9 @@ const InstancesPageActions = memo(function InstancesPageActions({
     );
   };
 
-  const handleUpgradesRequest = createSidePathPusher("upgrades");
+  const handleUpgradesRequest = createPageParamsSetter({
+    sidePath: ["upgrades"],
+  });
 
   const handleDistributionUpgradesRequest = () => {
     setSidePanelContent(
