@@ -46,6 +46,12 @@ const usePageParams = (): UsePageParamsReturnType => {
             updatedSearchParams.set(key, String(value));
           });
 
+          // The version belongs to the panel being shown, so opening, pushing,
+          // popping or closing a side path resets it unless explicitly set.
+          if ("sidePath" in newParams && !("version" in newParams)) {
+            updatedSearchParams.delete("version");
+          }
+
           return pageParamsManager.sanitizeSearchParams(updatedSearchParams);
         },
         { replace: true },

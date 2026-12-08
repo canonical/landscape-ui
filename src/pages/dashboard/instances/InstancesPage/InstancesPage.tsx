@@ -36,6 +36,10 @@ const InstancesExportForm = lazy(
   async () => import("@/features/instances/components/InstancesExportForm"),
 );
 
+const Upgrades = lazy(
+  async () => import("@/features/upgrades/components/Upgrades"),
+);
+
 const ReportView = lazy(async () => {
   const module = await import("@/features/reports");
   return { default: module.ReportView };
@@ -47,6 +51,7 @@ const InstancesPage: FC = () => {
   const { currentAccount } = useAuthAccounts();
 
   useSetDynamicFilterValidation("sidePath", [
+    "upgrades",
     ...(TSV_EXPORTS_ENABLED ? ["export"] : []),
     ...(isReportViewEnabled ? ["report"] : []),
   ]);
@@ -56,6 +61,7 @@ const InstancesPage: FC = () => {
     wsl,
     sidePath,
     popSidePathUntilClear,
+    closeSidePanel,
     ...filters
   } = usePageParams();
   const instanceListParams = useMemo(
@@ -90,6 +96,17 @@ const InstancesPage: FC = () => {
       setSelectedInstanceIds(selectedInstances.map(({ id }) => id));
     }
   }, [selectedInstances, isAllSelected]);
+
+  const isUpgradesPanelOpen = sidePath[0] === "upgrades";
+  const hasSelectedInstances = selectedInstances.length > 0;
+
+  // The selection lives in memory, so a reloaded or shared upgrades URL has
+  // no instances to show; close the panel rather than show an empty form.
+  useEffect(() => {
+    if (isUpgradesPanelOpen && !hasSelectedInstances) {
+      closeSidePanel();
+    }
+  }, [isUpgradesPanelOpen, hasSelectedInstances, closeSidePanel]);
 
   return (
     <PageMain>
@@ -142,6 +159,20 @@ const InstancesPage: FC = () => {
           onClearSelection={clearSelection}
         />
       </PageContent>
+      <SidePanel
+        isOpen={isUpgradesPanelOpen && hasSelectedInstances}
+        onClose={closeSidePanel}
+        size="large"
+      >
+        {isUpgradesPanelOpen && hasSelectedInstances && (
+          <SidePanel.Suspense key="upgrades">
+            <SidePanel.Header>Upgrades</SidePanel.Header>
+            <SidePanel.Content>
+              <Upgrades selectedInstances={selectedInstances} />
+            </SidePanel.Content>
+          </SidePanel.Suspense>
+        )}
+      </SidePanel>
       {TSV_EXPORTS_ENABLED && (
         <SidePanel
           isOpen={sidePath.join(",") === "export"}

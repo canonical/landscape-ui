@@ -131,8 +131,20 @@ class PageParamsManager {
     const newParams = new URLSearchParams(params);
     const keys = Array.from(newParams.keys());
 
+    // Version describes the open side panel, so it is an orphan when no valid
+    // side panel is open.
+    const hasSidePanel = this.shouldKeepParam(
+      "sidePath",
+      newParams.get("sidePath"),
+    );
+
     // Check each key/value to see if we should keep or remove
     for (const key of keys) {
+      if (key === "version" && !hasSidePanel) {
+        newParams.delete(key);
+        continue;
+      }
+
       const value = newParams.get(key);
       if (!this.shouldKeepParam(key, value)) {
         newParams.delete(key);

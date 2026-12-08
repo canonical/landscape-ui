@@ -10,13 +10,20 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, it, vi } from "vitest";
 import CreateScriptForm from "./CreateScriptForm";
 
+const props = {
+  onSuccess: vi.fn(),
+  onCancel: vi.fn(),
+};
+
 describe("CreateScriptForm", () => {
   beforeEach(() => {
     setEndpointStatus("default");
+    props.onSuccess.mockClear();
+    props.onCancel.mockClear();
   });
 
   it("should display add script form", async () => {
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(<CreateScriptForm {...props} />);
 
     expect(screen.getByText(/title/i)).toBeInTheDocument();
 
@@ -35,7 +42,7 @@ describe("CreateScriptForm", () => {
       type: "text/x-shellscript",
     });
 
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(<CreateScriptForm {...props} />);
 
     await user.upload(screen.getByTestId("create-script-upload-input"), file);
 
@@ -53,7 +60,7 @@ describe("CreateScriptForm", () => {
       type: "text/x-shellscript",
     });
 
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(<CreateScriptForm {...props} />);
 
     const titleInput = screen.getByRole("textbox", { name: "Title" });
     await user.type(titleInput, "custom title");
@@ -69,7 +76,7 @@ describe("CreateScriptForm", () => {
   it("shows required field validation on empty submit", async () => {
     const user = userEvent.setup();
 
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(<CreateScriptForm {...props} />);
 
     await user.click(screen.getByRole("button", { name: "Add script" }));
 
@@ -80,7 +87,7 @@ describe("CreateScriptForm", () => {
 
   it("uploads attachments in form inputs", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(<CreateScriptForm {...props} />);
 
     await user.upload(
       screen.getByLabelText("first attachment"),
@@ -94,7 +101,7 @@ describe("CreateScriptForm", () => {
 
   it("submits script with attachments", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(<CreateScriptForm {...props} />);
 
     await user.type(
       screen.getByRole("textbox", { name: "Title" }),
@@ -113,7 +120,7 @@ describe("CreateScriptForm", () => {
 
   it("submits script without attachments", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(<CreateScriptForm {...props} />);
 
     await user.type(
       screen.getByRole("textbox", { name: "Title" }),
@@ -123,12 +130,27 @@ describe("CreateScriptForm", () => {
     await user.click(screen.getByRole("button", { name: "Add script" }));
 
     expect(screen.queryByText(/error/i)).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(props.onSuccess).toHaveBeenCalledOnce();
+    });
+    expect(
+      await screen.findByText("You have successfully added My script"),
+    ).toBeInTheDocument();
+  });
+
+  it("calls onCancel when Cancel is clicked", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CreateScriptForm {...props} />);
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(props.onCancel).toHaveBeenCalledOnce();
   });
 
   it("shows error notification when create script fails", async () => {
     const user = userEvent.setup();
     setEndpointStatus({ status: "error", path: "CreateScript" });
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(<CreateScriptForm {...props} />);
 
     await user.type(
       screen.getByRole("textbox", { name: "Title" }),
@@ -174,7 +196,7 @@ describe("CreateScriptForm", () => {
       });
 
       const user = userEvent.setup();
-      renderWithProviders(<CreateScriptForm />);
+      renderWithProviders(<CreateScriptForm {...props} />);
 
       await user.type(
         screen.getByRole("textbox", { name: "Title" }),
@@ -202,7 +224,7 @@ describe("CreateScriptForm", () => {
   it("shows error notification when create script attachment fails", async () => {
     const user = userEvent.setup();
     setEndpointStatus({ status: "error", path: "CreateScriptAttachment" });
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(<CreateScriptForm {...props} />);
 
     await user.type(
       screen.getByRole("textbox", { name: "Title" }),
@@ -221,7 +243,7 @@ describe("CreateScriptForm", () => {
   });
 
   it("ignores empty file upload input", async () => {
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(<CreateScriptForm {...props} />);
 
     fireEvent.change(screen.getByTestId("create-script-upload-input"), {
       target: { files: null },
@@ -231,7 +253,7 @@ describe("CreateScriptForm", () => {
   });
 
   it("handles attachment input with no file selected", () => {
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(<CreateScriptForm {...props} />);
 
     fireEvent.change(screen.getByLabelText("first attachment"), {
       target: { files: [] },
@@ -243,7 +265,7 @@ describe("CreateScriptForm", () => {
   it("opens hidden file input from populate button", async () => {
     const user = userEvent.setup();
     const clickSpy = vi.spyOn(HTMLInputElement.prototype, "click");
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(<CreateScriptForm {...props} />);
 
     await user.click(
       screen.getByRole("button", { name: "Populate from file" }),

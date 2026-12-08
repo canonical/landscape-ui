@@ -39,7 +39,9 @@ describe("CreateScriptForm with the real CodeEditor", () => {
       }),
     );
 
-    renderWithProviders(<CreateScriptForm />);
+    renderWithProviders(
+      <CreateScriptForm onSuccess={vi.fn()} onCancel={vi.fn()} />,
+    );
 
     const editor = await screen.findByRole("textbox", { name: "Code" });
     const view = EditorView.findFromDOM(editor);

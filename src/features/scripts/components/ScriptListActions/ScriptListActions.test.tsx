@@ -5,6 +5,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { setEndpointStatus } from "@/tests/controllers/controller";
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import ScriptListActions from "./ScriptListActions";
 
 const activeScript = scripts.find((script) => script.status === "ACTIVE");
@@ -454,73 +455,35 @@ describe("Scripts List Contextual Menu", () => {
   });
 
   describe("contextual menu side panels", () => {
-    it("should open the details side panel when the view details button is clicked", async () => {
-      renderWithProviders(<ScriptListActions script={activeScript} />);
-      const contextualMenuButton = screen.getByRole("button", {
-        name: `${activeScript.title} actions`,
-      });
+    it.each([
+      { segment: "view", label: "View details for %s script" },
+      { segment: "edit", label: "Edit %s script" },
+      { segment: "run", label: "Run %s script" },
+    ])(
+      "should open the $segment side panel via the URL",
+      async ({ segment, label }) => {
+        renderWithProviders(
+          <>
+            <ScriptListActions script={activeScript} />
+            <LocationDisplay />
+          </>,
+        );
 
-      await user.click(contextualMenuButton);
+        await user.click(
+          screen.getByRole("button", {
+            name: `${activeScript.title} actions`,
+          }),
+        );
+        await user.click(
+          screen.getByRole("menuitem", {
+            name: label.replace("%s", activeScript.title),
+          }),
+        );
 
-      const viewDetailsMenuItem = screen.getByRole("menuitem", {
-        name: `View details for ${activeScript.title} script`,
-      });
-
-      await user.click(viewDetailsMenuItem);
-
-      const sidePanel = screen.getByRole("complementary");
-      const header = screen.getByRole("heading", {
-        name: activeScript.title,
-      });
-
-      expect(header).toBeInTheDocument();
-      expect(sidePanel).toBeInTheDocument();
-    });
-
-    it("should open the edit side panel when the edit button is clicked", async () => {
-      renderWithProviders(<ScriptListActions script={activeScript} />);
-      const contextualMenuButton = screen.getByRole("button", {
-        name: `${activeScript.title} actions`,
-      });
-
-      await user.click(contextualMenuButton);
-
-      const editMenuItem = screen.getByRole("menuitem", {
-        name: `Edit ${activeScript.title} script`,
-      });
-
-      await user.click(editMenuItem);
-
-      const sidePanel = screen.getByRole("complementary");
-      const header = screen.getByRole("heading", {
-        name: `Edit "${activeScript.title}" script`,
-      });
-
-      expect(header).toBeInTheDocument();
-      expect(sidePanel).toBeInTheDocument();
-    });
-
-    it("should open the run side panel when the run button is clicked", async () => {
-      renderWithProviders(<ScriptListActions script={activeScript} />);
-      const contextualMenuButton = screen.getByRole("button", {
-        name: `${activeScript.title} actions`,
-      });
-
-      await user.click(contextualMenuButton);
-
-      const runMenuItem = screen.getByRole("menuitem", {
-        name: `Run ${activeScript.title} script`,
-      });
-
-      await user.click(runMenuItem);
-
-      const sidePanel = screen.getByRole("complementary");
-      const header = screen.getByRole("heading", {
-        name: `Run "${activeScript.title}" script`,
-      });
-
-      expect(sidePanel).toBeInTheDocument();
-      expect(header).toBeInTheDocument();
-    });
+        expect(getLocationDisplay()).toHaveTextContent(
+          `sidePath=${segment}&name=${activeScript.id}`,
+        );
+      },
+    );
   });
 });

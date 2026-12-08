@@ -1,24 +1,18 @@
 import TextConfirmationModal from "@/components/form/TextConfirmationModal";
 import ListActions from "@/components/layout/ListActions";
-import LoadingState from "@/components/layout/LoadingState";
-import useSidePanel from "@/hooks/useSidePanel";
+import usePageParams from "@/hooks/usePageParams";
 import type { Action } from "@/types/Action";
 import type { FC } from "react";
-import { lazy, Suspense } from "react";
 import { useBoolean } from "usehooks-ts";
 import { useArchiveScriptModal, useDeleteScriptModal } from "../../hooks";
 import type { Script } from "../../types";
-
-const EditScriptForm = lazy(async () => import("../EditScriptForm"));
-const RunScriptForm = lazy(async () => import("../RunScriptForm"));
-const ScriptDetails = lazy(async () => import("../ScriptDetails"));
 
 interface ScriptListActionsProps {
   readonly script: Script;
 }
 
 const ScriptListActions: FC<ScriptListActionsProps> = ({ script }) => {
-  const { setSidePanelContent } = useSidePanel();
+  const { createPageParamsSetter } = usePageParams();
 
   const {
     value: archiveModalOpen,
@@ -56,39 +50,15 @@ const ScriptListActions: FC<ScriptListActionsProps> = ({ script }) => {
 
   const { is_executable, is_redactable, is_editable } = script;
 
-  const handleScriptRun = (): void => {
-    setSidePanelContent(
-      `Run "${script.title}" script`,
-      <Suspense fallback={<LoadingState />}>
-        <RunScriptForm script={script} />
-      </Suspense>,
-    );
-  };
-
-  const handleViewScriptDetails = () => {
-    setSidePanelContent(
-      script.title,
-      <Suspense fallback={<LoadingState />}>
-        <ScriptDetails scriptId={script.id} />
-      </Suspense>,
-    );
-  };
-
-  const handleEditScript = (): void => {
-    setSidePanelContent(
-      `Edit "${script.title}" script`,
-      <Suspense fallback={<LoadingState />}>
-        <EditScriptForm script={script} />
-      </Suspense>,
-    );
-  };
+  const openPanel = (segment: string) =>
+    createPageParamsSetter({ sidePath: [segment], name: String(script.id) });
 
   const nondestructiveActions: Action[] = [
     {
       icon: "show",
       label: "View details",
       "aria-label": `View details for ${script.title} script`,
-      onClick: handleViewScriptDetails,
+      onClick: openPanel("view"),
     },
   ];
 
@@ -100,14 +70,14 @@ const ScriptListActions: FC<ScriptListActionsProps> = ({ script }) => {
         icon: "play",
         label: "Run script",
         "aria-label": `Run ${script.title} script`,
-        onClick: handleScriptRun,
+        onClick: openPanel("run"),
         disabled: !is_executable,
       },
       {
         icon: "edit",
         label: "Edit",
         "aria-label": `Edit ${script.title} script`,
-        onClick: handleEditScript,
+        onClick: openPanel("edit"),
         disabled: !is_editable,
       },
     );
