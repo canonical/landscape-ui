@@ -1304,10 +1304,10 @@ export const instances = [
   } as Instance,
   {
     id: 12,
-    title: "Fresh Instance",
+    title: "client-test (no OS reported)",
     comment: "This instance has not reported a distribution yet.",
     cloud_init: {},
-    hostname: "new",
+    hostname: "client-test",
     is_default_child: null,
     total_memory: 1024,
     total_swap: 1024,
