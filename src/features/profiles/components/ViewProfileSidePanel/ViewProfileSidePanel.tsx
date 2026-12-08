@@ -27,15 +27,12 @@ const ViewProfileSidePanel: FC<ViewProfileSidePanelProps> = ({
   const tabs = getTabs(type);
 
   const panels: Partial<Record<TabTypes, ReactNode>> = {
-    info: <ViewProfileInfoTab profile={profile} type={type} key="info" />,
+    info: <ViewProfileInfoTab profile={profile} type={type} />,
     "activity-history": isScriptProfile(profile) ? (
-      <ScriptProfileActivityHistory profile={profile} key="activity-history" />
+      <ScriptProfileActivityHistory profile={profile} />
     ) : undefined,
     "package-constraints": isPackageProfile(profile) ? (
-      <PackageProfileDetailsConstraints
-        profile={profile}
-        key="package-constraints"
-      />
+      <PackageProfileDetailsConstraints profile={profile} />
     ) : undefined,
   };
 
@@ -45,7 +42,7 @@ const ViewProfileSidePanel: FC<ViewProfileSidePanelProps> = ({
       <SidePanel.Content>
         <ViewProfileActionsBlock profile={profile} type={type} />
         {hasOneItem(tabs) ? (
-          <ViewProfileInfoTab profile={profile} type={type} key="info" />
+          <ViewProfileInfoTab profile={profile} type={type} />
         ) : (
           <AppTabs<TabTypes>
             aria-label="Profile details"

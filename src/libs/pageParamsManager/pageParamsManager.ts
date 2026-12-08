@@ -159,10 +159,6 @@ class PageParamsManager {
   }
 
   /**
-   * Rewrites every "tab" value in place: the bare page tab first, then the
-   * non-empty slot values sorted by slot name.
-   */
-  /**
    * The search params a tab link navigates to.
    * - Page-level strip: only "tab=<id>", so switching page tabs starts from a
    *   clean state (filters, pagination and side panels are dropped).
