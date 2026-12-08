@@ -81,6 +81,17 @@ const AutoinstallFilesPanel: FC = () => {
     ? detailsInitialTab.tabId
     : undefined;
 
+  const handleReturnToVersionHistory = () => {
+    setDetailsInitialTab({ name, tabId: "version-history" });
+  };
+
+  const handleCloseSidePanel = () => {
+    if (lastSidePathSegment === "version" && sidePath.length > 1) {
+      handleReturnToVersionHistory();
+    }
+    popSidePathUntilClear();
+  };
+
   return (
     <>
       {isEmpty ? (
@@ -114,7 +125,7 @@ const AutoinstallFilesPanel: FC = () => {
         </>
       )}
 
-      <SidePanel onClose={popSidePathUntilClear} isOpen={!!sidePath.length}>
+      <SidePanel onClose={handleCloseSidePanel} isOpen={!!sidePath.length}>
         {lastSidePathSegment === "add" && (
           <SidePanel.Suspense key="add">
             <SidePanel.Header>Add new autoinstall file</SidePanel.Header>
@@ -144,9 +155,7 @@ const AutoinstallFilesPanel: FC = () => {
         {lastSidePathSegment === "version" && (
           <SidePanel.Suspense key={`version-${name}`}>
             <AutoinstallFileVersion
-              onReturnToVersionHistory={() => {
-                setDetailsInitialTab({ name, tabId: "version-history" });
-              }}
+              onReturnToVersionHistory={handleReturnToVersionHistory}
             />
           </SidePanel.Suspense>
         )}

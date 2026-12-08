@@ -32,7 +32,6 @@ const ScriptVersionHistoryDetails: FC<ScriptVersionHistoryDetailsProps> = ({
     name,
     version: versionParam,
     sidePath,
-    setPageParams,
     popSidePathUntilClear,
   } = usePageParams();
 
@@ -62,10 +61,10 @@ const ScriptVersionHistoryDetails: FC<ScriptVersionHistoryDetailsProps> = ({
   }
 
   const goBack = () => {
-    onReturnToVersionHistory?.();
-    setPageParams({
-      sidePath: sidePath.slice(0, -1),
-    });
+    if (sidePath.length > 1) {
+      onReturnToVersionHistory?.();
+    }
+    popSidePathUntilClear();
   };
 
   const handleOpenModal = () => {
@@ -131,7 +130,7 @@ const ScriptVersionHistoryDetails: FC<ScriptVersionHistoryDetailsProps> = ({
             submitButtonAppearance="secondary"
             submitButtonText="Use as new version"
             onSubmit={handleOpenModal}
-            onCancel={popSidePathUntilClear}
+            onCancel={goBack}
             hasBackButton
             onBackButtonPress={goBack}
           />

@@ -67,6 +67,17 @@ const ScriptsContainer: FC = () => {
     ? detailsInitialTab.tabId
     : undefined;
 
+  const handleReturnToVersionHistory = () => {
+    setDetailsInitialTab({ name, tabId: "version-history" });
+  };
+
+  const handleCloseSidePanel = () => {
+    if (lastSidePathSegment === "version" && sidePath.length > 1) {
+      handleReturnToVersionHistory();
+    }
+    popSidePathUntilClear();
+  };
+
   return (
     <>
       {hasNoScripts ? (
@@ -86,7 +97,7 @@ const ScriptsContainer: FC = () => {
         </>
       )}
 
-      <SidePanel onClose={popSidePathUntilClear} isOpen={!!sidePath.length}>
+      <SidePanel onClose={handleCloseSidePanel} isOpen={!!sidePath.length}>
         {lastSidePathSegment === "add" && (
           <SidePanel.Suspense key="add">
             <CreateScriptSidePanel />
@@ -114,9 +125,7 @@ const ScriptsContainer: FC = () => {
         {lastSidePathSegment === "version" && (
           <SidePanel.Suspense key={`version-${name}`}>
             <ScriptVersionHistoryDetails
-              onReturnToVersionHistory={() => {
-                setDetailsInitialTab({ name, tabId: "version-history" });
-              }}
+              onReturnToVersionHistory={handleReturnToVersionHistory}
             />
           </SidePanel.Suspense>
         )}

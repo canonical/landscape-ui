@@ -181,25 +181,32 @@ describe("Scripts side panel", () => {
     );
   });
 
-  it("restores a script version from the URL and goes back to the version history tab", async () => {
-    renderAt(
-      `sidePath=view,version&name=${activeScript.id}&version=${scriptVersion.version_number}`,
-    );
+  it.each([
+    ["Back", /^back$/i],
+    ["Cancel", /^cancel$/i],
+    ["Close", /close/i],
+  ])(
+    "restores a script version from the URL and returns to the version history tab via %s",
+    async (_label, buttonName) => {
+      renderAt(
+        `sidePath=view,version&name=${activeScript.id}&version=${scriptVersion.version_number}`,
+      );
 
-    expect(
-      await screen.findByRole("heading", { name: scriptVersion.title }),
-    ).toBeInTheDocument();
+      expect(
+        await screen.findByRole("heading", { name: scriptVersion.title }),
+      ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /^back$/i }));
+      await user.click(screen.getByRole("button", { name: buttonName }));
 
-    expect(
-      await screen.findByRole("tab", { name: "Version history" }),
-    ).toHaveAttribute("aria-selected", "true");
-    expect(getLocationDisplay()).toHaveTextContent(
-      `sidePath=view&name=${activeScript.id}`,
-    );
-    expect(getLocationDisplay()).not.toHaveTextContent("version=");
-  });
+      expect(
+        await screen.findByRole("tab", { name: "Version history" }),
+      ).toHaveAttribute("aria-selected", "true");
+      expect(getLocationDisplay()).toHaveTextContent(
+        `sidePath=view&name=${activeScript.id}`,
+      );
+      expect(getLocationDisplay()).not.toHaveTextContent("version=");
+    },
+  );
 
   it("resets back to the Info tab after closing and reopening a script", async () => {
     renderAt(
