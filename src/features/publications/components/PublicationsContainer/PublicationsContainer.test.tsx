@@ -109,6 +109,21 @@ describe("PublicationsContainer", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("filters publications by substring matching (middle of display name)", async () => {
+    renderWithProviders(
+      <PublicationsContainer />,
+      undefined,
+      "/?query=my%20pub",
+    );
+
+    expect(
+      await screen.findByRole("button", { name: publications[0].displayName }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: publications[1].displayName }),
+    ).not.toBeInTheDocument();
+  });
+
   it("escapes quotes in the display name filter", async () => {
     let latestFilter: string | null = null;
     server.use(

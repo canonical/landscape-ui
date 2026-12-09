@@ -9,6 +9,7 @@ import PublicationTargetsPage from "./PublicationTargetsPage";
 import userEvent from "@testing-library/user-event";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { DEBARCHIVE_DOCUMENTATION_URL } from "@/features/repositories";
+import { publicationTargets } from "@/tests/mocks/publicationTargets";
 
 describe("PublicationTargetsPage", () => {
   afterEach(() => {
@@ -81,6 +82,21 @@ describe("PublicationTargetsPage", () => {
       ).toBeInTheDocument();
       expect(latestFilter).toBeNull();
     });
+  });
+
+  it("filters publication targets by substring matching (middle of display name)", async () => {
+    renderWithProviders(<PublicationTargetsPage />, undefined, "/?search=s3");
+
+    expect(
+      await screen.findByText(publicationTargets[0].displayName),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(publicationTargets[1].displayName),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByText(publicationTargets[2].displayName),
+    ).not.toBeInTheDocument();
   });
 
   it("renders the page title", () => {

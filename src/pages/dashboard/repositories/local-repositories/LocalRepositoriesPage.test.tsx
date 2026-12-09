@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import LocalRepositoriesPage from "./LocalRepositoriesPage";
 import userEvent from "@testing-library/user-event";
 import { setEndpointStatus } from "@/tests/controllers/controller";
+import { repositories } from "@/tests/mocks/localRepositories";
 
 describe("LocalRepositoriesPage", () => {
   afterEach(() => {
@@ -76,6 +77,33 @@ describe("LocalRepositoriesPage", () => {
         await screen.findByText("You don’t have any local repositories yet"),
       ).toBeInTheDocument();
       expect(latestFilter).toBeNull();
+    });
+
+    it("filters local repositories by substring matching (middle of display name)", async () => {
+      setEndpointStatus({ path: "locals", status: "default" });
+
+      renderWithProviders(
+        <LocalRepositoriesPage />,
+        undefined,
+        "/?search=import",
+      );
+
+      expect(
+        await screen.findByRole("button", {
+          name: repositories[1].displayName,
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: repositories[2].displayName,
+        }),
+      ).toBeInTheDocument();
+
+      expect(
+        screen.queryByRole("button", {
+          name: repositories[0].displayName,
+        }),
+      ).not.toBeInTheDocument();
     });
   });
 
