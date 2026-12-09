@@ -2,4 +2,4 @@
 "landscape-ui": patch
 ---
 
-Allow script runs on instances without reported OS, with a warning message.
+Allow running scripts from the instance details page on instances without a reported OS, with a warning. Windows instances remain excluded.
