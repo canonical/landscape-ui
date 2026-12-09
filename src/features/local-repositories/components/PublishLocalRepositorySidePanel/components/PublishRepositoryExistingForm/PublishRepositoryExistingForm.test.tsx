@@ -49,9 +49,9 @@ describe("PublishRepositoryExistingForm", () => {
     expect(
       screen.getByRole("heading", { name: "Details" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(/publication name/i)).toHaveValue(
-      ongoingPublication.name,
-    );
+    expect(
+      screen.getByRole("button", { name: /publication name/i }),
+    ).toHaveTextContent(ongoingPublication.displayName);
     expect(screen.getByText("Publication target")).toBeInTheDocument();
     expect(screen.getByText("Signing GPG key")).toBeInTheDocument();
 
@@ -77,8 +77,12 @@ describe("PublishRepositoryExistingForm", () => {
     const user = userEvent.setup();
     renderWithProviders(<PublishRepositoryExistingForm {...props} />);
 
-    const publicationSelect = screen.getByLabelText(/^publication name$/i);
-    await user.selectOptions(publicationSelect, donePublication.name ?? "");
+    await user.click(
+      screen.getByRole("button", { name: /^publication name$/i }),
+    );
+    await user.click(
+      screen.getByRole("option", { name: donePublication.displayName }),
+    );
 
     const submitButton = screen.getByRole("button", { name: /publish/i });
     await user.click(submitButton);
@@ -93,23 +97,33 @@ describe("PublishRepositoryExistingForm", () => {
   it("displays publication details when selected", async () => {
     const user = userEvent.setup();
     const targetDisplayName = publicationTargets.find(
-      ({ name }) => name === donePublication.publicationTarget,
+      ({ name }) => name === ongoingPublication.publicationTarget,
     )?.displayName;
     assert(
       targetDisplayName,
-      "Need publication target mock for done publication",
+      "Need publication target mock for ongoing publication",
     );
 
     renderWithProviders(<PublishRepositoryExistingForm {...props} />);
 
+    const publicationSelect = screen.getByRole("button", {
+      name: /^publication name$/i,
+    });
+    expect(publicationSelect).toHaveTextContent(donePublication.displayName);
+
+    await user.click(publicationSelect);
+    await user.type(
+      screen.getByPlaceholderText("Search publications"),
+      ongoingPublication.displayName,
+    );
     expect(
-      screen.getByText(ongoingPublication.displayName),
-    ).toBeInTheDocument();
+      screen.queryByRole("option", { name: donePublication.displayName }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("option", { name: ongoingPublication.displayName }),
+    );
 
-    const publicationSelect = screen.getByLabelText(/^publication name$/i);
-    await user.selectOptions(publicationSelect, donePublication.name ?? "");
-
-    expect(screen.getByText(donePublication.displayName)).toBeInTheDocument();
+    expect(publicationSelect).toHaveTextContent(ongoingPublication.displayName);
     expect(screen.getByText(targetDisplayName)).toBeInTheDocument();
   });
 

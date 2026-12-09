@@ -74,18 +74,26 @@ describe("PublishMirrorExistingForm", () => {
 
     renderForm();
 
-    expect(screen.getByText(firstPublication.displayName)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Publication" }),
+    ).toHaveTextContent(firstPublication.displayName);
 
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Publication" }),
-      secondPublication.name,
+    await user.click(screen.getByRole("button", { name: "Publication" }));
+    await user.type(
+      screen.getByPlaceholderText("Search publications"),
+      secondPublication.displayName,
+    );
+    expect(
+      screen.queryByRole("option", { name: firstPublication.displayName }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("option", { name: secondPublication.displayName }),
     );
 
-    expect(screen.getByRole("combobox", { name: "Publication" })).toHaveValue(
-      secondPublication.name,
-    );
+    expect(
+      screen.getByRole("button", { name: "Publication" }),
+    ).toHaveTextContent(secondPublication.displayName);
 
-    expect(screen.getByText(secondPublication.displayName)).toBeInTheDocument();
     expect(screen.getByText(targetDisplayName)).toBeInTheDocument();
   });
 
