@@ -319,6 +319,28 @@ describe("RunScriptForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("explains when a partial tag preview has no eligible instances", async () => {
+    const matchingInstancesCount = TAGGED_INSTANCES_PREVIEW_LIMIT + 1;
+    captureInstanceRequests(matchingInstancesCount, [windowsInstance]);
+
+    renderWithProviders(<RunScriptForm script={script} />);
+
+    await selectTag(user, "appservers");
+    await user.click(
+      await screen.findByRole("button", { name: /run script/i }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("No eligible instances in the preview"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        "None of the instances in the preview can run scripts. Other instances may match the selected tags. Select different tags and try again.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("includes unreported OS instances, but not Windows hosts, in a complete tag preview", async () => {
     captureInstanceRequests(2, [instanceWithoutOs, windowsInstance]);
 
@@ -474,6 +496,22 @@ describe("RunScriptForm", () => {
     expect(
       screen.queryByText(/showing eligible instances from the first/i),
     ).not.toBeInTheDocument();
+  });
+
+  it("explains when the instance picker has no eligible instances", async () => {
+    captureInstanceRequests(1, [windowsInstance]);
+
+    renderWithProviders(<RunScriptForm script={script} />);
+
+    await user.click(
+      await screen.findByRole("radio", { name: /instance names/i }),
+    );
+
+    expect(
+      await screen.findByText(
+        "There are no eligible instances in this script's access group.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("should show warning notification on tag blur when selected tags have no associated instances", async () => {
