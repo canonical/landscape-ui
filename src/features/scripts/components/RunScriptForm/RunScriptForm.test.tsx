@@ -1,7 +1,11 @@
-import { API_URL } from "@/constants";
-import { getFeatures } from "@/features/instances";
+import { API_URL, API_URL_OLD } from "@/constants";
 import { setEndpointStatus } from "@/tests/controllers/controller";
-import { instances } from "@/tests/mocks/instance";
+import {
+  instances,
+  ubuntuInstance,
+  windowsInstance,
+} from "@/tests/mocks/instance";
+import { activities } from "@/tests/mocks/activity";
 import { scripts } from "@/tests/mocks/script";
 import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
@@ -22,7 +26,10 @@ const INSTANCES_OVER_PICKER_LIMIT = 500;
 
 // Captures every request to the computers endpoint so tests can assert on
 // the pagination and query each one carries.
-const captureInstanceRequests = (count: number = instances.length) => {
+const captureInstanceRequests = (
+  count: number = instances.length,
+  data: Instance[] = instances,
+) => {
   const requests: URL[] = [];
 
   server.use(
@@ -30,10 +37,21 @@ const captureInstanceRequests = (count: number = instances.length) => {
       const url = new URL(request.url);
       requests.push(url);
 
+      // A negated distribution search also omits instances without an OS.
+      const results = url.searchParams
+        .get("query")
+        ?.includes("NOT distribution:windows")
+        ? data.filter(
+            ({ distribution_info }) =>
+              distribution_info &&
+              distribution_info.distributor !== "Microsoft",
+          )
+        : data;
+
       return HttpResponse.json({
         ...generatePaginatedResponse<Instance>({
-          data: instances,
-          limit: Number(url.searchParams.get("limit")) || instances.length,
+          data: results,
+          limit: Number(url.searchParams.get("limit")) || results.length,
           offset: Number(url.searchParams.get("offset")) || 0,
         }),
         count,
@@ -51,6 +69,11 @@ const selectTag = async (
   await user.click(await screen.findByRole("combobox", { name: "Tags" }));
   await user.click(await screen.findByRole("checkbox", { name: tagName }));
 };
+
+const instanceWithoutOs = instances.find(
+  ({ distribution_info }) => !distribution_info,
+);
+assert(instanceWithoutOs);
 
 describe("RunScriptForm", () => {
   const user = userEvent.setup();
@@ -94,6 +117,79 @@ describe("RunScriptForm", () => {
     await user.click(instanceIdsRadio);
 
     expect(screen.getByText("Select instances")).toBeInTheDocument();
+  });
+
+  it("lets an instance without a reported OS be selected and targeted by ID", async () => {
+    captureInstanceRequests(2, [instanceWithoutOs, windowsInstance]);
+    const queries: (string | null)[] = [];
+    server.use(
+      http.get(API_URL_OLD, ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        if (params.get("action") !== "ExecuteScript") {
+          return;
+        }
+        queries.push(params.get("query"));
+        return HttpResponse.json(activities[0]);
+      }),
+    );
+
+    renderWithProviders(<RunScriptForm script={script} />);
+    await user.click(
+      await screen.findByRole("radio", { name: "Instance names" }),
+    );
+    await user.click(
+      await screen.findByRole("combobox", { name: "Instances" }),
+    );
+
+    expect(
+      screen.queryByRole("checkbox", { name: windowsInstance.title }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Operating system not reported"),
+    ).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("checkbox", { name: instanceWithoutOs.title }),
+    );
+    expect(
+      screen.getByText("Operating system not reported"),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Run script" }));
+    expect(
+      await screen.findByText("Script execution queued"),
+    ).toBeInTheDocument();
+    expect(queries).toEqual([`id:${instanceWithoutOs.id}`]);
+  });
+
+  it("uses the multiple-instance warning even when only one selected instance has no OS", async () => {
+    captureInstanceRequests(2, [ubuntuInstance, instanceWithoutOs]);
+    renderWithProviders(<RunScriptForm script={script} />);
+
+    await user.click(
+      await screen.findByRole("radio", { name: "Instance names" }),
+    );
+    await user.click(
+      await screen.findByRole("combobox", { name: "Instances" }),
+    );
+    await user.click(
+      await screen.findByRole("checkbox", { name: ubuntuInstance.title }),
+    );
+    await user.click(
+      await screen.findByRole("checkbox", { name: instanceWithoutOs.title }),
+    );
+
+    expect(
+      screen.getByText(
+        "Operating system not reported on one or more selected instances",
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("checkbox", { name: ubuntuInstance.title }),
+    );
+    expect(
+      screen.getByText("Operating system not reported"),
+    ).toBeInTheDocument();
   });
 
   it("should display the code editor with its label", async () => {
@@ -223,12 +319,8 @@ describe("RunScriptForm", () => {
     ).toBeInTheDocument();
   });
 
-  it("should show instance list and confirmation message in run modal when tags have script-capable instances", async () => {
-    // The real server excludes Windows hosts from the preview query; the mock
-    // does not, so report the script-capable count to keep the preview whole.
-    captureInstanceRequests(
-      instances.filter((instance) => getFeatures(instance).scripts).length,
-    );
+  it("includes unreported OS instances, but not Windows hosts, in a complete tag preview", async () => {
+    captureInstanceRequests(2, [instanceWithoutOs, windowsInstance]);
 
     renderWithProviders(<RunScriptForm script={script} />);
 
@@ -243,7 +335,7 @@ describe("RunScriptForm", () => {
 
     expect(
       await screen.findByText(
-        /this script will run on the following instances/i,
+        /the following eligible instances are associated with/i,
       ),
     ).toBeInTheDocument();
 
@@ -252,14 +344,23 @@ describe("RunScriptForm", () => {
       within(dialog).getByRole("columnheader", { name: /instance/i }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).queryByText(/of them are listed below/i),
+      within(dialog).getByText(instanceWithoutOs.title),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        "Operating system not reported on one or more selected instances",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(windowsInstance.title),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(/the preview shows/i),
     ).not.toBeInTheDocument();
   });
 
   it("should show the total target count when the run modal lists only a preview of the matching instances", async () => {
-    const scriptCapableInstances = instances
-      .filter((instance) => getFeatures(instance).scripts)
-      .slice(0, 2);
+    const eligibleInstances = [ubuntuInstance, instanceWithoutOs];
     const matchingInstancesCount = 1234;
 
     setEndpointStatus({
@@ -267,7 +368,7 @@ describe("RunScriptForm", () => {
       path: "computers",
       response: {
         count: matchingInstancesCount,
-        results: scriptCapableInstances,
+        results: [...eligibleInstances, windowsInstance],
         next: null,
         previous: null,
       },
@@ -286,20 +387,12 @@ describe("RunScriptForm", () => {
     expect(
       within(dialog).getByText(
         new RegExp(
-          `matches ${matchingInstancesCount.toLocaleString()} instances that can run scripts`,
+          `matches ${matchingInstancesCount.toLocaleString()} instances\\. The preview shows ${eligibleInstances.length} eligible instances`,
           "i",
         ),
       ),
     ).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(
-        new RegExp(
-          `only ${scriptCapableInstances.length} of them are listed below`,
-          "i",
-        ),
-      ),
-    ).toBeInTheDocument();
-    scriptCapableInstances.forEach(({ title }) => {
+    eligibleInstances.forEach(({ title }) => {
       expect(within(dialog).getByText(title)).toBeInTheDocument();
     });
   });
@@ -361,7 +454,7 @@ describe("RunScriptForm", () => {
     expect(
       await screen.findByText(
         new RegExp(
-          `only the first ${INSTANCE_OPTIONS_LIMIT.toLocaleString()} of the ${instancesCount.toLocaleString()} instances`,
+          `showing eligible instances from the first ${INSTANCE_OPTIONS_LIMIT.toLocaleString()} of the ${instancesCount.toLocaleString()} instances`,
           "i",
         ),
       ),
@@ -378,7 +471,9 @@ describe("RunScriptForm", () => {
     );
     await screen.findByText("Select instances");
 
-    expect(screen.queryByText(/only the first/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/showing eligible instances from the first/i),
+    ).not.toBeInTheDocument();
   });
 
   it("should show warning notification on tag blur when selected tags have no associated instances", async () => {
@@ -404,7 +499,9 @@ describe("RunScriptForm", () => {
     ).toBeInTheDocument();
 
     expect(
-      screen.queryByText(/this script will run on the following instances/i),
+      screen.queryByText(
+        /the following eligible instances are associated with/i,
+      ),
     ).not.toBeInTheDocument();
   });
 });

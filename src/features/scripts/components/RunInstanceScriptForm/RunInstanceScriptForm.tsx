@@ -5,17 +5,12 @@ import useDebug from "@/hooks/useDebug";
 import useNotify from "@/hooks/useNotify";
 import useSidePanel from "@/hooks/useSidePanel";
 import { getFormikError } from "@/utils/formikErrors";
-import {
-  Col,
-  Form,
-  Input,
-  Notification,
-  Row,
-} from "@canonical/react-components";
+import { Col, Form, Input, Row } from "@canonical/react-components";
 import { useFormik } from "formik";
 import type { FC } from "react";
 import { useRunScript } from "../../api";
 import { DeliveryBlock } from "@/components/form/DeliveryScheduling";
+import UnreportedOsWarning from "../UnreportedOsWarning";
 import { INITIAL_VALUES, VALIDATION_SCHEMA } from "./constants";
 import type { FormProps } from "./types";
 
@@ -76,12 +71,7 @@ const RunInstanceScriptForm: FC<RunInstanceScriptFormProps> = ({
 
   return (
     <Form onSubmit={formik.handleSubmit} noValidate>
-      {hasUnreportedOs ? (
-        <Notification severity="caution" title="Operating system not reported">
-          Only Linux instances with the ScriptExecution plugin enabled can run
-          scripts
-        </Notification>
-      ) : null}
+      {hasUnreportedOs && <UnreportedOsWarning />}
       <ScriptDropdown
         script={formik.values.script}
         setScript={async (script) => {

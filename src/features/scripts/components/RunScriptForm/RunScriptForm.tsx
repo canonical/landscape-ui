@@ -8,6 +8,7 @@ import { useGetTags } from "@/features/tags";
 import useDebug from "@/hooks/useDebug";
 import useNotify from "@/hooks/useNotify";
 import usePageParams from "@/hooks/usePageParams";
+import type { Instance } from "@/types/Instance";
 import { getFormikError } from "@/utils/formikErrors";
 import type { MultiSelectItem } from "@canonical/react-components";
 import {
@@ -26,6 +27,7 @@ import { getCode, getEncodedCode } from "../../helpers";
 import type { Script } from "../../types";
 import EditScriptConfirmationModal from "../EditScriptConfirmationModal";
 import RunScriptFormInstanceList from "../RunScriptFormInstanceList";
+import UnreportedOsWarning from "../UnreportedOsWarning";
 import {
   INITIAL_VALUES,
   INSTANCE_OPTIONS_LIMIT,
@@ -41,6 +43,12 @@ interface RunScriptFormProps {
   readonly script: Script;
   readonly submittedCode?: string;
 }
+
+const MULTIPLE_INSTANCES_OS_WARNING_TITLE =
+  "Operating system not reported on one or more selected instances";
+
+const canTargetWithScript = (instance: Instance) =>
+  !instance.distribution_info || getFeatures(instance).scripts;
 
 const RunScriptForm: FC<RunScriptFormProps> = ({ script, submittedCode }) => {
   const {
@@ -140,11 +148,8 @@ const RunScriptForm: FC<RunScriptFormProps> = ({ script, submittedCode }) => {
 
   const { tags, isGettingTags } = useGetTags();
 
-  // Windows hosts are excluded server-side so the counts and the lists
-  // follow the same eligibility rule; the client-side scripts-feature
-  // filters below only drop instances that have not reported a
-  // distribution yet.
-  const accessGroupQuery = `access-group-recursive:${script.access_group} NOT distribution:windows`;
+  // NOT distribution:windows also drops instances with a NULL distribution.
+  const accessGroupQuery = `access-group-recursive:${script.access_group}`;
 
   const { instancesCount, isGettingInstances: isGettingInstancesCount } =
     useGetInstances(
@@ -182,29 +187,34 @@ const RunScriptForm: FC<RunScriptFormProps> = ({ script, submittedCode }) => {
       value: tag,
     })) ?? [];
 
-  const instancesWithScriptsFeature = instances.filter((instance) => {
-    return getFeatures(instance).scripts;
-  });
-
-  const instanceOptions: MultiSelectItem[] = instancesWithScriptsFeature.map(
-    ({ title, id }) => ({
-      label: title,
-      value: id,
-    }),
+  const eligibleInstances = instances.filter(canTargetWithScript);
+  const instanceOptions = eligibleInstances.map(({ title, id }) => ({
+    label: title,
+    value: id,
+  }));
+  const selectedInstanceOptions = instanceOptions.filter(({ value }) =>
+    formik.values.instanceIds.includes(value),
+  );
+  const hasSelectedInstanceWithUnreportedOs = eligibleInstances.some(
+    ({ id, distribution_info }) =>
+      !distribution_info && formik.values.instanceIds.includes(id),
   );
 
-  const taggedInstancesWithScriptsFeature = taggedInstances.filter(
-    (instance) => {
-      return getFeatures(instance).scripts;
-    },
+  const eligibleTaggedInstances = taggedInstances.filter(canTargetWithScript);
+  const hasTaggedInstanceWithUnreportedOs = eligibleTaggedInstances.some(
+    ({ distribution_info }) => !distribution_info,
   );
 
   const isTaggedInstancesPreviewPartial =
     taggedInstancesCount !== undefined &&
-    taggedInstancesCount > taggedInstancesWithScriptsFeature.length;
+    taggedInstancesCount > taggedInstances.length;
 
   const isInstanceOptionsListPartial =
     instancesCount !== undefined && instancesCount > INSTANCE_OPTIONS_LIMIT;
+
+  const noTaggedInstancesMessage = isTaggedInstancesPreviewPartial
+    ? "None of the instances in the preview can run scripts. Other instances may match the selected tags."
+    : NO_TAGGED_FEATURED_INSTANCES_WARNING_MESSAGE;
 
   const shouldShowNoTaggedInstancesWarning =
     hasClosedTagDropdown &&
@@ -213,7 +223,7 @@ const RunScriptForm: FC<RunScriptFormProps> = ({ script, submittedCode }) => {
     formik.values.tags.length > 0 &&
     !isGettingTaggedInstances &&
     !taggedInstancesError &&
-    !taggedInstancesWithScriptsFeature.length;
+    !eligibleTaggedInstances.length;
 
   const proceedWithRun = () => {
     if (formik.values.queryType === "tags") {
@@ -303,7 +313,7 @@ const RunScriptForm: FC<RunScriptFormProps> = ({ script, submittedCode }) => {
                   error={getFormikError(formik, "tags")}
                   warning={
                     shouldShowNoTaggedInstancesWarning &&
-                    NO_TAGGED_FEATURED_INSTANCES_WARNING_MESSAGE
+                    noTaggedInstancesMessage
                   }
                 />
               )}
@@ -321,9 +331,7 @@ const RunScriptForm: FC<RunScriptFormProps> = ({ script, submittedCode }) => {
                   required
                   {...formik.getFieldProps("instanceIds")}
                   items={instanceOptions}
-                  selectedItems={instanceOptions.filter(({ value }) =>
-                    formik.values.instanceIds.includes(value as number),
-                  )}
+                  selectedItems={selectedInstanceOptions}
                   onItemsUpdate={async (items) => {
                     formik.setFieldValue(
                       "instanceIds",
@@ -334,11 +342,23 @@ const RunScriptForm: FC<RunScriptFormProps> = ({ script, submittedCode }) => {
                   }}
                   error={getFormikError(formik, "instanceIds")}
                   help={
-                    isInstanceOptionsListPartial &&
-                    `Only the first ${INSTANCE_OPTIONS_LIMIT.toLocaleString()} of the ${pluralize(instancesCount, ["instance"], "exact")} in this script's access group are listed. Use tags to target the others.`
+                    isInstanceOptionsListPartial
+                      ? `Showing eligible instances from the first ${INSTANCE_OPTIONS_LIMIT.toLocaleString()} of the ${pluralize(instancesCount, ["instance"], "exact")} in this script's access group. Use tags to target other instances.`
+                      : !instanceOptions.length &&
+                        "There are no eligible instances in this script's access group."
                   }
                 />
               )}
+              {formik.values.queryType === "ids" &&
+                hasSelectedInstanceWithUnreportedOs && (
+                  <UnreportedOsWarning
+                    title={
+                      selectedInstanceOptions.length > 1
+                        ? MULTIPLE_INSTANCES_OS_WARNING_TITLE
+                        : undefined
+                    }
+                  />
+                )}
             </div>
           </div>
         </div>
@@ -401,25 +421,27 @@ const RunScriptForm: FC<RunScriptFormProps> = ({ script, submittedCode }) => {
         />
       )}
 
-      {isRunConfirmVisible &&
-        taggedInstancesWithScriptsFeature.length === 0 && (
-          <ConfirmationModal
-            renderInPortal
-            confirmButtonLabel="OK"
-            confirmButtonAppearance="positive"
-            onConfirm={hideRunConfirm}
-            cancelButtonProps={{ style: { display: "none" } }}
-            title="No instances to run script on"
-            close={hideRunConfirm}
-          >
-            <p className="u-margin--bottom">
-              {NO_TAGGED_FEATURED_INSTANCES_WARNING_MESSAGE} Select different
-              tags and try again.
-            </p>
-          </ConfirmationModal>
-        )}
+      {isRunConfirmVisible && eligibleTaggedInstances.length === 0 && (
+        <ConfirmationModal
+          renderInPortal
+          confirmButtonLabel="OK"
+          confirmButtonAppearance="positive"
+          onConfirm={hideRunConfirm}
+          cancelButtonProps={{ style: { display: "none" } }}
+          title={
+            isTaggedInstancesPreviewPartial
+              ? "No eligible instances in the preview"
+              : "No instances to run script on"
+          }
+          close={hideRunConfirm}
+        >
+          <p className="u-margin--bottom">
+            {noTaggedInstancesMessage} Select different tags and try again.
+          </p>
+        </ConfirmationModal>
+      )}
 
-      {isRunConfirmVisible && taggedInstancesWithScriptsFeature.length > 0 && (
+      {isRunConfirmVisible && eligibleTaggedInstances.length > 0 && (
         <ConfirmationModal
           renderInPortal
           title={`Run "${script.title}" script on ${formik.values.tags.length > 1 ? `${formik.values.tags.length} tags` : `${formik.values.tags[0]} tag`}`}
@@ -431,8 +453,7 @@ const RunScriptForm: FC<RunScriptFormProps> = ({ script, submittedCode }) => {
           confirmButtonDisabled={
             formik.isSubmitting ||
             !!taggedInstancesError ||
-            isGettingTaggedInstances ||
-            !taggedInstancesWithScriptsFeature.length
+            isGettingTaggedInstances
           }
           confirmButtonLoading={isGettingTaggedInstances}
           close={hideRunConfirm}
@@ -442,20 +463,36 @@ const RunScriptForm: FC<RunScriptFormProps> = ({ script, submittedCode }) => {
             <p className="u-margin--bottom">
               The selected {pluralize(formik.values.tags.length, ["tag"])}{" "}
               {formik.values.tags.length > 1 ? "match" : "matches"}{" "}
-              {pluralize(taggedInstancesCount, ["instance"], "exact")} that can
-              run scripts. Only{" "}
-              {taggedInstancesWithScriptsFeature.length.toLocaleString()} of
-              them are listed below.
+              {pluralize(taggedInstancesCount, ["instance"], "exact")}. The
+              preview shows{" "}
+              {pluralize(
+                eligibleTaggedInstances.length,
+                ["eligible instance"],
+                "exact",
+              )}
+              .
             </p>
           ) : (
             <p className="u-margin--bottom">
-              This script will run on the following instances, which are
-              associated with the selected{" "}
+              The following eligible instances are associated with the selected{" "}
               {pluralize(formik.values.tags.length, ["tag"])}.
             </p>
           )}
+          <p className="u-margin--bottom">
+            Running by tag targets all matching instances, not just those shown
+            here.
+          </p>
+          {hasTaggedInstanceWithUnreportedOs && (
+            <UnreportedOsWarning
+              title={
+                (taggedInstancesCount ?? taggedInstances.length) > 1
+                  ? MULTIPLE_INSTANCES_OS_WARNING_TITLE
+                  : undefined
+              }
+            />
+          )}
           <RunScriptFormInstanceList
-            instances={taggedInstancesWithScriptsFeature}
+            instances={eligibleTaggedInstances}
             tags={formik.values.tags}
           />
         </ConfirmationModal>
