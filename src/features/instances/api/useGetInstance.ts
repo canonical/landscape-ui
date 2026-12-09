@@ -13,6 +13,7 @@ export interface GetInstanceParams {
   with_network?: boolean;
   with_profiles?: boolean;
   with_alerts?: boolean;
+  with_recovery_key?: boolean;
 }
 
 export const useGetInstance = (

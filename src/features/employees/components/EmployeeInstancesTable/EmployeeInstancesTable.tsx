@@ -42,7 +42,10 @@ const EmployeeInstancesTable: FC<EmployeeInstancesTableProps> = ({
         accessor: "recovery_key",
         Header: "recovery key",
         Cell: ({ row: { original } }: CellProps<Instance>) => (
-          <RecoveryKeyStatus instanceId={original.id} />
+          <RecoveryKeyStatus
+            hasRecoveryKey={Boolean(original.has_recovery_key)}
+            recoveryKeyActivityStatus={original.recovery_key_activity_status}
+          />
         ),
       },
       {

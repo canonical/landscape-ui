@@ -1,6 +1,7 @@
 import { renderWithProviders } from "@/tests/render";
+import server from "@/tests/server";
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import EmployeeInstancesTable from "./EmployeeInstancesTable";
 import {
   instanceFailedActivityWithKey,
@@ -73,6 +74,27 @@ describe("EmployeeInstancesTable", () => {
       await within(recoveryKeyCell).findByLabelText("Recovery key warning"),
     ).toBeInTheDocument();
     expect(within(recoveryKeyCell).getByText(MASKED_VALUE)).toBeInTheDocument();
+  });
+
+  it("does not fetch recovery keys for the rows", async () => {
+    const recoveryKeyRequests: string[] = [];
+    const onRequest = ({ request }: { request: Request }) => {
+      if (request.url.includes("/recovery-key")) {
+        recoveryKeyRequests.push(request.url);
+      }
+    };
+    server.events.on("request:start", onRequest);
+    onTestFinished(() => {
+      server.events.removeListener("request:start", onRequest);
+    });
+
+    renderWithProviders(<EmployeeInstancesTable instances={instances} />);
+
+    // Queries start fetching asynchronously after mount.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(screen.getAllByText(MASKED_VALUE).length).toBeGreaterThan(0);
+    expect(recoveryKeyRequests).toEqual([]);
   });
 
   it("renders the EmptyState when instances is null", () => {

@@ -6,7 +6,6 @@ import type { Instance } from "@/types/Instance";
 import { type FC, type ReactNode } from "react";
 import { isRecoveryKeyActivityInProgress } from "../../helpers";
 import useGenerateRecoveryKey from "../../api/useGenerateRecoveryKey";
-import useGetRecoveryKey from "../../api/useGetRecoveryKey";
 
 interface RegenerateRecoveryKeyModalProps {
   readonly instance: Instance;
@@ -23,11 +22,8 @@ const RegenerateRecoveryKeyModal: FC<RegenerateRecoveryKeyModalProps> = ({
 
   const { generateRecoveryKey, isGeneratingRecoveryKey } =
     useGenerateRecoveryKey();
-  const { recoveryKeyActivityStatus, isGettingRecoveryKey } = useGetRecoveryKey(
-    instance.id,
-  );
   const isRecoveryKeyGenerationActivityInProgress =
-    isRecoveryKeyActivityInProgress(recoveryKeyActivityStatus);
+    isRecoveryKeyActivityInProgress(instance.recovery_key_activity_status);
 
   const handleRegenerateRecoveryKey = async () => {
     try {
@@ -83,7 +79,6 @@ const RegenerateRecoveryKeyModal: FC<RegenerateRecoveryKeyModalProps> = ({
       title={`Regenerate recovery key for "${instance.title}"`}
       confirmButtonLabel="Regenerate recovery key"
       confirmButtonAppearance="negative"
-      confirmButtonDisabled={isGeneratingRecoveryKey || isGettingRecoveryKey}
       confirmButtonLoading={isGeneratingRecoveryKey}
       onConfirm={handleRegenerateRecoveryKey}
       renderInPortal

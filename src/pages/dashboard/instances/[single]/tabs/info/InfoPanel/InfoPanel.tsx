@@ -20,7 +20,6 @@ import {
   InstanceRemoveFromLandscapeModal,
   RecoveryKeyStatus,
   RegenerateRecoveryKeyModal,
-  useGetRecoveryKey,
   useSanitizeInstance,
   ViewRecoveryKeyModal,
   ShutDownModal,
@@ -90,13 +89,13 @@ const InfoPanel: FC<InfoPanelProps> = ({ instance }) => {
     { id: instance.employee_id ?? 0 },
     { enabled: !!instance.employee_id },
   );
-  const { recoveryKey, recoveryKeyActivityStatus, isRecoveryKeyFetched } =
-    useGetRecoveryKey(instance.id);
+  const hasRecoveryKey = !!instance.has_recovery_key;
+  const recoveryKeyActivityStatus = instance.recovery_key_activity_status;
   const isRecoveryKeyGenerationActivityInProgress =
     isRecoveryKeyActivityInProgress(recoveryKeyActivityStatus);
   const recoveryKeyRegenerationAttemptMessage =
     getRecoveryKeyRegenerationAttemptMessage(
-      recoveryKey,
+      hasRecoveryKey,
       recoveryKeyActivityStatus,
     );
   const { getAccessGroupQuery } = useRoles();
@@ -264,12 +263,10 @@ const InfoPanel: FC<InfoPanelProps> = ({ instance }) => {
     : [];
 
   const instanceFeatures = getFeatures(instance);
-  const hasRecoveryKey = Boolean(recoveryKey);
   const shouldShowRecoveryKeyWarningInLabel = Boolean(
     recoveryKeyRegenerationAttemptMessage,
   );
-  const shouldShowRecoveryKeyActions =
-    isRecoveryKeyFetched && instanceFeatures.recoveryKey;
+  const shouldShowRecoveryKeyActions = instanceFeatures.recoveryKey;
   const shouldShowGenerateRecoveryKey =
     shouldShowRecoveryKeyActions &&
     !hasRecoveryKey &&
@@ -478,7 +475,8 @@ const InfoPanel: FC<InfoPanelProps> = ({ instance }) => {
                 }
                 value={
                   <RecoveryKeyStatus
-                    instanceId={instance.id}
+                    hasRecoveryKey={hasRecoveryKey}
+                    recoveryKeyActivityStatus={recoveryKeyActivityStatus}
                     showWarningTooltip={false}
                   />
                 }

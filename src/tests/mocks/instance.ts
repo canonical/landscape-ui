@@ -515,6 +515,8 @@ const recoveryKeyInstance: Instance = {
   archived: false,
   registered_at: "2023-11-29T18:29:25Z",
   has_release_upgrades: false,
+  has_recovery_key: false,
+  recovery_key_activity_status: null,
 };
 
 export const instanceNoActivityNoKey: Instance = {
@@ -529,6 +531,8 @@ export const instanceActivityWithKey: Instance = {
   id: 501,
   title: "Activity With Key",
   hostname: "activity-with-key",
+  has_recovery_key: true,
+  recovery_key_activity_status: "undelivered",
 };
 
 export const instanceNoActivityWithKey: Instance = {
@@ -536,6 +540,7 @@ export const instanceNoActivityWithKey: Instance = {
   id: 502,
   title: "No Activity With Key",
   hostname: "no-activity-with-key",
+  has_recovery_key: true,
 };
 
 export const instanceActivityNoKey: Instance = {
@@ -543,6 +548,7 @@ export const instanceActivityNoKey: Instance = {
   id: 503,
   title: "Activity No Key",
   hostname: "activity-no-key",
+  recovery_key_activity_status: "delivered",
 };
 
 export const instanceFailedActivityWithKey: Instance = {
@@ -550,6 +556,8 @@ export const instanceFailedActivityWithKey: Instance = {
   id: 504,
   title: "Failed Activity With Key",
   hostname: "failed-activity-with-key",
+  has_recovery_key: true,
+  recovery_key_activity_status: "failed",
 };
 
 export const instanceCanceledActivityWithKey: Instance = {
@@ -557,6 +565,8 @@ export const instanceCanceledActivityWithKey: Instance = {
   id: 505,
   title: "Canceled Activity With Key",
   hostname: "canceled-activity-with-key",
+  has_recovery_key: true,
+  recovery_key_activity_status: "canceled",
 };
 
 export const instanceFailedActivityNoKey: Instance = {
@@ -564,6 +574,7 @@ export const instanceFailedActivityNoKey: Instance = {
   id: 506,
   title: "Failed Activity No Key",
   hostname: "failed-activity-no-key",
+  recovery_key_activity_status: "failed",
 };
 
 export const instanceCanceledActivityNoKey: Instance = {
@@ -571,6 +582,7 @@ export const instanceCanceledActivityNoKey: Instance = {
   id: 507,
   title: "Canceled Activity No Key",
   hostname: "canceled-activity-no-key",
+  recovery_key_activity_status: "canceled",
 };
 
 export const securityPocketInstance: Instance = {

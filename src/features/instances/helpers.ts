@@ -31,12 +31,11 @@ export const shouldShowRecoveryKeyActivityStatus = (
 };
 
 export const getRecoveryKeyRegenerationAttemptMessage = (
-  recoveryKey: string | null = null,
-  activityStatus: RecoveryKeyActivityStatus,
+  hasRecoveryKey: boolean,
+  activityStatus?: RecoveryKeyActivityStatus | null,
 ): string | null => {
-  const shouldShowRecoveryKeyRegenerationAttemptMessage = Boolean(
-    recoveryKey && isRecoveryKeyActivityFailedOrCanceled(activityStatus),
-  );
+  const shouldShowRecoveryKeyRegenerationAttemptMessage =
+    hasRecoveryKey && isRecoveryKeyActivityFailedOrCanceled(activityStatus);
 
   if (!shouldShowRecoveryKeyRegenerationAttemptMessage || !activityStatus) {
     return null;
