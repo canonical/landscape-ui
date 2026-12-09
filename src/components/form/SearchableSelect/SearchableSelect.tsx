@@ -2,6 +2,7 @@ import type { CustomSelectProps } from "@canonical/react-components";
 import { CustomSelect } from "@canonical/react-components";
 import type { FormikProps, FormikValues } from "formik";
 import { getFormikError } from "@/utils/formikErrors";
+import styles from "./SearchableSelect.module.scss";
 
 // limit `name` to a key corresponding to a formik field of type string
 type StringFieldName<Values> = {
@@ -28,9 +29,10 @@ const SearchableSelect = <Values extends FormikValues>({
   const value = formik.values[name];
 
   const handleChange = (selectedValue: string): void => {
-    void formik.setFieldValue(name, selectedValue);
-    void formik.setFieldTouched(name, true);
-    void onValueChange?.(selectedValue);
+    void formik.setFieldValue(name, selectedValue).then(() => {
+      void formik.setFieldTouched(name, true, false);
+      void onValueChange?.(selectedValue);
+    });
   };
 
   return (
@@ -41,6 +43,7 @@ const SearchableSelect = <Values extends FormikValues>({
       error={error ?? getFormikError(formik, name)}
       onChange={handleChange}
       searchable="auto"
+      dropdownClassName={styles.dropdown}
     />
   );
 };
