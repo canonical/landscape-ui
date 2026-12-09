@@ -90,10 +90,9 @@ describe("EmployeeInstancesTable", () => {
 
     renderWithProviders(<EmployeeInstancesTable instances={instances} />);
 
-    // Queries start fetching asynchronously after mount.
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    const maskedValues = await screen.findAllByText(MASKED_VALUE);
 
-    expect(screen.getAllByText(MASKED_VALUE).length).toBeGreaterThan(0);
+    expect(maskedValues.length).toBeGreaterThan(0);
     expect(recoveryKeyRequests).toEqual([]);
   });
 
