@@ -111,7 +111,7 @@ const ImportRepositoryPackagesSidePanel: FC = () => {
         validateOnly: true,
       });
 
-      setOperationName(data.name ?? "");
+      setOperationName(data.name);
     } catch (error) {
       debug(error);
     }

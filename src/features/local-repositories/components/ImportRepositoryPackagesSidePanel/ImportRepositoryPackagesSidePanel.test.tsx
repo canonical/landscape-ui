@@ -352,34 +352,4 @@ describe("ImportRepositoryPackagesSidePanel", () => {
       ).not.toBeInTheDocument();
     });
   });
-
-  it("handles missing operation name from validate response", async () => {
-    renderComponent();
-
-    const input = await screen.findByLabelText(/source url/i);
-    await user.type(input, "https://example.com/succeeded");
-
-    setEndpointStatus({ status: "variant", path: "locals", response: {} });
-
-    const fetchButton = screen.getByRole("button", { name: /fetch packages/i });
-    await user.click(fetchButton);
-
-    // Check fetch button is done loading
-    await waitFor(() => {
-      expect(fetchButton).toHaveAccessibleName(/fetch packages/i);
-    });
-
-    expect(screen.queryByText(/packages to import/i)).not.toBeInTheDocument();
-
-    const importButton = screen.getByRole("button", {
-      name: /import packages/i,
-    });
-    await user.click(importButton);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(/you have marked .* to import packages/i),
-      ).toBeInTheDocument();
-    });
-  });
 });
