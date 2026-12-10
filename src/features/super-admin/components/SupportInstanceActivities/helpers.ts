@@ -9,7 +9,7 @@ interface ActivityFilters {
 /** The activities query for the instance `instanceId`, narrowed by `filters`. */
 export const getActivitiesQuery = (
   instanceId: number,
-  { query, status, type, fromDate, toDate }: ActivityFilters,
+  { query, status, type, fromDate, toDate }: Partial<ActivityFilters> = {},
 ): string =>
   [
     `computer:id:${instanceId}`,
@@ -21,7 +21,3 @@ export const getActivitiesQuery = (
   ]
     .filter(Boolean)
     .join(" ");
-
-/** Whether any of `filters` narrows the list. */
-export const isFiltering = (filters: ActivityFilters): boolean =>
-  Object.values(filters).some(Boolean);

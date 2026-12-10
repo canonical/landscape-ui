@@ -1,13 +1,20 @@
 import LoadingState from "@/components/layout/LoadingState";
 import { TablePagination } from "@/components/layout/TablePagination";
-import { ActivitiesEmptyState } from "@/features/activities";
+import {
+  ActivitiesEmptyState,
+  ACTIVITY_STATUS_OPTIONS,
+} from "@/features/activities";
+import useSetDynamicFilterValidation from "@/hooks/useDynamicFilterValidation";
 import usePageParams from "@/hooks/usePageParams";
+import { Notification } from "@canonical/react-components";
 import type { FC } from "react";
 import { useGetStaffActivities } from "../../api";
 import type { SupportInstanceTabProps } from "../../types";
-import { getActivitiesQuery, isFiltering } from "./helpers";
+import { getActivitiesQuery } from "./helpers";
 import SupportInstanceActivitiesHeader from "./SupportInstanceActivitiesHeader";
 import SupportInstanceActivitiesList from "./SupportInstanceActivitiesList";
+
+const STATUS_VALUES = ACTIVITY_STATUS_OPTIONS.map(({ value }) => value);
 
 /** The Activities tab of an instance in a support session: read-only. */
 const SupportInstanceActivities: FC<SupportInstanceTabProps> = ({
@@ -17,7 +24,7 @@ const SupportInstanceActivities: FC<SupportInstanceTabProps> = ({
   const { query, status, type, fromDate, toDate, currentPage, pageSize } =
     usePageParams();
 
-  const filters = { query, status, type, fromDate, toDate };
+  useSetDynamicFilterValidation("status", STATUS_VALUES);
 
   const {
     staffActivities,
@@ -25,20 +32,47 @@ const SupportInstanceActivities: FC<SupportInstanceTabProps> = ({
     staffActivitiesError,
     isGettingStaffActivities,
   } = useGetStaffActivities(name, {
-    query: getActivitiesQuery(instance.id, filters),
+    query: getActivitiesQuery(instance.id, {
+      query,
+      status,
+      type,
+      fromDate,
+      toDate,
+    }),
     limit: pageSize,
     offset: (currentPage - 1) * pageSize,
   });
 
-  if (staffActivitiesError) {
-    throw staffActivitiesError;
+  // Tells an instance without activities from a search that finds none.
+  const {
+    staffActivitiesCount: unfilteredActivitiesCount,
+    staffActivitiesError: unfilteredActivitiesError,
+    isGettingStaffActivities: isGettingUnfilteredActivities,
+  } = useGetStaffActivities(name, {
+    query: getActivitiesQuery(instance.id),
+    limit: pageSize,
+    offset: 0,
+  });
+
+  // A failed request keeps the search and filters, so the query that failed
+  // can be changed.
+  if (staffActivitiesError || unfilteredActivitiesError) {
+    return (
+      <>
+        <SupportInstanceActivitiesHeader name={name} />
+        <Notification
+          severity="negative"
+          title="Could not load the activities"
+        />
+      </>
+    );
   }
 
-  if (
-    !isGettingStaffActivities &&
-    !staffActivitiesCount &&
-    !isFiltering(filters)
-  ) {
+  if (isGettingUnfilteredActivities) {
+    return <LoadingState />;
+  }
+
+  if (!unfilteredActivitiesCount) {
     return <ActivitiesEmptyState />;
   }
 

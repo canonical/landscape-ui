@@ -9,19 +9,16 @@ import { setStaffGlobalRoles } from "@/tests/server/handlers/staffAccounts";
 import { ErrorBoundary } from "@sentry/react";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
-import { getActivitiesQuery, isFiltering } from "./helpers";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it } from "vitest";
+import { getActivitiesQuery } from "./helpers";
 import SupportInstanceActivities from "./SupportInstanceActivities";
 
 const ACME = "acme";
+const LIST_URL = `${API_URL}accounts/${ACME}/activities`;
 
-const NO_FILTERS = {
-  query: "",
-  status: "",
-  type: "",
-  fromDate: "",
-  toDate: "",
-};
+const getSearchQuery = (request: Request) =>
+  new URL(request.url).searchParams.get("query") ?? "";
 
 // The instance the activity fixtures belong to.
 const instanceActivities = activities.filter(
@@ -127,6 +124,38 @@ describe("SupportInstanceActivities", () => {
     });
   });
 
+  it("leaves the instance term out of the search help", async () => {
+    renderActivities();
+
+    await screen.findByRole("button", { name: activity.summary });
+    await user.click(screen.getByRole("button", { name: /help/i }));
+
+    const help = screen.getByRole("dialog", { name: /search help/i });
+
+    expect(help).toHaveTextContent("id:<activity_id>");
+    expect(help).not.toHaveTextContent("computer:<criteria>");
+  });
+
+  it("drops a status that is not one of the filter's", async () => {
+    renderActivities(windowsInstance, "?status=bogus");
+
+    await screen.findByRole("button", { name: activity.summary });
+
+    await waitFor(() => {
+      expect(getLocationDisplay()).not.toHaveTextContent("status=bogus");
+    });
+  });
+
+  it("shows nothing but the loading state until the first response", async () => {
+    renderActivities();
+
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+
+    await screen.findByRole("button", { name: activity.summary });
+
+    expect(screen.getByRole("searchbox")).toBeInTheDocument();
+  });
+
   it("says so when the instance has no activities", async () => {
     setEndpointStatus({ status: "empty", path: "activities" });
 
@@ -137,7 +166,13 @@ describe("SupportInstanceActivities", () => {
   });
 
   it("keeps the filters when a search finds nothing", async () => {
-    setEndpointStatus({ status: "empty", path: "activities" });
+    server.use(
+      http.get(LIST_URL, ({ request }) =>
+        getSearchQuery(request).includes("nothing")
+          ? HttpResponse.json({ count: 0, results: [] })
+          : undefined,
+      ),
+    );
 
     renderActivities(windowsInstance, "?query=nothing");
 
@@ -149,19 +184,53 @@ describe("SupportInstanceActivities", () => {
     expect(screen.getByRole("searchbox")).toHaveValue("nothing");
   });
 
-  it("surfaces a failed list request", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  it("keeps the search when the list request fails", async () => {
     setEndpointStatus({ status: "error", path: "activities" });
 
     renderActivities();
 
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Could not load the activities"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
+  });
+
+  it("recovers once a search the API rejects is cleared", async () => {
+    server.use(
+      http.get(LIST_URL, ({ request }) =>
+        getSearchQuery(request).includes("boom")
+          ? HttpResponse.json(
+              { error: "InvalidQueryError", message: "Invalid query" },
+              { status: 400 },
+            )
+          : undefined,
+      ),
+    );
+
+    renderActivities(windowsInstance, "?query=boom");
+
+    expect(
+      await screen.findByText("Could not load the activities"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toHaveValue("boom");
+
+    await user.click(
+      screen.getByRole("button", { name: /clear search field/i }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: activity.summary }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Could not load the activities"),
+    ).not.toBeInTheDocument();
   });
 });
 
 describe("getActivitiesQuery", () => {
   it("is the instance alone without filters", () => {
-    expect(getActivitiesQuery(1, NO_FILTERS)).toBe("computer:id:1");
+    expect(getActivitiesQuery(1)).toBe("computer:id:1");
   });
 
   it("adds each filter as a search term", () => {
@@ -176,12 +245,5 @@ describe("getActivitiesQuery", () => {
     ).toBe(
       "computer:id:1 creator:jane@example.com status:failed created-after:2024-01-01 created-before:2024-02-01 type:RebootRequest",
     );
-  });
-});
-
-describe("isFiltering", () => {
-  it("is false without filters and true with any", () => {
-    expect(isFiltering(NO_FILTERS)).toBe(false);
-    expect(isFiltering({ ...NO_FILTERS, status: "failed" })).toBe(true);
   });
 });
