@@ -1,10 +1,13 @@
 @import "vanilla-framework/scss/settings_spacing";
 
-// TEMPORARY (pragma-tabs-slot): mirrors the upstream `.tabs-link > .slot`
-// styles. Delete with `TabSlotShim.tsx`.
-.slot {
-  align-items: center;
-  display: inline-flex;
-  flex: 0 0 auto;
-  margin-inline-start: $sp-small;
+/* TEMPORARY (pragma-tabs-slot): mirrors the upstream `.tabs-link > .slot`
+   styles inside Pragma territory, so it sits in `@layer app` above Pragma's
+   layers. Delete with `TabSlotShim.tsx`. */
+@layer app {
+  .slot {
+    align-items: center;
+    display: inline-flex;
+    flex: 0 0 auto;
+    margin-inline-start: $sp-small;
+  }
 }

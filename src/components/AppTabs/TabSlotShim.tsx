@@ -8,9 +8,11 @@
  * Once a `@canonical/react-ds-global` release with `TabItem.slot` is installed:
  * 1. Delete this file and `TabSlotShim.module.scss`.
  * 2. In `AppTabs.tsx`, remove `<TabSlotsProvider>` and pass `slot` in the
- *    `navigationRoot` items.
+ *    `navigationRoot` items (keep `ds-permeable` around any Vanilla slot
+ *    content such as `<LoadingState inline />` until migrated to Pragma).
  * 3. In `TabLink.tsx`, render `children` instead of `useLabelWithSlot(children)`.
  */
+import classNames from "classnames";
 import type { FC, ReactNode } from "react";
 import { createContext, use } from "react";
 import classes from "./TabSlotShim.module.scss";
@@ -44,7 +46,7 @@ export const useLabelWithSlot = (label: ReactNode): ReactNode => {
   return slot ? (
     <>
       {label}
-      <span className={classes.slot}>{slot}</span>
+      <span className={classNames(classes.slot, "ds-permeable")}>{slot}</span>
     </>
   ) : (
     label

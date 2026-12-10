@@ -65,7 +65,6 @@ const AppTabs = <Id extends string>({
         <TabSlotsProvider items={items}>
           <Tabs
             aria-label={ariaLabel}
-            className={classes.tabs}
             LinkComponent={TabLink}
             currentUrl={activeId && hrefs.get(activeId)}
             navigationRoot={{
