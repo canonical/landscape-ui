@@ -1,9 +1,10 @@
+import SearchableSelect from "@/components/form/SearchableSelect";
 import SidePanelFormButtons from "@/components/form/SidePanelFormButtons";
 import Blocks from "@/components/layout/Blocks";
 import useDebug from "@/hooks/useDebug";
 import usePageParams from "@/hooks/usePageParams";
 import { getFormikError } from "@/utils/formikErrors";
-import { Form, Input, Select, Textarea } from "@canonical/react-components";
+import { Form, Input, Textarea } from "@canonical/react-components";
 import { useFormik } from "formik";
 import { useMemo, type FC } from "react";
 import useNotify from "@/hooks/useNotify";
@@ -102,12 +103,13 @@ const PublishRepositoryNewForm: FC<PublishRepositoryNewFormProps> = ({
             {...formik.getFieldProps("name")}
           />
 
-          <Select
+          <SearchableSelect
             label="Publication target"
             required
+            formik={formik}
+            name="publicationTarget"
             options={publicationTargetOptions}
-            error={getFormikError(formik, "publicationTarget")}
-            {...formik.getFieldProps("publicationTarget")}
+            searchPlaceholder="Search publication targets"
           />
 
           <Textarea

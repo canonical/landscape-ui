@@ -10,13 +10,16 @@ const CreateScriptForm = lazy(
 );
 
 const NoScriptsEmptyState: FC = () => {
-  const { setSidePanelContent } = useSidePanel();
+  const { setSidePanelContent, closeSidePanel } = useSidePanel();
 
   const addScript = () => {
     setSidePanelContent(
       "Add script",
       <Suspense fallback={<LoadingState />}>
-        <CreateScriptForm />
+        <CreateScriptForm
+          onSuccess={closeSidePanel}
+          onCancel={closeSidePanel}
+        />
       </Suspense>,
     );
   };

@@ -1,3 +1,4 @@
+import SearchableSelect from "@/components/form/SearchableSelect";
 import SidePanelFormButtons from "@/components/form/SidePanelFormButtons";
 import Blocks from "@/components/layout/Blocks";
 import useDebug from "@/hooks/useDebug";
@@ -7,7 +8,6 @@ import {
   Form,
   Input,
   type MultiSelectItem,
-  Select,
   Textarea,
   Notification,
 } from "@canonical/react-components";
@@ -100,7 +100,6 @@ const PublishMirrorNewForm: FC<PublishMirrorNewFormProps> = ({
       publicationTargets.map(({ displayName, name }) => ({
         label: displayName,
         value: name ?? "",
-        disabled: !name,
       })),
     [publicationTargets],
   );
@@ -132,12 +131,13 @@ const PublishMirrorNewForm: FC<PublishMirrorNewFormProps> = ({
             {...formik.getFieldProps("name")}
           />
 
-          <Select
+          <SearchableSelect
             label="Publication target"
             required
+            formik={formik}
+            name="publicationTarget"
             options={publicationTargetOptions}
-            error={getFormikError(formik, "publicationTarget")}
-            {...formik.getFieldProps("publicationTarget")}
+            searchPlaceholder="Search publication targets"
           />
 
           {mirror.preserveSignatures ? (

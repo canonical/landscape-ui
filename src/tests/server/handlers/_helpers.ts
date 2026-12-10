@@ -142,13 +142,19 @@ export const parseArray = (paramValue: string | null): string[] => {
   }
 };
 
+export const parseDisplayNameFilter = (filter: string | null): string => {
+  const match = filter?.match(/^display_name="\*?(.*?)\*?"$/);
+  if (!match) return "";
+
+  const [, inner = ""] = match;
+  return JSON.parse(`"${inner}"`) as string;
+};
+
 export const getDebArchivePaginationParams = (requestUrl: string) => {
   const { searchParams } = new URL(requestUrl);
   const pageSize = parseInt(searchParams.get("pageSize") ?? "20", 10);
   const pageToken = parseInt(searchParams.get("pageToken") ?? "0", 10) || 0;
-  const search =
-    searchParams.get("filter")?.split("=").pop()?.replaceAll(/"|\*/gm, "") ??
-    "";
+  const search = parseDisplayNameFilter(searchParams.get("filter"));
 
   return {
     pageSize,
@@ -168,7 +174,7 @@ export const getDebArchivePaginatedResponse = <
   const paginatedData = data
     .filter(({ displayName }) => {
       if (!search) return true;
-      return displayName.startsWith(search ?? "");
+      return displayName.includes(search ?? "");
     })
     .slice(pageToken, pageToken + pageSize);
 

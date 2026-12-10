@@ -1,19 +1,45 @@
+import SidePanel from "@/components/layout/SidePanel";
 import { setEndpointStatus } from "@/tests/controllers/controller";
-import { scriptVersion } from "@/tests/mocks/script";
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
+import { detailedScriptsData, scriptVersion } from "@/tests/mocks/script";
 import { renderWithProviders } from "@/tests/render";
+import { ErrorBoundary } from "@sentry/react";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ComponentProps } from "react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { Suspense } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getAuthorInfo } from "../../helpers";
 import ScriptVersionHistoryDetails from "./ScriptVersionHistoryDetails";
 
-const props: ComponentProps<typeof ScriptVersionHistoryDetails> = {
-  scriptId: scriptVersion.id,
-  scriptVersion: scriptVersion,
-  isArchived: false,
-  goBack: vi.fn(),
-};
+const activeScript = detailedScriptsData.find(
+  ({ status }) => status === "ACTIVE",
+);
+
+const archivedScript = detailedScriptsData.find(
+  ({ status }) => status === "ARCHIVED",
+);
+
+const renderComponent = (
+  scriptId = activeScript?.id,
+  search = `&version=${scriptVersion.version_number}`,
+  onReturnToVersionHistory?: () => void,
+) =>
+  renderWithProviders(
+    <>
+      <ErrorBoundary
+        fallback={({ error }) => <p>{`Panel error: ${String(error)}`}</p>}
+      >
+        <Suspense fallback={<SidePanel.LoadingState />}>
+          <ScriptVersionHistoryDetails
+            onReturnToVersionHistory={onReturnToVersionHistory}
+          />
+        </Suspense>
+      </ErrorBoundary>
+      <LocationDisplay />
+    </>,
+    undefined,
+    `/scripts?tab=scripts&sidePath=view,version&name=${scriptId}${search}`,
+  );
 
 describe("Script Version History Details", () => {
   const user = userEvent.setup();
@@ -22,139 +48,152 @@ describe("Script Version History Details", () => {
     setEndpointStatus("default");
   });
 
+  assert(activeScript);
+  assert(archivedScript);
+
   it("should render script version history details", async () => {
-    renderWithProviders(<ScriptVersionHistoryDetails {...props} />);
+    renderComponent();
+
+    expect(
+      await screen.findByRole("heading", { name: scriptVersion.title }),
+    ).toBeInTheDocument();
 
     expect(
       screen.getByText(
         getAuthorInfo({
-          author: props.scriptVersion.created_by.name,
-          date: props.scriptVersion.created_at,
+          author: scriptVersion.created_by.name,
+          date: scriptVersion.created_at,
         }),
       ),
     ).toBeInTheDocument();
 
-    const codeBlock = await screen.findByText("Code");
-    expect(codeBlock).toBeInTheDocument();
-
+    expect(screen.getByText("Code")).toBeInTheDocument();
     expect(
-      screen.getByText(`#!${props.scriptVersion.interpreter}`),
+      screen.getByText(`#!${scriptVersion.interpreter}`),
     ).toBeInTheDocument();
-    expect(screen.getByText(props.scriptVersion.code)).toBeInTheDocument();
+    expect(screen.getByText(scriptVersion.code)).toBeInTheDocument();
 
     expect(
       screen.getByRole("button", { name: /use as new version/i }),
     ).toBeInTheDocument();
-
     expect(screen.getByRole("button", { name: /back/i })).toBeInTheDocument();
   });
 
   it("should not render edit button if archived", async () => {
-    renderWithProviders(
-      <ScriptVersionHistoryDetails {...props} isArchived={true} />,
-    );
+    renderComponent(archivedScript.id);
 
+    expect(
+      await screen.findByRole("button", { name: /back/i }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /use as new version/i }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /back/i })).toBeInTheDocument();
   });
 
   it("should open modal", async () => {
-    renderWithProviders(<ScriptVersionHistoryDetails {...props} />);
+    renderComponent();
 
-    const actionButton = screen.getByRole("button", {
+    const actionButton = await screen.findByRole("button", {
       name: /use as new version/i,
     });
-
-    expect(actionButton).toBeInTheDocument();
-
     await user.click(actionButton);
 
     const modal = await screen.findByRole("dialog");
-    expect(modal).toBeInTheDocument();
-
     expect(
-      screen.getByRole("button", { name: /submit new version/i }),
+      within(modal).getByRole("button", { name: /submit new version/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
+      within(modal).getByText(
         /all future script runs will be done using the latest version of the code./i,
       ),
     ).toBeInTheDocument();
 
-    const modalCancelButton = within(modal).getByRole("button", {
-      name: /cancel/i,
-    });
-    await user.click(modalCancelButton);
+    await user.click(within(modal).getByRole("button", { name: /cancel/i }));
     expect(modal).not.toBeInTheDocument();
   });
 
-  it("should confirm and submit new version", async () => {
-    renderWithProviders(<ScriptVersionHistoryDetails {...props} />);
-
-    const actionButton = await screen.findByRole("button", {
-      name: /use as new version/i,
-    });
-
-    await user.click(actionButton);
-
-    const confirmButton = await screen.findByRole("button", {
-      name: /submit new version/i,
-    });
-    await user.click(confirmButton);
-
-    // After success, goBack should be called
-  });
-
-  it("should call goBack when Back button is clicked", async () => {
-    const goBack = vi.fn();
-    renderWithProviders(
-      <ScriptVersionHistoryDetails {...props} goBack={goBack} />,
+  it("should return to the version history tab after submitting a new version", async () => {
+    const onReturnToVersionHistory = vi.fn();
+    renderComponent(
+      activeScript.id,
+      `&version=${scriptVersion.version_number}`,
+      onReturnToVersionHistory,
     );
 
-    const backButton = screen.getByRole("button", { name: /back/i });
-    await user.click(backButton);
+    await user.click(
+      await screen.findByRole("button", { name: /use as new version/i }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /submit new version/i }),
+    );
 
-    expect(goBack).toHaveBeenCalledOnce();
+    await waitFor(() => {
+      expect(getLocationDisplay()).toHaveTextContent(
+        `/scripts?tab=scripts&sidePath=view&name=${activeScript.id}`,
+      );
+    });
+    expect(getLocationDisplay()).not.toHaveTextContent("version=");
+    expect(onReturnToVersionHistory).toHaveBeenCalledOnce();
   });
 
-  it("should not call goBack when version is not loaded on submit", async () => {
+  it("should return to the version history tab when Back button is clicked", async () => {
+    const onReturnToVersionHistory = vi.fn();
+    renderComponent(
+      activeScript.id,
+      `&version=${scriptVersion.version_number}`,
+      onReturnToVersionHistory,
+    );
+
+    await user.click(await screen.findByRole("button", { name: /back/i }));
+
+    expect(getLocationDisplay()).toHaveTextContent(
+      `/scripts?tab=scripts&sidePath=view&name=${activeScript.id}`,
+    );
+    expect(getLocationDisplay()).not.toHaveTextContent("version=");
+    expect(onReturnToVersionHistory).toHaveBeenCalledOnce();
+  });
+
+  it("should throw when the version cannot be loaded", async () => {
     setEndpointStatus({ status: "error", path: "scripts/versions/detail" });
-    const goBack = vi.fn();
-    renderWithProviders(
-      <ScriptVersionHistoryDetails {...props} goBack={goBack} />,
-    );
 
-    const actionButton = screen.getByRole("button", {
-      name: /use as new version/i,
-    });
-    await user.click(actionButton);
+    renderComponent();
 
-    const confirmButton = await screen.findByRole("button", {
-      name: /submit new version/i,
-    });
-    await user.click(confirmButton);
+    expect(
+      await screen.findByText(/^Panel error: .*status code 500/, undefined, {
+        timeout: 10000,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /use as new version/i }),
+    ).not.toBeInTheDocument();
+  });
 
-    expect(goBack).not.toHaveBeenCalled();
+  it("should throw when the version is missing from the URL", async () => {
+    renderComponent(activeScript.id, "");
+
+    expect(
+      await screen.findByText(
+        "Panel error: Error: Script version not specified",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("should handle error when submitting new version", async () => {
     setEndpointStatus({ status: "error", path: "EditScript" });
-    renderWithProviders(<ScriptVersionHistoryDetails {...props} />);
+    renderComponent();
 
-    const actionButton = await screen.findByRole("button", {
-      name: /use as new version/i,
-    });
-    await user.click(actionButton);
-
-    const confirmButton = await screen.findByRole("button", {
-      name: /submit new version/i,
-    });
-    await user.click(confirmButton);
+    await user.click(
+      await screen.findByRole("button", { name: /use as new version/i }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /submit new version/i }),
+    );
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
+    expect(getLocationDisplay()).toHaveTextContent(
+      `sidePath=view,version&name=${activeScript.id}&version=1`,
+    );
   });
 });

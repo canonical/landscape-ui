@@ -35,9 +35,6 @@ import { DEB_MANAGEMENT_INSTANCE_LIMIT } from "@/features/packages";
 const RunInstanceScriptForm = lazy(
   async () => import("@/features/scripts/components/RunInstanceScriptForm"),
 );
-const Upgrades = lazy(
-  async () => import("@/features/upgrades/components/Upgrades"),
-);
 const PackagesUpgradeForm = lazy(
   async () => import("@/features/packages/components/PackagesUpgradeForm"),
 );
@@ -71,7 +68,8 @@ const InstancesPageActions = memo(function InstancesPageActions({
 }: InstancesPageActionsProps) {
   const { isFeatureEnabled } = useAuth();
   const { setSidePanelContent } = useSidePanel();
-  const { createSidePathPusher, lastSidePathSegment } = usePageParams();
+  const { createPageParamsSetter, createSidePathPusher, lastSidePathSegment } =
+    usePageParams();
   const menuPosition = useMediaQuery(`(min-width: ${BREAKPOINT_PX.xl}px)`)
     ? "left"
     : "right";
@@ -159,15 +157,9 @@ const InstancesPageActions = memo(function InstancesPageActions({
     );
   };
 
-  const handleUpgradesRequest = () => {
-    setSidePanelContent(
-      "Upgrades",
-      <Suspense fallback={<LoadingState />}>
-        <Upgrades selectedInstances={selectedInstances} />
-      </Suspense>,
-      "large",
-    );
-  };
+  const handleUpgradesRequest = createPageParamsSetter({
+    sidePath: ["upgrades"],
+  });
 
   const handleDistributionUpgradesRequest = () => {
     setSidePanelContent(

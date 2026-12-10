@@ -1,14 +1,19 @@
 import { API_URL } from "@/constants";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { expectLoadingState } from "@/tests/helpers";
-import { scripts } from "@/tests/mocks/script";
+import {
+  detailedScriptsData,
+  scripts,
+  scriptVersion,
+} from "@/tests/mocks/script";
 import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
 import { useQueryClient } from "@tanstack/react-query";
 import { screen, waitFor } from "@testing-library/react";
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 import ScriptsContainer from "./ScriptsContainer";
 
 describe("Scripts Empty State", () => {
@@ -491,5 +496,98 @@ describe("All-status scripts count", () => {
     expect(requests[1]?.searchParams.get("script_type")).toBe("v2");
     expect(requests[1]?.searchParams.get("limit")).toBe("0");
     expect(requests[1]?.searchParams.get("offset")).toBe("0");
+  });
+});
+
+describe("Scripts side panel", () => {
+  const user = userEvent.setup();
+  const activeScript = detailedScriptsData.find(
+    ({ status }) => status === "ACTIVE",
+  );
+
+  beforeEach(() => {
+    setEndpointStatus("default");
+  });
+
+  assert(activeScript);
+
+  const renderAt = (search: string) =>
+    renderWithProviders(
+      <>
+        <ScriptsContainer />
+        <LocationDisplay />
+      </>,
+      undefined,
+      `/scripts?tab=scripts&${search}`,
+    );
+
+  it("restores a nested edit form from the URL and goes back to details", async () => {
+    renderAt(`sidePath=view,edit&name=${activeScript.id}`);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: `Edit "${activeScript.title}" script`,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/^title$/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^back$/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: activeScript.title }),
+    ).toBeInTheDocument();
+    expect(getLocationDisplay()).toHaveTextContent(
+      `sidePath=view&name=${activeScript.id}`,
+    );
+  });
+
+  it.each([
+    ["Back", /^back$/i],
+    ["Cancel", /^cancel$/i],
+    ["Close", /close/i],
+  ])(
+    "restores a script version from the URL and returns to the version history tab via %s",
+    async (_label, buttonName) => {
+      renderAt(
+        `sidePath=view,version&name=${activeScript.id}&version=${scriptVersion.version_number}`,
+      );
+
+      expect(
+        await screen.findByRole("heading", { name: scriptVersion.title }),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: buttonName }));
+
+      expect(
+        await screen.findByRole("tab", { name: "Version history" }),
+      ).toHaveAttribute("aria-selected", "true");
+      expect(getLocationDisplay()).toHaveTextContent(
+        `sidePath=view&name=${activeScript.id}`,
+      );
+      expect(getLocationDisplay()).not.toHaveTextContent("version=");
+    },
+  );
+
+  it("resets back to the Info tab after closing and reopening a script", async () => {
+    renderAt(
+      `sidePath=view,version&name=${activeScript.id}&version=${scriptVersion.version_number}`,
+    );
+
+    await user.click(await screen.findByRole("button", { name: /^back$/i }));
+    expect(
+      await screen.findByRole("tab", { name: "Version history" }),
+    ).toHaveAttribute("aria-selected", "true");
+
+    await user.click(screen.getByRole("button", { name: /close/i }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: `Show details of script ${activeScript.title}`,
+      }),
+    );
+
+    expect(await screen.findByRole("tab", { name: "Info" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 });

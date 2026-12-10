@@ -3,7 +3,7 @@ import SidePanelFormButtons from "@/components/form/SidePanelFormButtons";
 import useAuth from "@/hooks/useAuth";
 import useDebug from "@/hooks/useDebug";
 import useNotify from "@/hooks/useNotify";
-import useSidePanel from "@/hooks/useSidePanel";
+import usePageParams from "@/hooks/usePageParams";
 import type { ApiError } from "@/types/api/ApiError";
 import { getFormikError } from "@/utils/formikErrors";
 import { Button, Form, Icon, Input } from "@canonical/react-components";
@@ -34,10 +34,9 @@ import {
 
 interface EditScriptFormProps {
   readonly script: Script;
-  readonly onBack?: () => void;
 }
 
-const EditScriptForm: FC<EditScriptFormProps> = ({ script, onBack }) => {
+const EditScriptForm: FC<EditScriptFormProps> = ({ script }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [titleFocusRequest, setTitleFocusRequest] = useState(0);
@@ -55,7 +54,8 @@ const EditScriptForm: FC<EditScriptFormProps> = ({ script, onBack }) => {
     setFalse: closeModal,
   } = useBoolean();
 
-  const { closeSidePanel } = useSidePanel();
+  const { sidePath, popSidePath, popSidePathUntilClear, closeSidePanel } =
+    usePageParams();
   const { isFeatureEnabled } = useAuth();
   const debug = useDebug();
   const { notify } = useNotify();
@@ -243,8 +243,9 @@ const EditScriptForm: FC<EditScriptFormProps> = ({ script, onBack }) => {
 
       <SidePanelFormButtons
         onSubmit={requestSubmit}
-        hasBackButton={!!onBack}
-        onBackButtonPress={onBack}
+        hasBackButton={sidePath.length > 1}
+        onBackButtonPress={popSidePath}
+        onCancel={popSidePathUntilClear}
         submitButtonText="Submit new version"
       />
 

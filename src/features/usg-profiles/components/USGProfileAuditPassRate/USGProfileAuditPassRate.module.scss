@@ -55,8 +55,10 @@
   border-top-right-radius: 0;
 }
 
-.tooltip {
-  display: flex !important;
+@layer app {
+  .tooltip {
+    display: flex;
+  }
 }
 
 .lineFailed + .lineInProgress {

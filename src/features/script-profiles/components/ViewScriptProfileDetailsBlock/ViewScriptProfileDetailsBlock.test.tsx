@@ -28,6 +28,11 @@ describe("ViewScriptProfileDetailsBlock", () => {
 
     expect(
       await screen.findByRole("link", { name: detailedScriptsData[0].title }),
-    ).toBeInTheDocument();
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining(
+        `tab=scripts&sidePath=view&name=${detailedScriptsData[0].id}`,
+      ),
+    );
   });
 });

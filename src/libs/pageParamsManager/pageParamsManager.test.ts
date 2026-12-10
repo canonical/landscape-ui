@@ -251,4 +251,41 @@ describe("PageParamsManager (Refactored)", () => {
       expect(pageParamsManager.getCurrentPageParam()).toBe("currentPage");
     });
   });
+
+  describe("version param", () => {
+    it("drops version when no valid sidePath is present", () => {
+      const params = new URLSearchParams("tab=scripts&version=2");
+
+      expect(pageParamsManager.sanitizeSearchParams(params).toString()).toBe(
+        "tab=scripts",
+      );
+    });
+
+    it("drops version when sidePath fails dynamic validation", () => {
+      pageParamsManager.registerDynamicAllowedValues("sidePath", ["view"]);
+      const params = new URLSearchParams(
+        "tab=scripts&sidePath=invalid&version=2",
+      );
+
+      expect(pageParamsManager.sanitizeSearchParams(params).toString()).toBe(
+        "tab=scripts",
+      );
+    });
+
+    it("keeps version when a valid sidePath is present", () => {
+      pageParamsManager.registerDynamicAllowedValues("sidePath", [
+        "view",
+        "version",
+      ]);
+      const params = new URLSearchParams(
+        "tab=scripts&sidePath=view,version&name=1&version=2",
+      );
+
+      expect(
+        decodeURIComponent(
+          pageParamsManager.sanitizeSearchParams(params).toString(),
+        ),
+      ).toBe("tab=scripts&sidePath=view,version&name=1&version=2");
+    });
+  });
 });

@@ -1,6 +1,7 @@
 import type { AuthContextProps } from "@/context/auth";
 import useAuth from "@/hooks/useAuth";
 import { scripts } from "@/tests/mocks/script";
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import { renderWithProviders } from "@/tests/render";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -76,19 +77,26 @@ describe("ScriptList", () => {
     expect(screen.queryByText("Associated profiles")).not.toBeInTheDocument();
   });
 
-  it("should open sidepanel when clicking on the script", async () => {
-    renderWithProviders(<ScriptList {...props} />);
+  it("should open the details side panel via the URL when clicking on the script", async () => {
+    renderWithProviders(
+      <>
+        <ScriptList {...props} />
+        <LocationDisplay />
+      </>,
+    );
 
-    const script = await screen.findByRole("button", {
-      name: `Show details of script ${scripts[0].title}`,
-    });
+    // Wait for access groups so the table cells are no longer re-created.
+    await screen.findAllByText("Global access");
 
-    expect(script).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: `Show details of script ${scripts[0].title}`,
+      }),
+    );
 
-    await user.click(script);
-
-    const sidePanel = await screen.findByRole("complementary");
-    expect(sidePanel).toBeInTheDocument();
+    expect(getLocationDisplay()).toHaveTextContent(
+      `sidePath=view&name=${scripts[0].id}`,
+    );
   });
 
   it("shows correct icons for script status", async () => {

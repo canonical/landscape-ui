@@ -1,15 +1,8 @@
-import { setEndpointStatus } from "@/tests/controllers/controller";
-import {
-  expectLoadingState,
-  resetScreenSize,
-  setScreenSize,
-} from "@/tests/helpers";
-import {
-  autoinstallFiles,
-  autoinstallFileVersions,
-} from "@/tests/mocks/autoinstallFiles";
+import { resetScreenSize, setScreenSize } from "@/tests/helpers";
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
+import { autoinstallFiles } from "@/tests/mocks/autoinstallFiles";
 import { renderWithProviders } from "@/tests/render";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { describe, expect, it } from "vitest";
@@ -80,13 +73,20 @@ describe("AutoinstallFileDetails", () => {
     );
   });
 
-  it("opens edit form side panel when clicking the edit button", async () => {
+  it("pushes the edit form onto the side path when clicking the edit button", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<AutoinstallFileDetails {...defaultProps} />);
+    renderWithProviders(
+      <>
+        <AutoinstallFileDetails {...defaultProps} />
+        <LocationDisplay />
+      </>,
+      undefined,
+      `/?sidePath=view&name=${defaultFile.id}`,
+    );
     await user.click(screen.getByRole("button", { name: /edit/i }));
-    await waitFor(() => {
-      expect(screen.getByRole("complementary")).toBeInTheDocument();
-    });
+    expect(getLocationDisplay()).toHaveTextContent(
+      `/?sidePath=view%2Cedit&name=${defaultFile.id}`,
+    );
   });
 
   it("opens delete modal when clicking the remove button", async () => {
@@ -116,55 +116,6 @@ describe("AutoinstallFileDetails", () => {
     );
     expect(
       screen.getByRole("tab", { name: /version history/i }),
-    ).toBeInTheDocument();
-  });
-
-  it("calls viewVersionHistory when navigating back from a version detail", async () => {
-    const user = userEvent.setup();
-    setEndpointStatus({
-      status: "variant",
-      path: "autoinstall",
-      response: {
-        current_version: 3,
-        max_versions: 5,
-        versions: autoinstallFileVersions,
-      },
-    });
-
-    renderWithProviders(
-      <AutoinstallFileDetails
-        {...defaultProps}
-        initialTabId="version-history"
-      />,
-    );
-
-    // Wait for version history to load
-    await expectLoadingState();
-
-    // Click a version button to open the version detail side panel
-    const versionButton = await screen.findByRole("button", {
-      name: /version 1/i,
-    });
-    await user.click(versionButton);
-
-    // Wait for the side panel to open and load
-    const aside = await screen.findByRole("complementary");
-
-    // Wait for loading to finish inside the side panel
-    await waitFor(
-      () => {
-        expect(within(aside).queryByRole("status")).not.toBeInTheDocument();
-      },
-      { timeout: 5000 },
-    );
-
-    // Click the Back button in the version detail panel
-    const backButton = await screen.findByRole("button", { name: /back/i });
-    await user.click(backButton);
-
-    // Verify the version history is shown again (side panel updates)
-    await waitFor(() => {
-      expect(screen.getByRole("complementary")).toBeInTheDocument();
-    });
+    ).toHaveAttribute("aria-selected", "true");
   });
 });

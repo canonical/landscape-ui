@@ -6,15 +6,17 @@
   white-space: nowrap;
 }
 
-.tooltipWrapper {
-  display: block !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+@layer app {
+  .tooltipWrapper {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-.tooltipMessage {
-  max-width: 20rem;
-  overflow-wrap: break-word;
-  word-break: break-all;
+  .tooltipMessage {
+    max-width: 20rem;
+    overflow-wrap: break-word;
+    word-break: break-all;
+  }
 }

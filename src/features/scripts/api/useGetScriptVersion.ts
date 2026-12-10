@@ -9,23 +9,30 @@ interface UseGetScriptVersionParams {
   versionId: number;
 }
 
-export const useGetScriptVersion = ({
-  scriptId,
-  versionId,
-}: UseGetScriptVersionParams) => {
+interface Config {
+  enabled?: boolean;
+}
+
+export const useGetScriptVersion = (
+  { scriptId, versionId }: UseGetScriptVersionParams,
+  config: Config = { enabled: true },
+) => {
   const authFetch = useFetch();
 
-  const { data: response, isPending } = useQuery<
-    AxiosResponse<ScriptVersion>,
-    AxiosError<ApiError>
-  >({
+  const {
+    data: response,
+    isLoading,
+    error,
+  } = useQuery<AxiosResponse<ScriptVersion>, AxiosError<ApiError>>({
     queryKey: ["scripts", "version", scriptId, versionId],
     queryFn: async () =>
       authFetch.get(`scripts/${scriptId}/versions/${versionId}`),
+    ...config,
   });
 
   return {
     version: response?.data ?? null,
-    isVersionLoading: isPending,
+    isVersionLoading: isLoading,
+    versionError: error,
   };
 };

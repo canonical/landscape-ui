@@ -632,6 +632,15 @@ describe("InstancesPageActions", () => {
     });
 
     it("'Upgrade' menu item", async () => {
+      cleanup();
+
+      renderWithProviders(
+        <>
+          <InstancesPageActions {...defaultProps} />
+          <LocationDisplay />
+        </>,
+      );
+
       await userEvent.click(
         await screen.findByRole("button", { name: MENU_LABELS[0] }),
       );
@@ -639,9 +648,29 @@ describe("InstancesPageActions", () => {
         screen.getByRole("menuitem", { name: /^upgrade$/i }),
       );
 
-      expect(
-        screen.getByRole("heading", { name: /upgrades/i }),
-      ).toBeInTheDocument();
+      expect(getLocationDisplay()).toHaveTextContent("sidePath=upgrades");
+    });
+
+    it("'Upgrade' menu item replaces an existing sidePath instead of appending", async () => {
+      cleanup();
+
+      renderWithProviders(
+        <>
+          <InstancesPageActions {...defaultProps} />
+          <LocationDisplay />
+        </>,
+        undefined,
+        "/?sidePath=report",
+      );
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: MENU_LABELS[0] }),
+      );
+      await userEvent.click(
+        screen.getByRole("menuitem", { name: /^upgrade$/i }),
+      );
+
+      expect(getLocationDisplay()).toHaveTextContent("?sidePath=upgrades");
     });
 
     it("'Upgrade' deb management menu item opens the package upgrade form", async () => {

@@ -22,8 +22,11 @@ const ViewScriptProfileDetailsBlock: FC<ViewScriptProfileDetailsBlockProps> = ({
         value={
           script ? (
             <Link
-              to={ROUTES.scripts.root({ tab: "scripts" })}
-              state={{ scriptId: script.id }}
+              to={ROUTES.scripts.root({
+                tab: "scripts",
+                sidePath: ["view"],
+                name: String(script.id),
+              })}
             >
               {script.title}
             </Link>
