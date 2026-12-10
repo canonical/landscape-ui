@@ -3,7 +3,7 @@ import InfoGrid from "@/components/layout/InfoGrid";
 import { ActionBar, Tooltip, TOOLTIP_DIRECTIONS } from "@/components/ui";
 import { boolToLabel } from "@/utils/output";
 import type { Publication } from "@canonical/landscape-openapi";
-import { Button } from "@canonical/react-ds-global";
+import { Button, Spinner } from "@canonical/react-ds-global";
 import { useBoolean } from "usehooks-ts";
 import RemovePublicationModal from "../RemovePublicationModal";
 import RepublishPublicationModal from "../RepublishPublicationModal";
@@ -74,8 +74,8 @@ const PublicationDetails = ({
             message="You must wait for this action to be completed to republish it."
             preferredDirections={TOOLTIP_DIRECTIONS.bottom}
           >
-            <Button type="button" importance="secondary" loading disabled>
-              Publishing
+            <Button type="button" importance="secondary" disabled>
+              <Spinner /> Publishing
             </Button>
           </Tooltip>
         ) : (

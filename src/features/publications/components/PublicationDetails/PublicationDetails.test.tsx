@@ -182,13 +182,9 @@ describe("PublicationDetails", () => {
 
     const publishingButton = screen.getByRole("button", { name: "Publishing" });
     expect(publishingButton).toBeDisabled();
-    expect(publishingButton).toHaveAttribute("aria-busy", "true");
-    expect(publishingButton).toHaveClass(
-      "ds",
-      "button",
-      "secondary",
-      "loading",
-    );
+    expect(publishingButton).toHaveClass("ds", "button", "secondary");
+    expect(publishingButton).not.toHaveClass("loading");
+    expect(publishingButton).toHaveIcon("spinner");
 
     expect(
       screen.queryByRole("button", { name: "Republish" }),

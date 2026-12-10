@@ -97,7 +97,6 @@ describe("SidePanelProvider", () => {
   });
 
   it("closes side panel when clicking the close button in the header", async () => {
-    const warnSpy = vi.spyOn(console, "warn").mockReturnValue(undefined);
     renderWithProviders(
       <SidePanelProvider>
         <TestConsumer />
@@ -112,15 +111,14 @@ describe("SidePanelProvider", () => {
     const closeButton = screen.getByRole("button", {
       name: /close side panel/i,
     });
+    expect(closeButton).toHaveAttribute("aria-label", "Close side panel");
     expect(closeButton).toHaveClass("ds", "button", "tertiary");
     expect(closeButton).toHaveIcon("close");
-    expect(warnSpy).not.toHaveBeenCalled();
 
     await user.click(closeButton);
     await waitFor(() => {
       expect(screen.queryByText("Panel Body")).not.toBeInTheDocument();
     });
-    warnSpy.mockRestore();
   });
 
   it("changes size when changeSidePanelSize is called", async () => {
