@@ -23,12 +23,14 @@ interface RunInstanceScriptFormProps {
   readonly query: string;
   readonly parentAccessGroup?: string;
   readonly hasUnreportedOs?: boolean;
+  readonly hasMultipleInstances?: boolean;
 }
 
 const RunInstanceScriptForm: FC<RunInstanceScriptFormProps> = ({
   parentAccessGroup,
   query,
   hasUnreportedOs = false,
+  hasMultipleInstances = false,
 }) => {
   const debug = useDebug();
   const { notify } = useNotify();
@@ -76,12 +78,19 @@ const RunInstanceScriptForm: FC<RunInstanceScriptFormProps> = ({
 
   return (
     <Form onSubmit={formik.handleSubmit} noValidate>
-      {hasUnreportedOs ? (
-        <Notification severity="caution" title="Operating system not reported">
+      {hasUnreportedOs && (
+        <Notification
+          severity="caution"
+          title={
+            hasMultipleInstances
+              ? "Operating system not reported on an instance(s)"
+              : "Operating system not reported"
+          }
+        >
           Only Linux instances with the ScriptExecution plugin enabled can run
           scripts
         </Notification>
-      ) : null}
+      )}
       <ScriptDropdown
         script={formik.values.script}
         setScript={async (script) => {

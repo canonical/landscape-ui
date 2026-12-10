@@ -42,6 +42,25 @@ describe("RunInstanceScriptForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("uses the multi-instance warning title when multiple instances are selected", () => {
+    renderWithProviders(
+      <RunInstanceScriptForm
+        query={`id:${instance.id}`}
+        hasUnreportedOs
+        hasMultipleInstances
+      />,
+    );
+
+    expect(
+      screen.getByText("Operating system not reported on an instance(s)"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Only Linux instances with the ScriptExecution plugin enabled can run scripts",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("does not warn about the OS when the instance has reported it", () => {
     renderWithProviders(<RunInstanceScriptForm query={`id:${instance.id}`} />);
 
