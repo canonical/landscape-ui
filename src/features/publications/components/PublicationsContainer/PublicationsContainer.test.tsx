@@ -109,6 +109,40 @@ describe("PublicationsContainer", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("filters publications by substring matching (middle of display name)", async () => {
+    renderWithProviders(
+      <PublicationsContainer />,
+      undefined,
+      "/?query=my%20pub",
+    );
+
+    expect(
+      await screen.findByRole("button", { name: publications[0].displayName }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: publications[1].displayName }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("escapes quotes in the display name filter", async () => {
+    let latestFilter: string | null = null;
+    server.use(
+      http.get(`${API_URL_DEB_ARCHIVE}publications`, ({ request }) => {
+        latestFilter = new URL(request.url).searchParams.get("filter");
+      }),
+    );
+
+    renderWithProviders(
+      <PublicationsContainer />,
+      undefined,
+      `/?${new URLSearchParams({ query: 'Audit "quoted"' })}`,
+    );
+
+    await vi.waitFor(() => {
+      expect(latestFilter).toBe(String.raw`display_name="*Audit \"quoted\"*"`);
+    });
+  });
+
   it("handles batchGet response with nameless mirror entries", async () => {
     server.use(
       http.post(`${API_URL_DEB_ARCHIVE}mirrors:batchGet`, () =>
