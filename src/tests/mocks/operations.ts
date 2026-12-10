@@ -31,6 +31,31 @@ export const succeededOperation = {
   },
 } satisfies Operation;
 
+export const failedValidationOperation = {
+  name: "operations/ffff-vvvv-llll",
+  metadata: {
+    description:
+      "Validate import into local repo Noble Security Patches (e755a4bd-8044-4529-8b5d-53f1c3887e9e)",
+    operationId: "ffff-vvvv-llll",
+    status: "failed",
+    progressPercent: 62,
+    resource: "locals/cccc-dddd-eeee",
+  },
+  done: true,
+  error: {
+    code: 13,
+    message: "The operation failed unexpectedly.",
+    details: [
+      {
+        detail: "Task operation error logs",
+        stackEntries: [
+          'failed to download from "https://example.com/failed": dial tcp: lookup example.invalid on 127.0.0.53:53: no such host',
+        ],
+      },
+    ],
+  },
+} as const satisfies Operation;
+
 export const failedOperation = {
   name: "operations/ffff-llll-dddd",
   metadata: {
@@ -293,6 +318,7 @@ export const operations: Operation[] = [
   idleOperation,
   succeededOperation,
   failedOperation,
+  failedValidationOperation,
   timeoutOperation,
   inProgressOperation,
   emptyOperation,

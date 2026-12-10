@@ -8,37 +8,37 @@ interface ValidationResultProps {
 }
 
 const ValidationResult: FC<ValidationResultProps> = ({ validationTask }) => {
-  if (validationTask.error?.code === 4) {
-    return (
-      <Notification
-        severity="caution"
-        title="Fetching packages timed out"
-        borderless
-      >
-        <span>
-          You can still proceed to import packages, although this process may
-          fail if we can&apos;t fetch the packages from the source provided.
-        </span>
-      </Notification>
-    );
-  }
+  const { error, count, response } = validationTask;
 
-  if (validationTask.error) {
+  if (error) {
+    if (error.code === 4) {
+      return (
+        <Notification
+          severity="caution"
+          title="Fetching packages timed out"
+          borderless
+        >
+          <span>
+            You can still proceed to import packages, although this process may
+            fail if we can&apos;t fetch the packages from the source provided.
+          </span>
+        </Notification>
+      );
+    }
+
+    /* For informative validation errors we only need the first stackEntries line */
     return (
       <Notification
         severity="negative"
         title="Could not fetch packages"
         borderless
       >
-        <span>
-          {validationTask.error.message ||
-            "An unknown error occurred. Please try again later."}
-        </span>
+        <span>{error.details[0]?.stackEntries?.[0] ?? error.message}</span>
       </Notification>
     );
   }
 
-  if (!validationTask.count) {
+  if (!count) {
     return (
       <Notification
         severity="negative"
@@ -50,20 +50,20 @@ const ValidationResult: FC<ValidationResultProps> = ({ validationTask }) => {
 
   return (
     <>
-      {validationTask.count > 100 && (
+      {count > 100 && (
         <Notification
           severity="caution"
-          title={`Only the first 100 packages of ${validationTask.count} are displayed`}
+          title={`Only the first 100 packages of ${count} are displayed`}
           borderless
         >
           <span>
-            If you proceed with the import, all {validationTask.count} packages
-            will be imported.
+            If you proceed with the import, all {count} packages will be
+            imported.
           </span>
         </Notification>
       )}
       <LocalRepositoryPackagesList
-        packages={validationTask.response}
+        packages={response}
         header="Packages to import"
       />
     </>

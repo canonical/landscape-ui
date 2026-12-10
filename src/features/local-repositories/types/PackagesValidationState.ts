@@ -5,5 +5,5 @@ export interface PackagesValidationState {
   status: TaskMetadata["status"];
   response: string[];
   count: number;
-  error?: Omit<TaskError, "details">;
+  error?: TaskError;
 }
