@@ -16,6 +16,8 @@ import useProfiles from "@/hooks/useProfiles";
 import SidePanel from "@/components/layout/SidePanel";
 import useSetDynamicFilterValidation from "@/hooks/useDynamicFilterValidation";
 import usePageParams from "@/hooks/usePageParams";
+import EmptyState from "@/components/layout/EmptyState";
+import { Button } from "@canonical/react-components";
 
 const ScriptProfileAddSidePanel = lazy(
   () => import("../ScriptProfileAddSidePanel"),
@@ -26,12 +28,20 @@ const ScriptProfileEditSidePanel = lazy(
 );
 
 const ScriptProfilesTab: FC = () => {
-  const { sidePath, lastSidePathSegment, popSidePathUntilClear } =
-    usePageParams();
+  const {
+    sidePath,
+    lastSidePathSegment,
+    popSidePathUntilClear,
+    search,
+    status,
+  } = usePageParams();
+  const isFiltering = !!search || !!status;
 
   const {
     scriptsCount: activeScriptsCount,
     isGettingScripts: isGettingActiveScripts,
+    isFetchingScripts: isFetchingActiveScripts,
+    hasGotScripts: hasGotActiveScripts,
   } = useGetScripts(
     { listenToUrlParams: false },
     {
@@ -41,8 +51,27 @@ const ScriptProfilesTab: FC = () => {
     },
   );
 
-  const { scriptProfiles, scriptProfilesCount, isGettingScriptProfiles } =
-    useGetScriptProfiles();
+  const {
+    scriptProfiles,
+    scriptProfilesCount,
+    isGettingScriptProfiles,
+    hasGotScriptProfiles,
+    isFetchingScriptProfiles,
+    refetchScriptProfiles,
+  } = useGetScriptProfiles();
+  const shouldCheckAllScriptProfiles =
+    !isFiltering && hasGotScriptProfiles && scriptProfilesCount === 0;
+
+  const {
+    scriptProfilesCount: allScriptProfilesCount,
+    isGettingScriptProfiles: isGettingAllScriptProfiles,
+    hasGotScriptProfiles: hasGotAllScriptProfiles,
+    isFetchingScriptProfiles: isFetchingAllScriptProfiles,
+  } = useGetScriptProfiles(
+    { listenToUrlParams: false },
+    { archived: "all", limit: 1, offset: 0 },
+    { enabled: shouldCheckAllScriptProfiles },
+  );
 
   const {
     scriptProfilesCount: activeScriptProfilesCount,
@@ -94,9 +123,50 @@ const ScriptProfilesTab: FC = () => {
     setProfileLimit,
   ]);
 
-  if (!isGettingActiveScripts && !activeScriptsCount) {
+  const showEmptyState =
+    shouldCheckAllScriptProfiles &&
+    hasGotActiveScripts &&
+    !isFetchingActiveScripts &&
+    hasGotAllScriptProfiles &&
+    !isFetchingAllScriptProfiles &&
+    allScriptProfilesCount === 0;
+
+  const isCheckingOnboarding =
+    shouldCheckAllScriptProfiles &&
+    (!hasGotAllScriptProfiles || allScriptProfilesCount === 0) &&
+    (isFetchingActiveScripts ||
+      isGettingAllScriptProfiles ||
+      isFetchingAllScriptProfiles);
+
+  const isPending =
+    isGettingActiveScripts ||
+    isCheckingOnboarding ||
+    isGettingScriptProfiles ||
+    isGettingActiveScriptProfiles ||
+    isGettingScriptProfileLimits;
+
+  if (showEmptyState && activeScriptsCount === 0) {
     return <NoScriptsEmptyState />;
   }
+
+  const errorState = !hasGotScriptProfiles ? (
+    <EmptyState
+      title="Error loading script profiles"
+      body="There was an issue loading the script profiles."
+      cta={[
+        <Button
+          key="retry"
+          appearance="positive"
+          disabled={isFetchingScriptProfiles}
+          onClick={() => {
+            void refetchScriptProfiles();
+          }}
+        >
+          Try again
+        </Button>,
+      ]}
+    />
+  ) : undefined;
 
   return (
     <>
@@ -104,12 +174,12 @@ const ScriptProfilesTab: FC = () => {
         type={ProfileTypes.script}
         profiles={scriptProfiles}
         profilesCount={scriptProfilesCount}
-        isPending={
-          isGettingActiveScripts ||
-          isGettingScriptProfiles ||
-          isGettingActiveScriptProfiles ||
-          isGettingScriptProfileLimits
+        showEmptyState={showEmptyState}
+        errorState={errorState}
+        hasActiveScripts={
+          hasGotActiveScripts ? activeScriptsCount > 0 : undefined
         }
+        isPending={isPending}
       />
 
       <SidePanel onClose={popSidePathUntilClear} isOpen={!!sidePath.length}>
