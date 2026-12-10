@@ -322,6 +322,12 @@ describe("SupportInstancePage (integration)", () => {
     expect(await screen.findByText("Instance not found")).toBeInTheDocument();
   });
 
+  it("does not show a child at an address without its parent", async () => {
+    renderInstance(ROUTES.superAdmin.sessionInstance(ACME, childInstance.id));
+
+    expect(await screen.findByText("Instance not found")).toBeInTheDocument();
+  });
+
   it("says so when the account has no such instance", async () => {
     renderInstance(ROUTES.superAdmin.sessionInstance(ACME, UNKNOWN_ID));
 
@@ -346,21 +352,35 @@ describe("SupportInstancePage (integration)", () => {
     expect(screen.queryByText(message)).not.toBeInTheDocument();
   });
 
-  it.each(["not-a-number", `${ubuntuInstance.id}.0`, "0x1", "1e0"])(
-    "says so when the address names no instance id (%s)",
-    async (id) => {
-      renderInstance(ROUTES.superAdmin.sessionInstance(ACME, id));
+  it.each([
+    "not-a-number",
+    `${ubuntuInstance.id}.0`,
+    "0x1",
+    "1e0",
+    `00${ubuntuInstance.id}`,
+  ])("says so when the address names no instance id (%s)", async (id) => {
+    renderInstance(ROUTES.superAdmin.sessionInstance(ACME, id));
 
-      expect(await screen.findByText("Instance not found")).toBeInTheDocument();
-    },
-  );
+    expect(await screen.findByText("Instance not found")).toBeInTheDocument();
+  });
 
-  it("surfaces a failed instance request", async () => {
+  it("keeps the session around a failed instance request and recovers from it", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     setEndpointStatus({ status: "error", path: "computers/:computerId" });
 
     renderInstance(ROUTES.superAdmin.sessionInstance(ACME, ubuntuInstance.id));
 
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    // Only the page's own boundary offers a retry: the one around the render
+    // stands in for the app's root boundary, which the error must not reach.
+    const retry = await screen.findByRole("button", { name: "Try again" });
+
+    expect(
+      screen.getByRole("link", { name: "Events log" }),
+    ).toBeInTheDocument();
+
+    setEndpointStatus("default");
+    await user.click(retry);
+
+    expect(await findInstanceHeading(ubuntuInstance.title)).toBeInTheDocument();
   });
 });

@@ -3,8 +3,11 @@ import type { Breadcrumb } from "@/types/Breadcrumb";
 import type { Instance } from "@/types/Instance";
 
 /** The instance id the address segment `id` names, or `NaN` if it names none. */
-const parseInstanceId = (id: string | undefined): number =>
-  id && /^\d+$/.test(id) ? Number(id) : NaN;
+const parseInstanceId = (id: string | undefined): number => {
+  const parsed = id && /^[1-9]\d*$/.test(id) ? Number(id) : NaN;
+
+  return Number.isSafeInteger(parsed) ? parsed : NaN;
+};
 
 /** The id of the instance the page shows: the child's, when one is named. */
 export const getRequestedInstanceId = (
@@ -19,7 +22,9 @@ export const isInstanceFound = (
   childInstanceId: string | undefined,
 ): instance is Instance =>
   !!instance &&
-  (!childInstanceId || instance.parent?.id === parseInstanceId(instanceId));
+  (childInstanceId
+    ? instance.parent?.id === parseInstanceId(instanceId)
+    : !instance.parent);
 
 /** The breadcrumbs of `instance` in the support session of the account `name`. */
 export const getBreadcrumbs = (

@@ -1,3 +1,4 @@
+import { AppErrorBoundary } from "@/components/layout/AppErrorBoundary";
 import PageMain from "@/components/layout/PageMain";
 import { SupportInstanceContainer } from "@/features/super-admin";
 import type { FC } from "react";
@@ -16,11 +17,14 @@ const SupportInstancePage: FC = () => {
 
   return (
     <PageMain>
-      <SupportInstanceContainer
-        name={name}
-        instanceId={instanceId}
-        childInstanceId={childInstanceId}
-      />
+      {/* The container reads the instance above PageContent's own boundary. */}
+      <AppErrorBoundary key={[name, instanceId, childInstanceId].join("/")}>
+        <SupportInstanceContainer
+          name={name}
+          instanceId={instanceId}
+          childInstanceId={childInstanceId}
+        />
+      </AppErrorBoundary>
     </PageMain>
   );
 };
