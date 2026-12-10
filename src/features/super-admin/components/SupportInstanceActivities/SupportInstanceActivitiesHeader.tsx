@@ -14,6 +14,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useGetStaffActivityTypes } from "../../api";
 import classes from "./SupportInstanceActivitiesHeader.module.scss";
 
+// The tab is pinned to one instance, so `computer:` is not a term to offer.
+const SEARCH_HELP_TERMS = Object.entries(ACTIVITY_SEARCH_HELP_TERMS)
+  .filter(([key]) => key !== "computer")
+  .map(([, term]) => term);
+
 interface SupportInstanceActivitiesHeaderProps {
   /** The account whose activity types fill the type filter. */
   readonly name: string;
@@ -104,7 +109,7 @@ const SupportInstanceActivitiesHeader: FC<
       </div>
       <SearchHelpPopup
         open={showSearchHelp}
-        data={Object.values(ACTIVITY_SEARCH_HELP_TERMS)}
+        data={SEARCH_HELP_TERMS}
         onClose={() => {
           setShowSearchHelp(false);
         }}
