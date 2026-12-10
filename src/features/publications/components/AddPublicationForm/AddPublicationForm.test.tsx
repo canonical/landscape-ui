@@ -6,10 +6,15 @@ import { Suspense } from "react";
 import { describe, expect, it } from "vitest";
 import AddPublicationForm from "./AddPublicationForm";
 import { publicationTargets } from "@/tests/mocks/publicationTargets";
+import { mirrors } from "@/tests/mocks/mirrors";
+import { repositories } from "@/tests/mocks/localRepositories";
 
 const [firstTarget, secondTarget] = publicationTargets;
 assert(firstTarget);
 assert(secondTarget);
+
+const [localSource] = repositories;
+assert(localSource);
 
 const renderForm = () =>
   renderWithProviders(
@@ -23,10 +28,13 @@ describe("AddPublicationForm", () => {
     user: ReturnType<typeof userEvent.setup>,
     mirrorId = "ubuntu-archive-mirror",
   ) => {
+    const mirror = mirrors.find(({ name }) => name === `mirrors/${mirrorId}`);
+    assert(mirror);
+
     const sourceTypeSelect = await screen.findByRole("combobox", {
       name: "Source type",
     });
-    const sourceSelect = screen.getByRole("combobox", { name: "Source" });
+    const sourceSelect = screen.getByRole("button", { name: "Source" });
 
     await user.selectOptions(sourceTypeSelect, "Mirror");
 
@@ -34,7 +42,8 @@ describe("AddPublicationForm", () => {
       expect(sourceSelect).toBeEnabled();
     });
 
-    await user.selectOptions(sourceSelect, `mirrors/${mirrorId}`);
+    await user.click(sourceSelect);
+    await user.click(screen.getByRole("option", { name: mirror.displayName }));
   };
 
   const selectLocalSource = async (
@@ -43,7 +52,7 @@ describe("AddPublicationForm", () => {
     const sourceTypeSelect = await screen.findByRole("combobox", {
       name: "Source type",
     });
-    const sourceSelect = screen.getByRole("combobox", { name: "Source" });
+    const sourceSelect = screen.getByRole("button", { name: "Source" });
 
     await user.selectOptions(sourceTypeSelect, "Local repository");
 
@@ -51,7 +60,20 @@ describe("AddPublicationForm", () => {
       expect(sourceSelect).toBeEnabled();
     });
 
-    await user.selectOptions(sourceSelect, "locals/aaaa-bbbb-cccc");
+    await user.click(sourceSelect);
+    await user.click(
+      await screen.findByRole("option", { name: localSource.displayName }),
+    );
+  };
+
+  const selectPublicationTarget = async (
+    user: ReturnType<typeof userEvent.setup>,
+    displayName: string,
+  ) => {
+    await user.click(
+      screen.getByRole("button", { name: "Publication target" }),
+    );
+    await user.click(screen.getByRole("option", { name: displayName }));
   };
 
   it("updates contents fields when a mirror source is selected", async () => {
@@ -78,16 +100,12 @@ describe("AddPublicationForm", () => {
     );
     await selectMirrorSource(user);
 
-    const publicationTargetSelect = screen.getByRole("combobox", {
+    const publicationTargetSelect = screen.getByRole("button", {
       name: "Publication target",
     });
     expect(
       screen.getByRole("button", { name: "Installs and upgrades" }),
     ).toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(publicationTargetSelect).toBeEnabled();
-    });
 
     await user.click(
       screen.getByRole("checkbox", { name: /Hash based indexing/i }),
@@ -104,7 +122,7 @@ describe("AddPublicationForm", () => {
     await user.click(archCombobox);
     await user.click(await screen.findByRole("checkbox", { name: "amd64" }));
 
-    expect(publicationTargetSelect).toHaveValue(firstTarget.name);
+    expect(publicationTargetSelect).toHaveTextContent(firstTarget.displayName);
 
     expect(
       screen.getByText("main, restricted, universe, multiverse"),
@@ -132,16 +150,32 @@ describe("AddPublicationForm", () => {
       screen.queryByRole("combobox", { name: "Architectures" }),
     ).not.toBeInTheDocument();
 
-    const publicationTargetSelect = screen.getByRole("combobox", {
-      name: "Publication target",
-    });
+    await selectPublicationTarget(user, secondTarget.displayName);
 
-    await waitFor(() => {
-      expect(publicationTargetSelect).toBeEnabled();
-    });
+    expect(
+      screen.getByRole("button", { name: "Publication target" }),
+    ).toHaveTextContent(secondTarget.displayName);
+  });
 
-    await user.selectOptions(publicationTargetSelect, `${secondTarget.name}`);
-    expect(publicationTargetSelect).toHaveValue(secondTarget.name);
+  it("filters publication targets by search text", async () => {
+    const user = userEvent.setup();
+
+    renderForm();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Publication target" }),
+    );
+    await user.type(
+      screen.getByPlaceholderText("Search publication targets"),
+      secondTarget.displayName,
+    );
+
+    expect(
+      screen.getByRole("option", { name: secondTarget.displayName }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: firstTarget.displayName }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows signing key field when mirror has preserveSignatures=false", async () => {
@@ -308,16 +342,7 @@ describe("AddPublicationForm", () => {
     );
     await selectMirrorSource(user);
 
-    const publicationTargetSelect = screen.getByRole("combobox", {
-      name: "Publication target",
-    });
-    await waitFor(() => {
-      expect(publicationTargetSelect).toBeEnabled();
-    });
-    await user.selectOptions(
-      publicationTargetSelect,
-      "publicationTargets/aaaaaaaa-0000-0000-0000-000000000001",
-    );
+    await selectPublicationTarget(user, firstTarget.displayName);
 
     const archCombobox = screen.getByRole("combobox", {
       name: "Architectures",

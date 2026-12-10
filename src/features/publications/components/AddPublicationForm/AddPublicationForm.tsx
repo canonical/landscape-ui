@@ -1,3 +1,4 @@
+import SearchableSelect from "@/components/form/SearchableSelect";
 import SidePanelFormButtons from "@/components/form/SidePanelFormButtons";
 import ReadOnlyField from "@/components/form/ReadOnlyField";
 import MultiSelectField from "@/components/form/MultiSelectField";
@@ -116,11 +117,8 @@ const AddPublicationForm: FC = () => {
     return mirrorSources;
   }, [isLocalSourceType, localSources, mirrorSources]);
 
-  const sourceOptions = useMemo(
-    () => [
-      { label: "Select source", value: "" },
-      ...selectableSources.map(({ label, value }) => ({ label, value })),
-    ],
+  const sourceOptions = useMemo<SelectOption[]>(
+    () => selectableSources.map(({ label, value }) => ({ label, value })),
     [selectableSources],
   );
 
@@ -159,13 +157,9 @@ const AddPublicationForm: FC = () => {
     await formik.setFieldValue("signingKey", "");
   };
 
-  const handleSourceChange = async (
-    event: React.ChangeEvent<HTMLSelectElement>,
-  ): Promise<void> => {
-    const sourceValue = event.target.value;
+  const handleSourceChange = async (sourceValue: string): Promise<void> => {
     const source = selectableSources.find(({ value }) => value === sourceValue);
 
-    await formik.setFieldValue("source", sourceValue);
     await formik.setFieldValue("distribution", source?.distribution ?? "");
     await formik.setFieldValue("architectures", []);
     await formik.setFieldValue("signingKey", "");
@@ -209,22 +203,29 @@ const AddPublicationForm: FC = () => {
                 onChange={handleSourceTypeChange}
               />
 
-              <Select
+              <SearchableSelect
                 label="Source"
                 required
+                formik={formik}
+                name="source"
                 disabled={isGettingSources}
                 options={sourceOptions}
-                error={getFormikError(formik, "source")}
-                {...formik.getFieldProps("source")}
-                onChange={handleSourceChange}
+                defaultToggleLabel="Select source"
+                searchPlaceholder={
+                  formik.values.sourceType === SOURCE_TYPE_MIRROR
+                    ? "Search mirrors"
+                    : "Search local repositories"
+                }
+                onValueChange={handleSourceChange}
               />
 
-              <Select
+              <SearchableSelect
                 label="Publication target"
                 required
+                formik={formik}
+                name="publicationTarget"
                 options={publicationTargetOptions}
-                error={getFormikError(formik, "publicationTarget")}
-                {...formik.getFieldProps("publicationTarget")}
+                searchPlaceholder="Search publication targets"
               />
 
               {!selectedSource?.preserveSignatures ? (

@@ -9,6 +9,7 @@ import PublicationTargetsPage from "./PublicationTargetsPage";
 import userEvent from "@testing-library/user-event";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { DEBARCHIVE_DOCUMENTATION_URL } from "@/features/repositories";
+import { publicationTargets } from "@/tests/mocks/publicationTargets";
 
 describe("PublicationTargetsPage", () => {
   afterEach(() => {
@@ -36,11 +37,11 @@ describe("PublicationTargetsPage", () => {
     it.each([
       {
         search: 'Audit "quoted"',
-        filter: String.raw`display_name="Audit \"quoted\"*"`,
+        filter: String.raw`display_name="*Audit \"quoted\"*"`,
       },
       {
         search: "Audit \\path\\",
-        filter: String.raw`display_name="Audit \\path\\*"`,
+        filter: String.raw`display_name="*Audit \\path\\*"`,
       },
     ])("escapes search $search in the filter", async ({ search, filter }) => {
       renderWithProviders(
@@ -58,7 +59,7 @@ describe("PublicationTargetsPage", () => {
       expect(latestFilter).toBe(filter);
     });
 
-    it("keeps ordinary prefix matching and omits the filter after clearing search", async () => {
+    it("keeps ordinary substring matching and omits the filter after clearing search", async () => {
       const user = userEvent.setup();
 
       renderWithProviders(
@@ -70,7 +71,7 @@ describe("PublicationTargetsPage", () => {
       await screen.findByText(
         'No publication targets found with the search: "Audit"',
       );
-      expect(latestFilter).toBe('display_name="Audit*"');
+      expect(latestFilter).toBe('display_name="*Audit*"');
 
       await user.click(
         screen.getByRole("button", { name: /clear search field/i }),
@@ -81,6 +82,21 @@ describe("PublicationTargetsPage", () => {
       ).toBeInTheDocument();
       expect(latestFilter).toBeNull();
     });
+  });
+
+  it("filters publication targets by substring matching (middle of display name)", async () => {
+    renderWithProviders(<PublicationTargetsPage />, undefined, "/?search=s3");
+
+    expect(
+      await screen.findByText(publicationTargets[0].displayName),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(publicationTargets[1].displayName),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByText(publicationTargets[2].displayName),
+    ).not.toBeInTheDocument();
   });
 
   it("renders the page title", () => {

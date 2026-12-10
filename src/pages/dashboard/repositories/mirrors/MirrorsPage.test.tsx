@@ -12,6 +12,7 @@ import MirrorsPage from "./MirrorsPage";
 import { Suspense } from "react";
 import LoadingState from "@/components/layout/LoadingState";
 import { DEBARCHIVE_DOCUMENTATION_URL } from "@/features/repositories";
+import { mirrors } from "@/tests/mocks/mirrors";
 
 describe("MirrorsPage", () => {
   afterEach(() => {
@@ -75,6 +76,22 @@ describe("MirrorsPage", () => {
         /No mirrors found with the search: "randomsearchterm"/i,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("filters mirrors by substring matching (middle of display name)", async () => {
+    setScreenSize("lg");
+
+    renderWithProviders(
+      <Suspense fallback={<LoadingState />}>
+        <MirrorsPage />
+      </Suspense>,
+      undefined,
+      "?search=archive",
+    );
+
+    expect(await screen.findByText(mirrors[0].displayName)).toBeInTheDocument();
+
+    expect(screen.queryByText(mirrors[1].displayName)).not.toBeInTheDocument();
   });
 
   it("opens add mirror side panel when Add mirror is clicked", async () => {
