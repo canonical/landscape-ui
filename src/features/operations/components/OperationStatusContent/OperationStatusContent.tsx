@@ -108,7 +108,7 @@ const OperationStatusContent: FC<OperationStatusContentProps> = ({
           <Button
             appearance="link"
             onClick={handleCancel}
-            className={classes.marginLeft}
+            className={classes.cancelButton}
             disabled={isCancelingOperation}
           >
             {isCancelingOperation ? "Canceling..." : "Cancel"}
