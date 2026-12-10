@@ -59,6 +59,22 @@ describe("OperationStatusContent", () => {
     expect(screen.getByText("Unable to determine")).toBeInTheDocument();
   });
 
+  it("renders operation error when operation status is unknown", () => {
+    renderWithProviders(
+      <OperationStatusContent
+        operationMetadata={{
+          ...inProgressOperation.metadata,
+          status: "unknown",
+        }}
+        type="local"
+        hasOperation={true}
+      />,
+    );
+
+    expect(screen.getByText("Unable to determine")).toBeInTheDocument();
+    expect(screen.queryByText("Importing")).not.toBeInTheDocument();
+  });
+
   it("renders operation status when resource has no operation", () => {
     renderWithProviders(
       <OperationStatusContent
