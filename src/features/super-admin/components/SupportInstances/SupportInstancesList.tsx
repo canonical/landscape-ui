@@ -1,6 +1,7 @@
 import ListTitle from "@/components/layout/ListTitle";
 import NoData from "@/components/layout/NoData";
 import ResponsiveTable from "@/components/layout/ResponsiveTable";
+import { Tooltip } from "@/components/ui";
 import { DISPLAY_DATE_TIME_FORMAT } from "@/constants";
 import {
   InstanceStatus,
@@ -11,7 +12,7 @@ import { useExpandableRow } from "@/hooks/useExpandableRow";
 import usePageParams from "@/hooks/usePageParams";
 import date from "@/libs/date";
 import type { Instance } from "@/types/Instance";
-import { Icon, Tooltip } from "@canonical/react-components";
+import { Icon } from "@canonical/react-components";
 import classNames from "classnames";
 import type { ComponentProps, FC } from "react";
 import { useCallback, useId, useMemo } from "react";
