@@ -68,7 +68,7 @@ describe("PublishLocalRepositorySidePanel", () => {
     });
 
     expect(
-      screen.getByRole("combobox", { name: /publication name/i }),
+      screen.getByRole("button", { name: /publication name/i }),
     ).toBeInTheDocument();
   });
 });

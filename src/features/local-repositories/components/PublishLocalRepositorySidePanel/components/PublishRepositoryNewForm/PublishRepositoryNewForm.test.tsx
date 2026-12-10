@@ -34,12 +34,10 @@ const fillFormAndSubmit = async (
     await user.type(screen.getByLabelText(/signing gpg key/i), signingKey);
   }
 
-  const targetSelect = screen.getByLabelText(/^publication target$/i);
-  expect(await screen.findByText("prod-s3-us-east")).toBeInTheDocument();
-  await user.selectOptions(
-    targetSelect,
-    "publicationTargets/aaaaaaaa-0000-0000-0000-000000000001",
+  await user.click(
+    await screen.findByRole("button", { name: /^publication target$/i }),
   );
+  await user.click(screen.getByRole("option", { name: "prod-s3-us-east" }));
 
   await user.click(
     screen.getByRole("button", { name: /installs and upgrades/i }),
@@ -74,9 +72,9 @@ describe("PublishRepositoryNewForm", () => {
     ).toBeInTheDocument();
 
     expect(screen.getByLabelText(/publication name/i)).toHaveValue("");
-    expect(await screen.findByLabelText(/publication target/i)).toHaveValue(
-      "publicationTargets/aaaaaaaa-0000-0000-0000-000000000001",
-    );
+    expect(
+      await screen.findByRole("button", { name: /publication target/i }),
+    ).toHaveTextContent("prod-s3-us-east");
     expect(screen.getByLabelText(/signing gpg key/i)).toHaveValue("");
 
     expect(
@@ -101,6 +99,38 @@ describe("PublishRepositoryNewForm", () => {
     expect(
       screen.getByRole("button", { name: /publish/i }),
     ).toBeInTheDocument();
+  });
+
+  it("filters and selects a publication target by search text", async () => {
+    const user = userEvent.setup();
+    const [firstTarget, secondTarget] = publicationTargets;
+    assert(firstTarget && secondTarget);
+
+    renderWithProviders(
+      <PublishRepositoryNewForm
+        repository={repository}
+        publicationTargets={publicationTargets}
+      />,
+    );
+
+    const targetSelect = screen.getByRole("button", {
+      name: /^publication target$/i,
+    });
+    await user.click(targetSelect);
+    await user.type(
+      screen.getByPlaceholderText("Search publication targets"),
+      secondTarget.displayName,
+    );
+
+    expect(
+      screen.queryByRole("option", { name: firstTarget.displayName }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("option", { name: secondTarget.displayName }),
+    );
+
+    expect(targetSelect).toHaveTextContent(secondTarget.displayName);
   });
 
   it("validates required fields on submit", async () => {
