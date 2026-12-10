@@ -51,7 +51,7 @@ const SupportInstanceTabs: FC<SupportInstanceTabProps> = ({
         aria-labelledby={getTabLinkId(currentTab.id)}
         className={classes.tabPanel}
       >
-        <AppErrorBoundary key={currentTab.id}>
+        <AppErrorBoundary key={`${instance.id}-${currentTab.id}`}>
           <Suspense fallback={<LoadingState />}>
             <Panel name={name} instance={instance} />
           </Suspense>
