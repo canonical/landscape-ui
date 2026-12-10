@@ -10,6 +10,8 @@
   margin-bottom: 0;
 }
 
-.recoveryKeyTooltip {
-  margin-left: $sph--x-small;
+@layer app {
+  .recoveryKeyTooltip {
+    margin-left: $sph--x-small;
+  }
 }
