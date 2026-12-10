@@ -88,9 +88,7 @@ const baseExtensions = [
   indentOnInput(),
   bracketMatching(),
   closeBrackets(),
-  Prec.highest(
-    keymap.of(completionKeymap.filter(({ key }) => key !== "Enter")),
-  ),
+  Prec.highest(keymap.of(completionKeymap)),
   keymap.of([
     { key: "Tab", run: acceptCompletion },
     indentWithTab,
