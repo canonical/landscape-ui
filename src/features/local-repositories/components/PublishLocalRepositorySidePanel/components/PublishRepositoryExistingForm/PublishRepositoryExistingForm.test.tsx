@@ -10,7 +10,6 @@ import { ErrorBoundary } from "@sentry/react";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { ENDPOINT_STATUS_API_ERROR_MESSAGE } from "@/tests/server/handlers/_constants";
 import type { Publication } from "@canonical/landscape-openapi";
-import { resetLroProgress } from "@/tests/server/handlers/operations";
 
 const typedPublications = publications as Publication[];
 const [repository] = repositories;
@@ -33,11 +32,6 @@ const props = {
 };
 
 describe("PublishRepositoryExistingForm", () => {
-  beforeEach(() => {
-    setEndpointStatus("default");
-    resetLroProgress();
-  });
-
   it("renders form with all fields and buttons", () => {
     renderWithProviders(
       <PublishRepositoryExistingForm

@@ -6,7 +6,6 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setScreenSize } from "@/tests/helpers";
 import { setEndpointStatus } from "@/tests/controllers/controller";
-import { resetLroProgress } from "@/tests/server/handlers/operations";
 import type { Local } from "@canonical/landscape-openapi";
 
 const repository = (repositories as Local[]).find(
@@ -17,8 +16,6 @@ assert(repository, "Need local repository mock with ongoing operation");
 describe("ViewRepositoryActionsBlock", () => {
   beforeEach(() => {
     setScreenSize("lg");
-    setEndpointStatus("default");
-    resetLroProgress();
   });
 
   it("shows action items when actions menu is opened in small screens", async () => {

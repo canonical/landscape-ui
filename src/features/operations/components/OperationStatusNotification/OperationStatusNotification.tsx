@@ -1,7 +1,7 @@
 import { Button, Notification } from "@canonical/react-components";
 import type { FC } from "react";
 import ViewLogsButton from "../ViewLogsButton";
-import type { Operation } from "../../types";
+import type { Operation } from "@canonical/landscape-openapi";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { useCancelOperation } from "../../api";
 import { useCanCancelOperations } from "../../hooks";

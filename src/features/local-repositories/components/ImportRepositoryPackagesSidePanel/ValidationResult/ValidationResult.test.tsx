@@ -2,7 +2,7 @@ import { renderWithProviders } from "@/tests/render";
 import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
 import ValidationResult from "./ValidationResult";
-import type { Operation } from "@/features/operations";
+import type { Operation, TaskResponse } from "@canonical/landscape-openapi";
 import {
   emptyOperation,
   overCountOperation,
@@ -13,8 +13,13 @@ import {
 import { getPackageList } from "../helpers";
 import type { PackagesValidationState } from "../../../types";
 
-const makeTask = (operation: Operation): PackagesValidationState => {
-  const { response, count } = getPackageList(operation.response?.output ?? "");
+type ValidationOperation = Omit<Operation, "response"> & {
+  response?: TaskResponse;
+};
+
+const makeTask = (operation: ValidationOperation): PackagesValidationState => {
+  const output = operation.response?.output ?? "";
+  const { response, count } = getPackageList(output);
   return {
     status: operation.metadata.status,
     count: count,

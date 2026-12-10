@@ -2,19 +2,19 @@ import { renderWithProviders } from "@/tests/render";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import OperationStatusContent from "./OperationStatusContent";
+import { useGetOperation } from "../../api";
 import {
   failedMirrorOperation,
   idleOperation,
   succeededOperation,
   inProgressOperation,
 } from "@/tests/mocks/operations";
-import { resetLroProgress } from "@/tests/server/handlers/operations";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { ENDPOINT_STATUS_API_ERROR_MESSAGE } from "@/tests/server/handlers/_constants";
 import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import userEvent from "@testing-library/user-event";
 
-const TestComponent = ({
+const ComponentWithLocation = ({
   isTableCell = false,
 }: {
   readonly isTableCell?: boolean;
@@ -32,12 +32,21 @@ const TestComponent = ({
   );
 };
 
-describe("OperationStatusContent", () => {
-  beforeEach(() => {
-    setEndpointStatus("default");
-    resetLroProgress();
-  });
+// Need to fetch dynamic metadata so it updates without re-rendering
+const FetchedOperationComponent = () => {
+  const { operation } = useGetOperation(idleOperation.name);
 
+  return (
+    <OperationStatusContent
+      operationMetadata={operation?.metadata}
+      type="local"
+      hasOperation={true}
+      isTableCell={true}
+    />
+  );
+};
+
+describe("OperationStatusContent", () => {
   it("renders operation error when resource has operation but operation is undefined", () => {
     renderWithProviders(
       <OperationStatusContent
@@ -78,7 +87,7 @@ describe("OperationStatusContent", () => {
     const user = userEvent.setup();
 
     renderWithProviders(
-      <TestComponent />,
+      <ComponentWithLocation />,
       undefined,
       `?sidePath=view&name=${failedMirrorOperation.metadata.resource}`,
     );
@@ -94,7 +103,7 @@ describe("OperationStatusContent", () => {
     const user = userEvent.setup();
 
     renderWithProviders(
-      <TestComponent isTableCell={true} />,
+      <ComponentWithLocation isTableCell={true} />,
       undefined,
       "?sidePath=view&name=test-resource",
     );
@@ -109,8 +118,6 @@ describe("OperationStatusContent", () => {
   });
 
   it("renders in progress local operation status", () => {
-    resetLroProgress();
-
     renderWithProviders(
       <OperationStatusContent
         operationMetadata={inProgressOperation.metadata}
@@ -159,8 +166,6 @@ describe("OperationStatusContent", () => {
   });
 
   it("renders loading state if operations are being fetched", () => {
-    resetLroProgress();
-
     renderWithProviders(
       <OperationStatusContent
         operationMetadata={inProgressOperation.metadata}
@@ -176,14 +181,7 @@ describe("OperationStatusContent", () => {
   it("cancels operation when cancel button is clicked", async () => {
     const user = userEvent.setup();
 
-    renderWithProviders(
-      <OperationStatusContent
-        operationMetadata={idleOperation.metadata}
-        type="local"
-        hasOperation={true}
-        isTableCell={true}
-      />,
-    );
+    renderWithProviders(<FetchedOperationComponent />);
 
     await user.click(await screen.findByRole("button", { name: /cancel/i }));
 

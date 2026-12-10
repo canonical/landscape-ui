@@ -12,7 +12,6 @@ import * as Yup from "yup";
 import { useGetOperation } from "@/features/operations";
 import classes from "./ImportRepositoryPackagesSidePanel.module.scss";
 import { pluralize } from "@/utils/_helpers";
-import type { OperationStatus } from "@/features/operations";
 import type { PackagesValidationState } from "../../types";
 import { getPackageList } from "./helpers";
 import ValidationResult from "./ValidationResult";
@@ -38,13 +37,15 @@ const ImportRepositoryPackagesSidePanel: FC = () => {
 
   const getTaskStatus = (): PackagesValidationState | undefined => {
     if (isPolling && operation) {
-      const { response, count } = getPackageList(
-        (operation.response?.output as string) ?? "",
-      );
+      const output =
+        typeof operation.response?.output === "string"
+          ? operation.response.output
+          : "";
+      const { response, count } = getPackageList(output);
 
       return {
-        done: operation.done ?? false,
-        status: (operation.metadata?.status as OperationStatus) ?? "idle",
+        done: operation.done,
+        status: operation.metadata.status,
         response: response,
         count: count,
         error: operation.error,

@@ -7,16 +7,10 @@ import { failedOperation, inProgressOperation } from "@/tests/mocks/operations";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { ENDPOINT_STATUS_API_ERROR_MESSAGE } from "@/tests/server/handlers/_constants";
 import type { ComponentProps } from "react";
-import { resetLroProgress } from "@/tests/server/handlers/operations";
 
 type OperationType = ComponentProps<typeof OperationStatusNotification>["type"];
 
 describe("OperationStatusNotification", () => {
-  beforeEach(() => {
-    setEndpointStatus("default");
-    resetLroProgress();
-  });
-
   it.each<{ type: OperationType; title: RegExp; message: RegExp }>([
     {
       type: "import",

@@ -2,19 +2,13 @@ import useFetchDebArchive from "@/hooks/useFetchDebArchive";
 import type {
   BatchGetOperationsRequest,
   OperationServiceBatchGetOperationsError,
+  BatchGetOperationsResponse,
+  Operation,
 } from "@canonical/landscape-openapi";
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
-import type { Operation } from "../types";
 
 type BatchGetOperationsReturnType = Record<string, Operation>;
-
-// The generated Operation type only models the untyped LRO envelope; the local
-// Operation type adds the discriminated done/response/error shape consumers rely on.
-interface BatchGetOperationsResponse {
-  operations?: Operation[] | undefined;
-  unreachable?: string[];
-}
 
 export const useBatchGetOperations = (
   names: string[],
@@ -45,7 +39,7 @@ export const useBatchGetOperations = (
           requestBody,
         );
 
-      const lookup: Record<string, Operation> = {};
+      const lookup: BatchGetOperationsReturnType = {};
       for (const operation of response.data.operations ?? []) {
         if (operation.name) {
           lookup[operation.name] = operation;

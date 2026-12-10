@@ -189,8 +189,8 @@ importers:
         specifier: 0.51.0
         version: 0.51.0
       '@canonical/landscape-openapi':
-        specifier: 0.0.88
-        version: 0.0.88(axios@1.21.1(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))
+        specifier: 0.0.89
+        version: 0.0.89(axios@1.21.1(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))
       '@canonical/react-components':
         specifier: 4.17.0
         version: 4.17.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(formik@2.4.9(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(vanilla-framework@4.61.2(sass@1.108.2))
@@ -487,8 +487,8 @@ packages:
   '@canonical/ke@0.46.0':
     resolution: {integrity: sha512-FDJQRsIZvVOf94qSW3bdesEuw8d0lNJ98gMNTEQgI1fdWdRFUl0AMdR14XfDKbzkF9Ks82HU/U+TCwNp9u4b4Q==}
 
-  '@canonical/landscape-openapi@0.0.88':
-    resolution: {integrity: sha512-kWRC8qcuKE4eCwd7b1h7w1qzOptHFZi2YEaKrUn762i3mV8OxulbMNsgYARhD+cQ2Ci/8iqxifzMUiCxIE/BCg==}
+  '@canonical/landscape-openapi@0.0.89':
+    resolution: {integrity: sha512-MRMZx4ZtitqZIFZI1rePFFsIh8HlbGzuHz29WO3jQ/GVZ7cE9ysNYVgV/9/GTl5+Z7GAVAZEVFeiMNwJDMxeug==}
     peerDependencies:
       axios: ^1.0.0
 
@@ -4502,7 +4502,7 @@ snapshots:
     dependencies:
       oxigraph: 0.5.13
 
-  '@canonical/landscape-openapi@0.0.88(axios@1.21.1(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))':
+  '@canonical/landscape-openapi@0.0.89(axios@1.21.1(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))':
     dependencies:
       axios: 1.21.1(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
 
