@@ -219,6 +219,10 @@ describe("SupportInstancesPage (integration)", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("searchbox")).toHaveValue("alert:bogus");
     expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
+    // The global query error handler already shows the API's message.
+    expect(
+      await screen.findAllByText('The endpoint status is set to "error".'),
+    ).toHaveLength(1);
   });
 
   it("explains the search without saved searches", async () => {

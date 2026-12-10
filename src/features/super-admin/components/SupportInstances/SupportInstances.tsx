@@ -48,10 +48,10 @@ const SupportInstances: FC<SupportInstancesProps> = ({ name }) => {
     return (
       <>
         <SupportInstancesHeader name={name} />
-        <Notification severity="negative" title="Could not load the instances">
-          {staffInstancesError.response?.data.message ??
-            staffInstancesError.message}
-        </Notification>
+        <Notification
+          severity="negative"
+          title="Could not load the instances"
+        />
       </>
     );
   }
