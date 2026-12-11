@@ -6,6 +6,7 @@ import { delay, http, HttpResponse } from "msw";
 import {
   getDebArchivePaginatedResponse,
   getDebArchivePaginationParams,
+  parseDisplayNameFilter,
   shouldApplyEndpointStatus,
 } from "./_helpers";
 import { createEndpointStatusError } from "./_constants";
@@ -36,15 +37,9 @@ const parseApiFilter = (filter: string): ((pub: Publication) => boolean) => {
     return (pub) => pub.source === sourceValue;
   }
 
-  const displayNameMatch = filter.match(/^display_name="([^"]*)\*"$/);
-  if (displayNameMatch) {
-    const [, prefix = ""] = displayNameMatch;
-    return (pub) =>
-      pub.displayName.startsWith(prefix) ||
-      (pub.label?.startsWith(prefix) ?? false);
-  }
+  const term = parseDisplayNameFilter(filter);
 
-  return () => true;
+  return (pub) => pub.displayName.includes(term);
 };
 
 const getPublicationsResponse = (requestUrl: string) => {

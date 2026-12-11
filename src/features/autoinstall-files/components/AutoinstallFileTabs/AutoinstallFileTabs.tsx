@@ -10,13 +10,11 @@ import { AUTOINSTALL_FILE_TABS } from "./constants";
 
 interface AutoinstallFileTabsProps {
   readonly file: AutoinstallFile;
-  readonly viewVersionHistory: () => void;
   readonly initialTabId?: AutoinstallFileTabId;
 }
 
 const AutoinstallFileTabs: FC<AutoinstallFileTabsProps> = ({
   file,
-  viewVersionHistory,
   initialTabId = "info",
 }) => {
   const [tabId, setTabId] = useState(initialTabId);
@@ -37,10 +35,7 @@ const AutoinstallFileTabs: FC<AutoinstallFileTabsProps> = ({
       {tabId === "info" && <AutoinstallFileInfo file={file} />}
 
       {tabId === "version-history" && (
-        <AutoinstallFileVersionHistory
-          file={file}
-          viewVersionHistory={viewVersionHistory}
-        />
+        <AutoinstallFileVersionHistory file={file} />
       )}
     </>
   );

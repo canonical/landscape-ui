@@ -7,7 +7,7 @@ import { getFeatures, useGetInstances } from "@/features/instances";
 import { useGetTags } from "@/features/tags";
 import useDebug from "@/hooks/useDebug";
 import useNotify from "@/hooks/useNotify";
-import useSidePanel from "@/hooks/useSidePanel";
+import usePageParams from "@/hooks/usePageParams";
 import { getFormikError } from "@/utils/formikErrors";
 import type { MultiSelectItem } from "@canonical/react-components";
 import {
@@ -40,14 +40,9 @@ import { pluralize } from "@/utils/_helpers";
 interface RunScriptFormProps {
   readonly script: Script;
   readonly submittedCode?: string;
-  readonly onBack?: () => void;
 }
 
-const RunScriptForm: FC<RunScriptFormProps> = ({
-  script,
-  submittedCode,
-  onBack,
-}) => {
+const RunScriptForm: FC<RunScriptFormProps> = ({ script, submittedCode }) => {
   const {
     value: isRunConfirmVisible,
     setTrue: showRunConfirm,
@@ -62,7 +57,8 @@ const RunScriptForm: FC<RunScriptFormProps> = ({
 
   const debug = useDebug();
   const { notify } = useNotify();
-  const { closeSidePanel } = useSidePanel();
+  const { sidePath, popSidePath, popSidePathUntilClear, closeSidePanel } =
+    usePageParams();
 
   const { runScript } = useRunScript();
   const { editScript } = useEditScript();
@@ -384,8 +380,9 @@ const RunScriptForm: FC<RunScriptFormProps> = ({
 
         <SidePanelFormButtons
           submitButtonLoading={formik.isSubmitting}
-          onBackButtonPress={onBack}
-          hasBackButton={!!onBack}
+          onBackButtonPress={popSidePath}
+          hasBackButton={sidePath.length > 1}
+          onCancel={popSidePathUntilClear}
           submitButtonText={codeChanged ? "Save and run" : "Run script"}
           onSubmit={formik.submitForm}
         />

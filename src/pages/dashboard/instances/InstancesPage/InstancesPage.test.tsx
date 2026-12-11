@@ -7,6 +7,7 @@ import {
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { expectLoadingState } from "@/tests/helpers";
 import { features } from "@/tests/mocks/features";
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import { pendingInstances, ubuntuInstance } from "@/tests/mocks/instance";
 import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
@@ -200,6 +201,24 @@ describe("InstancesPage", () => {
 
     expect(
       screen.queryByRole("button", { name: "Generate TSV" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("closes an upgrades side path that has no selected instances", async () => {
+    renderWithProviders(
+      <>
+        <InstancesPage />
+        <LocationDisplay />
+      </>,
+      {},
+      "/?sidePath=upgrades",
+    );
+
+    await expectLoadingState();
+
+    expect(getLocationDisplay()).not.toHaveTextContent("sidePath");
+    expect(
+      screen.queryByRole("heading", { name: "Upgrades" }),
     ).not.toBeInTheDocument();
   });
 });

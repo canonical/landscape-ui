@@ -8,7 +8,7 @@ import type {
 } from "@canonical/landscape-openapi";
 import { idleOperation } from "@/tests/mocks/operations";
 import { getEndpointStatus } from "@/tests/controllers/controller";
-import { shouldApplyEndpointStatus } from "./_helpers";
+import { parseDisplayNameFilter, shouldApplyEndpointStatus } from "./_helpers";
 import { createEndpointStatusError } from "./_constants";
 
 const applyEndpointStatus = async (emptyResponse = {}) => {
@@ -33,7 +33,7 @@ const applyEndpointStatus = async (emptyResponse = {}) => {
 export default [
   http.get(`${API_URL_DEB_ARCHIVE}locals`, ({ request }) => {
     const url = new URL(request.url);
-    const search = url.searchParams.get("filter")?.split("=").pop() ?? "";
+    const search = parseDisplayNameFilter(url.searchParams.get("filter"));
 
     if (shouldApplyEndpointStatus("locals")) {
       return applyEndpointStatus({ locals: [] });
@@ -45,7 +45,7 @@ export default [
 
     return HttpResponse.json({
       locals: repositories.filter(({ displayName }) =>
-        displayName.startsWith(search.replaceAll(/"|\*/gm, "")),
+        displayName.includes(search),
       ),
     });
   }),

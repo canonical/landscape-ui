@@ -32,7 +32,12 @@ describe("SidePanel", () => {
     );
 
     expect(screen.getByText(children)).toBeInTheDocument();
-    await user.click(screen.getByRole("button"));
+    const closeButton = screen.getByRole("button", { name: "Close" });
+    expect(closeButton).toHaveAttribute("aria-label", "Close");
+    expect(closeButton).toHaveClass("ds", "button", "tertiary");
+    expect(closeButton).toHaveIcon("close");
+
+    await user.click(closeButton);
     expect(close).toHaveBeenCalledOnce();
   });
 

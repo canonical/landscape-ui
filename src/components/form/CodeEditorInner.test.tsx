@@ -187,18 +187,19 @@ describe("CodeEditorInner", () => {
     expect(view.state.doc.toString()).toBe("echo hi");
   });
 
-  it.each<[string, "shell" | "yaml" | Extension, string, string]>([
-    ["shell", "shell", "echo hi\necho", "echo"],
-    ["YAML", "yaml", "key: value\nkey", "key"],
+  it.each<[string, "shell" | "yaml" | Extension, string, string, string]>([
+    ["shell", "shell", "echo hi\nech", "ech", "echo"],
+    ["YAML", "yaml", "key: value\nke", "ke", "key"],
     [
       "custom-language word fallback",
       EditorState.languageData.of(() => [{ autocomplete: completeAnyWord }]),
-      "hostname:server AND hostname:server",
+      "hostname:server AND hostname:ser",
+      "ser",
       "server",
     ],
   ])(
-    "inserts a newline with Enter and accepts suggestions with Tab in %s",
-    async (_name, language, doc, label) => {
+    "accepts suggestions with Enter and Tab in %s",
+    async (_name, language, doc, typedText, label) => {
       render(<CodeEditorInner label="Code" value={doc} language={language} />);
       const view = getView();
       act(() => {
@@ -214,12 +215,14 @@ describe("CodeEditorInner", () => {
         expect(selectedCompletion(view.state)?.label).toBe(label);
       });
       fireEvent.keyDown(view.contentDOM, { key: "Enter", keyCode: 13 });
-      expect(view.state.doc.toString()).toBe(`${doc}\n`);
+      const completedDoc = `${doc.slice(0, -typedText.length)}${label}`;
+      expect(view.state.doc.toString()).toBe(completedDoc);
+      expect(completionStatus(view.state)).toBeNull();
 
       act(() => {
         view.dispatch({
-          changes: { from: doc.length - 1, to: view.state.doc.length },
-          selection: { anchor: doc.length - 1 },
+          changes: { from: 0, to: view.state.doc.length, insert: doc },
+          selection: { anchor: doc.length },
         });
         startCompletion(view);
       });
@@ -229,7 +232,7 @@ describe("CodeEditorInner", () => {
       expect(
         fireEvent.keyDown(view.contentDOM, { key: "Tab", keyCode: 9 }),
       ).toBe(false);
-      expect(view.state.doc.toString()).toBe(doc);
+      expect(view.state.doc.toString()).toBe(completedDoc);
       expect(completionStatus(view.state)).toBeNull();
     },
   );

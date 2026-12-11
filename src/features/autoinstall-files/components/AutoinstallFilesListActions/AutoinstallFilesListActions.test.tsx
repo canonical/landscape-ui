@@ -1,4 +1,5 @@
 import { autoinstallFiles } from "@/tests/mocks/autoinstallFiles";
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import { renderWithProviders } from "@/tests/render";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -14,12 +15,20 @@ describe("AutoinstallFilesListContextualMenu", () => {
   };
 
   beforeEach(async () => {
-    renderWithProviders(<AutoinstallFilesListActions {...props} />);
+    renderWithProviders(
+      <>
+        <AutoinstallFilesListActions {...props} />
+        <LocationDisplay />
+      </>,
+    );
     await userEvent.click(screen.getByLabelText(`${file.filename} actions`));
   });
 
   it("should have an edit button", async () => {
     await userEvent.click(screen.getByLabelText(`Edit ${file.filename}`));
+    expect(getLocationDisplay()).toHaveTextContent(
+      `/?sidePath=edit&name=${file.id}`,
+    );
   });
 
   it("should have a remove button", async () => {
@@ -35,6 +44,9 @@ describe("AutoinstallFilesListContextualMenu", () => {
   it("should have a view details button", async () => {
     await userEvent.click(
       screen.getByLabelText(`View ${file.filename} details`),
+    );
+    expect(getLocationDisplay()).toHaveTextContent(
+      `/?sidePath=view&name=${file.id}`,
     );
   });
 });

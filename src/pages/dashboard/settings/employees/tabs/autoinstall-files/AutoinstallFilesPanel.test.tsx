@@ -1,7 +1,11 @@
 import { API_URL } from "@/constants";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { expectLoadingState } from "@/tests/helpers";
-import { autoinstallFiles } from "@/tests/mocks/autoinstallFiles";
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
+import {
+  autoinstallFiles,
+  autoinstallFileVersions,
+} from "@/tests/mocks/autoinstallFiles";
 import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
 import { screen, waitFor } from "@testing-library/react";
@@ -60,6 +64,80 @@ describe("AutoinstallFilesPanel", () => {
       expect(screen.getByText(/add new autoinstall file/i)).toBeInTheDocument();
     });
   });
+});
+
+describe("AutoinstallFilesPanel side panels", () => {
+  const [file] = autoinstallFiles;
+
+  it("restores the edit form of a reloaded URL", async () => {
+    renderWithProviders(
+      <AutoinstallFilesPanel />,
+      undefined,
+      `/settings/employees?tab=autoinstall-files&sidePath=view,edit&name=${file.id}`,
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: new RegExp(`^Edit ${file.filename}, v${file.version}`),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /save changes/i }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["Back", /^back$/i],
+    ["Close", /close/i],
+  ])(
+    "opens a version from the version history and returns to it via %s",
+    async (_label, buttonName) => {
+      const user = userEvent.setup();
+      setEndpointStatus({
+        status: "variant",
+        path: "autoinstall",
+        response: {
+          current_version: 3,
+          max_versions: 5,
+          versions: autoinstallFileVersions,
+        },
+      });
+
+      renderWithProviders(
+        <>
+          <AutoinstallFilesPanel />
+          <LocationDisplay />
+        </>,
+        undefined,
+        `/settings/employees?tab=autoinstall-files&sidePath=view&name=${file.id}`,
+      );
+
+      await user.click(
+        await screen.findByRole("tab", { name: /version history/i }),
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Version 1" }),
+      );
+
+      expect(getLocationDisplay()).toHaveTextContent(
+        `/settings/employees?tab=autoinstall-files&sidePath=view%2Cversion&name=${file.id}&version=1`,
+      );
+      expect(
+        await screen.findByRole("heading", {
+          name: new RegExp(`^${file.filename}, v1`),
+        }),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: buttonName }));
+
+      expect(getLocationDisplay()).toHaveTextContent(
+        `/settings/employees?tab=autoinstall-files&sidePath=view&name=${file.id}`,
+      );
+      expect(
+        await screen.findByRole("tab", { name: /version history/i }),
+      ).toHaveAttribute("aria-selected", "true");
+    },
+  );
 });
 
 describe("Autoinstall files request params", () => {

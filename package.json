@@ -31,12 +31,13 @@
     "tcm:watch": "pnpm tcm:run --watch"
   },
   "dependencies": {
-    "@canonical/ds-assets": "0.47.0",
+    "@canonical/ds-assets": "0.51.0",
     "@canonical/landscape-openapi": "0.0.88",
     "@canonical/react-components": "4.17.0",
-    "@canonical/react-ds-global": "0.47.0",
-    "@canonical/react-ds-global-form": "0.47.0",
-    "@canonical/styles": "0.47.0",
+    "@canonical/react-ds-global": "0.51.0",
+    "@canonical/react-ds-global-form": "0.51.0",
+    "@canonical/styles": "0.51.0",
+    "@canonical/styles-vanilla-adapter": "0.51.0",
     "@codemirror/autocomplete": "6.20.4",
     "@codemirror/commands": "6.11.1",
     "@codemirror/lang-yaml": "6.1.3",

@@ -28,24 +28,24 @@ describe("ModalTablePagination", () => {
   it("disables prev button when current is 1", () => {
     renderWithProviders(<ModalTablePagination {...defaultProps} current={1} />);
 
-    expect(
-      screen.getByRole("button", { name: /previous page/i }),
-    ).toHaveAttribute("aria-disabled", "true");
-    expect(
-      screen.getByRole("button", { name: /next page/i }),
-    ).not.toHaveAttribute("aria-disabled", "true");
+    const prevButton = screen.getByRole("button", { name: /previous page/i });
+    const nextButton = screen.getByRole("button", { name: /next page/i });
+    expect(prevButton).toHaveAttribute("aria-label", "Previous page");
+    expect(prevButton).toBeDisabled();
+    expect(prevButton).toHaveClass("ds", "button", "tertiary");
+    expect(prevButton).toHaveIcon("chevron-left");
+    expect(nextButton).toHaveAttribute("aria-label", "Next page");
+    expect(nextButton).toBeEnabled();
+    expect(nextButton).toHaveIcon("chevron-right");
   });
 
   it("disables next button when current equals max", () => {
     renderWithProviders(<ModalTablePagination {...defaultProps} current={5} />);
 
-    expect(screen.getByRole("button", { name: /next page/i })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: /next page/i })).toBeDisabled();
     expect(
       screen.getByRole("button", { name: /previous page/i }),
-    ).not.toHaveAttribute("aria-disabled", "true");
+    ).toBeEnabled();
   });
 
   it("calls onNext when next button is clicked", async () => {

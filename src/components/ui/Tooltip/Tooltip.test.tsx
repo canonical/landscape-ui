@@ -48,6 +48,22 @@ describe("Tooltip", () => {
     });
   });
 
+  it("marks the tooltip target permeable so Vanilla children keep their styles", () => {
+    render(
+      <Tooltip
+        message="More information"
+        targetElementClassName="custom-target"
+      >
+        <button type="button">Details</button>
+      </Tooltip>,
+    );
+
+    const target = screen.getByRole("button", {
+      name: "Details",
+    }).parentElement;
+    expect(target).toHaveClass("ds-permeable", "custom-target");
+  });
+
   it("updates a runtime message without unmounting the target element", async () => {
     const user = userEvent.setup();
 

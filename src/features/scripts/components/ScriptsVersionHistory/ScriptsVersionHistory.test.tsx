@@ -4,6 +4,7 @@ import {
 } from "@/tests/mocks/script";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { expectLoadingState } from "@/tests/helpers";
+import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import { renderWithProviders } from "@/tests/render";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -14,7 +15,6 @@ import { DEFAULT_PAGE_SIZE } from "@/libs/pageParamsManager";
 
 const props: ComponentProps<typeof ScriptsVersionHistory> = {
   script: scriptDetails,
-  viewVersionHistory: vi.fn(),
 };
 
 describe("Scripts Version History", () => {
@@ -62,7 +62,14 @@ describe("Scripts Version History", () => {
   });
 
   it("should open version details panel when clicking a version number", async () => {
-    renderWithProviders(<ScriptsVersionHistory {...props} />);
+    renderWithProviders(
+      <>
+        <ScriptsVersionHistory {...props} />
+        <LocationDisplay />
+      </>,
+      undefined,
+      `/scripts?tab=scripts&sidePath=view&name=${scriptDetails.id}`,
+    );
 
     const [firstVersion] = scriptVersionsWithPagination;
     assert(firstVersion);
@@ -72,10 +79,9 @@ describe("Scripts Version History", () => {
 
     await user.click(versionButton);
 
-    // The script is archived, so we see the author info and Back button
-    expect(
-      await screen.findByRole("button", { name: /back/i }),
-    ).toBeInTheDocument();
+    expect(getLocationDisplay()).toHaveTextContent(
+      `sidePath=view%2Cversion&name=${scriptDetails.id}&version=${firstVersion.version_number}`,
+    );
   });
 
   it("should navigate to next page when clicking Next page button", async () => {

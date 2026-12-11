@@ -40,10 +40,7 @@ export interface SingleScript extends Script {
 
 export interface ScriptVersion extends Record<string, unknown> {
   id: number;
-  account_id: number;
-  script_id: number;
-  creator_name: string;
-  creator_id: number;
+  created_by: ChangedBy;
   created_at: string;
   version_number: number;
   code: string;

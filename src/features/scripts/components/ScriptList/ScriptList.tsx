@@ -1,5 +1,4 @@
 import { LIST_ACTIONS_COLUMN_PROPS } from "@/components/layout/ListActions";
-import LoadingState from "@/components/layout/LoadingState";
 import NoData from "@/components/layout/NoData";
 import ResponsiveTable from "@/components/layout/ResponsiveTable";
 import StaticLink from "@/components/layout/StaticLink";
@@ -7,51 +6,33 @@ import TruncatedCell from "@/components/layout/TruncatedCell";
 import { DISPLAY_DATE_TIME_FORMAT } from "@/constants";
 import useAuth from "@/hooks/useAuth";
 import { useExpandableRow } from "@/hooks/useExpandableRow";
+import usePageParams from "@/hooks/usePageParams";
 import useRoles from "@/hooks/useRoles";
-import useSidePanel from "@/hooks/useSidePanel";
 import { ROUTES } from "@/libs/routes";
 import type { SelectOption } from "@/types/SelectOption";
 import { Button } from "@canonical/react-components";
 import date from "@/libs/date";
 import type { FC, ReactElement } from "react";
-import { lazy, Suspense, useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import type { CellProps, Column } from "react-table";
 import { formatTitleCase } from "../../helpers";
-import { useOpenScriptDetails } from "../../hooks";
 import type { Script } from "../../types";
 import ScriptListActions from "../ScriptListActions";
+import { STATUS_OPTIONS } from "../ScriptsHeader/constants";
 import { getCellProps, getRowProps } from "./helpers";
 import classes from "./ScriptList.module.scss";
-
-const ScriptDetails = lazy(async () => import("../ScriptDetails"));
 
 interface ScriptListProps {
   readonly scripts: Script[];
 }
 
 const ScriptList: FC<ScriptListProps> = ({ scripts }) => {
-  const { setSidePanelContent } = useSidePanel();
+  const { createPageParamsSetter, search, status } = usePageParams();
   const { isFeatureEnabled } = useAuth();
   const { getAccessGroupQuery } = useRoles();
   const { data: accessGroupsResponse } = getAccessGroupQuery();
   const { expandedRowIndex, getTableRowsRef, handleExpand } =
     useExpandableRow();
-
-  const openViewPanel = useCallback(
-    (script: Script) => {
-      setSidePanelContent(
-        script.title,
-        <Suspense fallback={<LoadingState />}>
-          <ScriptDetails scriptId={script.id} />
-        </Suspense>,
-      );
-    },
-    [setSidePanelContent],
-  );
-
-  useOpenScriptDetails((profile) => {
-    openViewPanel(profile);
-  });
 
   const accessGroupOptions: SelectOption[] = (
     accessGroupsResponse?.data ?? []
@@ -71,9 +52,10 @@ const ScriptList: FC<ScriptListProps> = ({ scripts }) => {
             appearance="link"
             className="u-no-margin--bottom u-no-padding--top u-align-text--left"
             aria-label={`Show details of script ${original.title}`}
-            onClick={() => {
-              openViewPanel(original);
-            }}
+            onClick={createPageParamsSetter({
+              sidePath: ["view"],
+              name: String(original.id),
+            })}
           >
             {original.title}
           </Button>
@@ -182,15 +164,22 @@ const ScriptList: FC<ScriptListProps> = ({ scripts }) => {
       : result.filter((column) => column.id !== "associated_profiles");
   }, [
     accessGroupOptions,
+    createPageParamsSetter,
     expandedRowIndex,
     handleExpand,
     isFeatureEnabled,
-    openViewPanel,
   ]);
+
+  const statusLabel = STATUS_OPTIONS.find(
+    (option) => option.value === status,
+  )?.label;
+  const emptyMessage = search
+    ? "No scripts found according to your search parameters."
+    : `No ${statusLabel && status !== "all" ? `${statusLabel.toLowerCase()} ` : ""}scripts found.`;
 
   return (
     <ResponsiveTable
-      emptyMsg="No scripts found according to your search parameters."
+      emptyMsg={emptyMessage}
       ref={getTableRowsRef}
       columns={columns}
       data={scripts}
