@@ -9,7 +9,7 @@ import {
 } from "@/features/scripts";
 import useSetDynamicFilterValidation from "@/hooks/useDynamicFilterValidation";
 import usePageParams from "@/hooks/usePageParams";
-import { Button } from "@canonical/react-components";
+import { Button } from "@canonical/react-ds-global";
 import type { FC } from "react";
 import { lazy, useState } from "react";
 import type { ScriptTabId } from "../../types";
@@ -123,7 +123,8 @@ const ScriptsContainer: FC = () => {
               cta={[
                 <Button
                   key="retry"
-                  appearance="positive"
+                  type="button"
+                  importance="primary"
                   disabled={isFetchingScripts}
                   onClick={() => {
                     void refetchScripts();

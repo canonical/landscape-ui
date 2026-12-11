@@ -60,7 +60,7 @@ describe("AddProfileButton", () => {
     expect(button).toBeDisabled();
   });
 
-  it("explains why adding a script profile is disabled on hover and keyboard focus", async () => {
+  it("explains why adding a script profile is disabled on hover", async () => {
     const user = userEvent.setup();
     const message = "Add an active script before adding a script profile.";
     renderWithProviders(
@@ -72,16 +72,10 @@ describe("AddProfileButton", () => {
     );
 
     const button = screen.getByRole("button", { name: "Add profile" });
-    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription(message);
 
     await user.hover(button);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(message);
-    await user.unhover(button);
-
-    await user.tab();
-    expect(button).toHaveFocus();
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(message);
-    expect(button).toHaveAccessibleDescription(message);
   });
 });

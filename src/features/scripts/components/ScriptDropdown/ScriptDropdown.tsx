@@ -6,7 +6,8 @@ import {
   useGetSingleScript,
   type Script,
 } from "@/features/scripts";
-import { SearchBox, Tooltip } from "@canonical/react-components";
+import { Tooltip } from "@/components/ui";
+import { SearchBox } from "@canonical/react-components";
 import { Button } from "@canonical/react-ds-global";
 import classNames from "classnames";
 import Downshift from "downshift";
@@ -266,7 +267,7 @@ const ScriptDropdown: FC<ScriptDropdownProps> = ({
             <b>{script.title}</b>
           </span>
           {!existingScriptId ? (
-            <Tooltip message="Remove" position="top-center">
+            <Tooltip message="Remove">
               <Button
                 type="button"
                 importance="tertiary"

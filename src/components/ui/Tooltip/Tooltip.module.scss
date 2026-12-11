@@ -17,4 +17,8 @@
   .message {
     z-index: var(--z-tooltip);
   }
+
+  .disabledTriggerWrapper {
+    display: inline-flex;
+  }
 }

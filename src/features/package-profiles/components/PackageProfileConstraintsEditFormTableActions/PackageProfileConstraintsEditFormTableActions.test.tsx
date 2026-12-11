@@ -84,7 +84,7 @@ describe("PackageProfileConstraintsEditFormTableActions", () => {
       name: "Save changes to nginx constraint",
     });
 
-    expect(saveButton).toBeDisabled();
+    expect(saveButton).toHaveAttribute("aria-disabled", "true");
     expect(saveButton).toHaveAttribute("aria-busy", "true");
   });
 });

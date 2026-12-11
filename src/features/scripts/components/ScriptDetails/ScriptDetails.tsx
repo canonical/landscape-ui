@@ -105,7 +105,7 @@ const ScriptDetails: FC<ScriptDetailsProps> = ({ initialTabId }) => {
             <Button
               type="button"
               importance="secondary"
-              icon="play"
+              icon="stream-start"
               onClick={createSidePathPusher("run")}
               disabled={!script.is_executable}
             >
