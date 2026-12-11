@@ -192,8 +192,8 @@ importers:
         specifier: 0.0.88
         version: 0.0.88(axios@1.21.1(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))
       '@canonical/react-components':
-        specifier: 4.17.0
-        version: 4.17.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(formik@2.4.9(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(vanilla-framework@4.61.2(sass@1.108.2))
+        specifier: 4.17.1
+        version: 4.17.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(formik@2.4.9(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(vanilla-framework@4.61.2(sass@1.108.2))
       '@canonical/react-ds-global':
         specifier: 0.51.0
         version: 0.51.0
@@ -497,8 +497,8 @@ packages:
     engines: {node: '>=22.18 <23 || >=23.6'}
     hasBin: true
 
-  '@canonical/react-components@4.17.0':
-    resolution: {integrity: sha512-MdxRAGNgFvNM+m6wleHMeFv6HqFjKQJ72awt/eElhtiRDGh9JbOvhvcuE5MKwhvaD/QxWyMLEmarsvkYK+apQA==}
+  '@canonical/react-components@4.17.1':
+    resolution: {integrity: sha512-jUDvSuT73DuuxehIJGSjD2nHJfkOgOAQjFg8fTJFxxn5HTcXeRkNO72je0lH8ab+5kOzlV5926tbICMp8wP/UQ==}
     peerDependencies:
       '@types/react': ^18.0.0 || ^19.0.0
       '@types/react-dom': ^18.0.0 || ^19.0.0
@@ -4528,7 +4528,7 @@ snapshots:
       - react-devtools-core
       - supports-color
 
-  '@canonical/react-components@4.17.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(formik@2.4.9(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(vanilla-framework@4.61.2(sass@1.108.2))':
+  '@canonical/react-components@4.17.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(formik@2.4.9(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(vanilla-framework@4.61.2(sass@1.108.2))':
     dependencies:
       '@types/jest': 30.0.0
       '@types/node': 20.19.30
