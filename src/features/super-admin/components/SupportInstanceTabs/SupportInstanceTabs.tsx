@@ -1,6 +1,7 @@
 import { AppErrorBoundary } from "@/components/layout/AppErrorBoundary";
 import LoadingState from "@/components/layout/LoadingState";
 import { getFeatures } from "@/features/instances";
+import { getKernelCount } from "@/features/kernel";
 import usePageParams from "@/hooks/usePageParams";
 import { Tabs } from "@canonical/react-components";
 import { Badge } from "@canonical/react-ds-global";
@@ -24,15 +25,12 @@ const SupportInstanceTabs: FC<SupportInstanceTabProps> = ({
   const { isFeatureEnabled } = useStaffAccountFeatures(name);
 
   const tabs = getSupportInstanceTabs(instance, isFeatureEnabled);
-  const hasKernelCount =
-    getFeatures(instance).packages && !!instance.distribution;
+  const hasKernelCount = getFeatures(instance).packages;
 
   const { staffLivepatchInfo, isGettingStaffLivepatchInfo } =
     useGetStaffLivepatchInfo(name, instance.id, { enabled: hasKernelCount });
 
-  const [kernelStatus] =
-    staffLivepatchInfo?.livepatch_info?.json?.output?.Status ?? [];
-  const kernelCount = kernelStatus?.Livepatch?.Fixes?.length;
+  const kernelCount = getKernelCount(staffLivepatchInfo);
 
   const getTabLabel = (id: string, label: string): ReactNode => {
     if (id !== "kernel" || !hasKernelCount) {
