@@ -26,7 +26,7 @@ export const useGetLocalRepositories = (search?: string) => {
             {
               params: {
                 filter: search
-                  ? `display_name=${JSON.stringify(`${search}*`)}`
+                  ? `display_name=${JSON.stringify(`*${search}*`)}`
                   : undefined,
                 pageSize: 1000,
                 pageToken,

@@ -1,6 +1,6 @@
 import LoadingState from "@/components/layout/LoadingState";
 import usePageParams from "@/hooks/usePageParams";
-import { type FC, Suspense } from "react";
+import { type FC, type ReactNode, Suspense } from "react";
 import ProfilesHeader from "../ProfilesHeader";
 import ProfilesList from "../ProfilesList";
 import ProfilesEmptyState from "../ProfilesEmptyState";
@@ -16,12 +16,18 @@ interface ProfilesContainerProps {
   readonly profiles: Profile[];
   readonly isPending: boolean;
   readonly profilesCount?: number;
+  readonly showEmptyState?: boolean;
+  readonly hasActiveScripts?: boolean;
+  readonly errorState?: ReactNode;
 }
 const ProfilesContainer: FC<ProfilesContainerProps> = ({
   type,
   profiles,
   isPending,
   profilesCount,
+  showEmptyState,
+  hasActiveScripts,
+  errorState,
 }) => {
   const { isProfileLimitReached, profileLimit } = useProfiles();
   const { search } = usePageParams();
@@ -32,7 +38,7 @@ const ProfilesContainer: FC<ProfilesContainerProps> = ({
     return <LoadingState />;
   }
 
-  if (profiles.length === 0 && !search) {
+  if (!errorState && (showEmptyState ?? (profiles.length === 0 && !search))) {
     return <ProfilesEmptyState type={type} />;
   }
 
@@ -40,7 +46,7 @@ const ProfilesContainer: FC<ProfilesContainerProps> = ({
 
   return (
     <Suspense fallback={<LoadingState />}>
-      <ProfilesHeader type={type} />
+      <ProfilesHeader type={type} hasActiveScripts={hasActiveScripts} />
       {isNotificationVisible && isProfileLimitReached && (
         <Notification
           severity="caution"
@@ -53,12 +59,16 @@ const ProfilesContainer: FC<ProfilesContainerProps> = ({
           new one.
         </Notification>
       )}
-      <ProfilesList profiles={profiles} type={type} />
-      {!!profilesCount && (
-        <TablePagination
-          totalItems={profilesCount}
-          currentItemCount={profiles.length}
-        />
+      {errorState ?? (
+        <>
+          <ProfilesList profiles={profiles} type={type} />
+          {!!profilesCount && (
+            <TablePagination
+              totalItems={profilesCount}
+              currentItemCount={profiles.length}
+            />
+          )}
+        </>
       )}
     </Suspense>
   );

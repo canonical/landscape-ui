@@ -243,10 +243,14 @@ describe("PublishMirrorNewForm", () => {
       "Test publication",
     );
 
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Publication target" }),
-      target.name,
+    await user.click(
+      screen.getByRole("button", { name: "Publication target" }),
     );
+    await user.type(
+      screen.getByPlaceholderText("Search publication targets"),
+      target.displayName,
+    );
+    await user.click(screen.getByRole("option", { name: target.displayName }));
 
     await user.click(screen.getByRole("button", { name: "Publish mirror" }));
 

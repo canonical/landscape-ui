@@ -1,3 +1,4 @@
+import EmptyState from "@/components/layout/EmptyState";
 import LoadingState from "@/components/layout/LoadingState";
 import SidePanel from "@/components/layout/SidePanel";
 import { TablePagination } from "@/components/layout/TablePagination";
@@ -8,6 +9,7 @@ import {
 } from "@/features/scripts";
 import useSetDynamicFilterValidation from "@/hooks/useDynamicFilterValidation";
 import usePageParams from "@/hooks/usePageParams";
+import { Button } from "@canonical/react-components";
 import type { FC } from "react";
 import { lazy, useState } from "react";
 import type { ScriptTabId } from "../../types";
@@ -38,7 +40,14 @@ const ScriptsContainer: FC = () => {
     tabId: ScriptTabId;
   } | null>(null);
 
-  const { scripts, scriptsCount, isGettingScripts } = useGetScripts();
+  const {
+    scripts,
+    scriptsCount,
+    isGettingScripts,
+    isFetchingScripts,
+    hasGotScripts,
+    refetchScripts,
+  } = useGetScripts();
 
   useSetDynamicFilterValidation("sidePath", [
     "add",
@@ -59,9 +68,30 @@ const ScriptsContainer: FC = () => {
   }
 
   const isFilteringScripts = !!status || !!search;
+  const shouldCheckAllScripts =
+    !isFilteringScripts && hasGotScripts && scriptsCount === 0;
+
+  const {
+    scriptsCount: allScriptsCount,
+    isGettingScripts: isGettingAllScripts,
+    isFetchingScripts: isFetchingAllScripts,
+    hasGotScripts: hasGotAllScripts,
+  } = useGetScripts(
+    { listenToUrlParams: false },
+    { script_type: "v2", limit: 0, offset: 0 },
+    { enabled: shouldCheckAllScripts },
+  );
 
   const hasNoScripts =
-    !isFilteringScripts && scriptsCount === 0 && !isGettingScripts;
+    shouldCheckAllScripts &&
+    !isFetchingScripts &&
+    hasGotAllScripts &&
+    !isFetchingAllScripts &&
+    allScriptsCount === 0;
+  const isLoading =
+    isGettingScripts ||
+    (shouldCheckAllScripts &&
+      (isFetchingScripts || isGettingAllScripts || isFetchingAllScripts));
 
   const initialTabId = isDetailsInitialTabValid
     ? detailsInitialTab.tabId
@@ -85,15 +115,34 @@ const ScriptsContainer: FC = () => {
       ) : (
         <>
           <ScriptsHeader />
-          {isGettingScripts ? (
-            <LoadingState />
-          ) : (
-            <ScriptList scripts={scripts} />
+          {isLoading && <LoadingState />}
+          {!isLoading && !hasGotScripts && (
+            <EmptyState
+              title="Error loading scripts"
+              body="There was an issue loading the scripts."
+              cta={[
+                <Button
+                  key="retry"
+                  appearance="positive"
+                  disabled={isFetchingScripts}
+                  onClick={() => {
+                    void refetchScripts();
+                  }}
+                >
+                  Try again
+                </Button>,
+              ]}
+            />
           )}
-          <TablePagination
-            totalItems={scriptsCount}
-            currentItemCount={scripts.length}
-          />
+          {!isLoading && hasGotScripts && (
+            <>
+              <ScriptList scripts={scripts} />
+              <TablePagination
+                totalItems={scriptsCount}
+                currentItemCount={scripts.length}
+              />
+            </>
+          )}
         </>
       )}
 

@@ -1,9 +1,10 @@
+import SearchableSelect from "@/components/form/SearchableSelect";
 import SidePanelFormButtons from "@/components/form/SidePanelFormButtons";
 import Blocks from "@/components/layout/Blocks";
 import useDebug from "@/hooks/useDebug";
 import usePageParams from "@/hooks/usePageParams";
 import { getFormikError } from "@/utils/formikErrors";
-import { Form, Select, Icon } from "@canonical/react-components";
+import { Form, Icon } from "@canonical/react-components";
 import { useFormik } from "formik";
 import { useState, type FC } from "react";
 import useNotify from "@/hooks/useNotify";
@@ -91,7 +92,6 @@ const PublishMirrorExistingForm: FC<PublishMirrorExistingFormProps> = ({
     ({ displayName, name }) => ({
       label: displayName,
       value: name ?? "",
-      disabled: !name,
     }),
   );
 
@@ -131,19 +131,18 @@ const PublishMirrorExistingForm: FC<PublishMirrorExistingFormProps> = ({
     <Form onSubmit={formik.handleSubmit} noValidate>
       <Blocks>
         <Blocks.Item title="Details">
-          <Select
+          <SearchableSelect
             label="Publication"
             required
+            formik={formik}
+            name="name"
             options={publicationOptions}
+            searchPlaceholder="Search publications"
             error={getErrors()}
             caution={warning}
             help={helpText}
-            {...formik.getFieldProps("name")}
-            onChange={(event) => {
-              formik.handleChange(event);
-              setPublication(
-                publications.find(({ name }) => name === event.target.value),
-              );
+            onValueChange={(value) => {
+              setPublication(publications.find(({ name }) => name === value));
             }}
           />
 

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import LocalRepositoriesPage from "./LocalRepositoriesPage";
 import userEvent from "@testing-library/user-event";
 import { setEndpointStatus } from "@/tests/controllers/controller";
+import { repositories } from "@/tests/mocks/localRepositories";
 
 describe("LocalRepositoriesPage", () => {
   afterEach(() => {
@@ -32,11 +33,11 @@ describe("LocalRepositoriesPage", () => {
     it.each([
       {
         search: 'Audit "quoted"',
-        filter: String.raw`display_name="Audit \"quoted\"*"`,
+        filter: String.raw`display_name="*Audit \"quoted\"*"`,
       },
       {
         search: "Audit \\path\\",
-        filter: String.raw`display_name="Audit \\path\\*"`,
+        filter: String.raw`display_name="*Audit \\path\\*"`,
       },
     ])("escapes search $search in the filter", async ({ search, filter }) => {
       renderWithProviders(
@@ -54,7 +55,7 @@ describe("LocalRepositoriesPage", () => {
       expect(latestFilter).toBe(filter);
     });
 
-    it("keeps ordinary prefix matching and omits the filter after clearing search", async () => {
+    it("keeps ordinary substring matching and omits the filter after clearing search", async () => {
       const user = userEvent.setup();
 
       renderWithProviders(
@@ -66,7 +67,7 @@ describe("LocalRepositoriesPage", () => {
       await screen.findByText(
         'No local repositories found with the search: "Audit"',
       );
-      expect(latestFilter).toBe('display_name="Audit*"');
+      expect(latestFilter).toBe('display_name="*Audit*"');
 
       await user.click(
         screen.getByRole("button", { name: /clear search field/i }),
@@ -76,6 +77,33 @@ describe("LocalRepositoriesPage", () => {
         await screen.findByText("You don’t have any local repositories yet"),
       ).toBeInTheDocument();
       expect(latestFilter).toBeNull();
+    });
+
+    it("filters local repositories by substring matching (middle of display name)", async () => {
+      setEndpointStatus({ path: "locals", status: "default" });
+
+      renderWithProviders(
+        <LocalRepositoriesPage />,
+        undefined,
+        "/?search=import",
+      );
+
+      expect(
+        await screen.findByRole("button", {
+          name: repositories[1].displayName,
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: repositories[2].displayName,
+        }),
+      ).toBeInTheDocument();
+
+      expect(
+        screen.queryByRole("button", {
+          name: repositories[0].displayName,
+        }),
+      ).not.toBeInTheDocument();
     });
   });
 

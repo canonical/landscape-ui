@@ -32,7 +32,7 @@ export default function useGetPublicationTargets(
                 pageSize: pageSize ?? 1000,
                 pageToken,
                 filter: filter
-                  ? `display_name=${JSON.stringify(`${filter}*`)}`
+                  ? `display_name=${JSON.stringify(`*${filter}*`)}`
                   : undefined,
               },
             },

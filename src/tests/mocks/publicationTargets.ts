@@ -1,6 +1,6 @@
 import type { PublicationTarget } from "@canonical/landscape-openapi";
 
-export const publicationTargets: PublicationTarget[] = [
+export const publicationTargets = [
   {
     name: "publicationTargets/aaaaaaaa-0000-0000-0000-000000000001",
     publicationTargetId: "aaaaaaaa-0000-0000-0000-000000000001",
@@ -55,7 +55,7 @@ export const publicationTargets: PublicationTarget[] = [
       linkMethod: "HARDLINK",
     },
   },
-];
+] as const satisfies PublicationTarget[];
 
 export const batchGetPublicationTargetNamesWithMissing = [
   "publicationTargets/aaaaaaaa-0000-0000-0000-000000000001",

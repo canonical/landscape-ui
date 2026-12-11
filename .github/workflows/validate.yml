@@ -349,7 +349,10 @@ jobs:
 
           # Only look at *added* .md files under .changeset/, excluding the
           # static README. Empty changesets count — they still create a file.
-          ADDED=$(git diff --name-only --diff-filter=A "origin/$BASE_REF"...HEAD \
+          # --no-renames: an added changeset identical to a deleted one (e.g.
+          # an empty changeset in a beta forward-port) would otherwise show as
+          # a rename and be missed.
+          ADDED=$(git diff --name-only --diff-filter=A --no-renames "origin/$BASE_REF"...HEAD \
             -- '.changeset/*.md' \
             | grep -vE '^\.changeset/README\.md$' || true)
 

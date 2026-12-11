@@ -1,3 +1,20 @@
-.message {
-  z-index: var(--z-tooltip);
+@layer app {
+  /* TooltipEngine wraps arbitrary Vanilla or plain-text triggers in a
+     `.ds.tooltip-area` island (while portalling the tooltip itself to
+     document.body). Keep inherited text styling flowing into plain-text
+     triggers while `ds-permeable` on `.target` lets Vanilla element styles
+     through. */
+  .tooltipArea {
+    color: inherit;
+    font-size: inherit;
+    font-style: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    text-align: inherit;
+    white-space: inherit;
+  }
+
+  .message {
+    z-index: var(--z-tooltip);
+  }
 }
