@@ -1,12 +1,11 @@
 import NoData from "@/components/layout/NoData";
 import { Tooltip } from "@/components/ui";
 import { MASKED_VALUE } from "@/constants";
-import { ACTIVITY_STATUSES } from "@/features/activities";
 import { Icon } from "@canonical/react-components";
 import type { FC } from "react";
 import {
   getRecoveryKeyRegenerationAttemptMessage,
-  shouldShowRecoveryKeyActivityStatus,
+  isRecoveryKeyActivityInProgress,
 } from "../../helpers";
 import type { RecoveryKeyActivityStatus } from "../../types/RecoveryKey";
 import classes from "./RecoveryKeyStatus.module.scss";
@@ -22,20 +21,16 @@ const RecoveryKeyStatus: FC<RecoveryKeyStatusProps> = ({
   recoveryKeyActivityStatus,
   showWarningTooltip = true,
 }) => {
-  const shouldShowRecoveryKeyActivity = shouldShowRecoveryKeyActivityStatus(
-    recoveryKeyActivityStatus,
-  );
   const recoveryKeyRegenerationAttemptMessage =
     getRecoveryKeyRegenerationAttemptMessage(
       hasRecoveryKey,
       recoveryKeyActivityStatus,
     );
 
-  if (shouldShowRecoveryKeyActivity && recoveryKeyActivityStatus) {
+  if (isRecoveryKeyActivityInProgress(recoveryKeyActivityStatus)) {
     return (
       <>
-        Activity:{" "}
-        <code>{`${ACTIVITY_STATUSES[recoveryKeyActivityStatus].label}`}</code>
+        Activity: <code>In progress</code>
       </>
     );
   }

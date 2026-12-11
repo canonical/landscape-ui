@@ -5,29 +5,36 @@ import type { PageParams } from "@/libs/pageParamsManager";
 import { FILTERS, UPGRADE_ALERT_TYPES } from "./constants";
 import type { Status } from "./types";
 import type { RecoveryKeyActivityStatus } from "./types/RecoveryKey";
+import type { ActivityStatus } from "@/features/activities";
+
+/**
+ * Maps a raw activity status to the recovery key activity status the backend
+ * returns on computer objects, mirroring its handling of pending statuses.
+ */
+export const toRecoveryKeyActivityStatus = (
+  activityStatus?: ActivityStatus | null,
+): RecoveryKeyActivityStatus | null => {
+  if (!activityStatus || activityStatus === "succeeded") {
+    return null;
+  }
+
+  if (activityStatus === "failed" || activityStatus === "canceled") {
+    return activityStatus;
+  }
+
+  return "in_progress";
+};
 
 export const isRecoveryKeyActivityFailedOrCanceled = (
   activityStatus?: RecoveryKeyActivityStatus | null,
 ): boolean => {
-  return Boolean(
-    activityStatus && ["failed", "canceled"].includes(activityStatus),
-  );
+  return activityStatus === "failed" || activityStatus === "canceled";
 };
 
 export const isRecoveryKeyActivityInProgress = (
   activityStatus?: RecoveryKeyActivityStatus | null,
 ): boolean => {
-  return Boolean(
-    activityStatus && !isRecoveryKeyActivityFailedOrCanceled(activityStatus),
-  );
-};
-
-export const shouldShowRecoveryKeyActivityStatus = (
-  activityStatus?: RecoveryKeyActivityStatus | null,
-): boolean => {
-  return Boolean(
-    activityStatus && !isRecoveryKeyActivityFailedOrCanceled(activityStatus),
-  );
+  return activityStatus === "in_progress";
 };
 
 export const getRecoveryKeyRegenerationAttemptMessage = (

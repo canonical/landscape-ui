@@ -29,12 +29,12 @@ describe("RecoveryKeyStatus", () => {
     renderWithProviders(
       <RecoveryKeyStatus
         hasRecoveryKey={false}
-        recoveryKeyActivityStatus="undelivered"
+        recoveryKeyActivityStatus="in_progress"
       />,
     );
 
     expect(screen.getByText(/activity:/i)).toBeInTheDocument();
-    expect(screen.getByText(/queued/i)).toBeInTheDocument();
+    expect(screen.getByText(/in progress/i)).toBeInTheDocument();
     expect(screen.queryByText(MASKED_VALUE)).not.toBeInTheDocument();
     expect(screen.queryByText(NO_DATA_TEXT)).not.toBeInTheDocument();
   });
@@ -43,12 +43,12 @@ describe("RecoveryKeyStatus", () => {
     renderWithProviders(
       <RecoveryKeyStatus
         hasRecoveryKey
-        recoveryKeyActivityStatus="undelivered"
+        recoveryKeyActivityStatus="in_progress"
       />,
     );
 
     expect(screen.getByText(/activity:/i)).toBeInTheDocument();
-    expect(screen.getByText(/queued/i)).toBeInTheDocument();
+    expect(screen.getByText(/in progress/i)).toBeInTheDocument();
     expect(screen.queryByText(MASKED_VALUE)).not.toBeInTheDocument();
   });
 

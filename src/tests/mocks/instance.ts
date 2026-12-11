@@ -532,7 +532,7 @@ export const instanceActivityWithKey: Instance = {
   title: "Activity With Key",
   hostname: "activity-with-key",
   has_recovery_key: true,
-  recovery_key_activity_status: "undelivered",
+  recovery_key_activity_status: "in_progress",
 };
 
 export const instanceNoActivityWithKey: Instance = {
@@ -548,7 +548,7 @@ export const instanceActivityNoKey: Instance = {
   id: 503,
   title: "Activity No Key",
   hostname: "activity-no-key",
-  recovery_key_activity_status: "delivered",
+  recovery_key_activity_status: "in_progress",
 };
 
 export const instanceFailedActivityWithKey: Instance = {

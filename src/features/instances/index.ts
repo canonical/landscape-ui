@@ -24,7 +24,6 @@ export {
   getQuery,
   isRecoveryKeyActivityFailedOrCanceled,
   isRecoveryKeyActivityInProgress,
-  shouldShowRecoveryKeyActivityStatus,
   hasRegularUpgrades,
   hasSecurityUpgrades,
   hasUpgrades,
