@@ -94,7 +94,10 @@ export default [
     const response = employees.find(({ id }) => id === Number(params.id));
 
     if (!response) {
-      return new HttpResponse({ status: 404, error: "Employee not found" });
+      return HttpResponse.json(
+        { error: "Employee not found" },
+        { status: 404 },
+      );
     }
     return HttpResponse.json(response);
   }),
