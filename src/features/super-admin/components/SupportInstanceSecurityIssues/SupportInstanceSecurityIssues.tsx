@@ -3,6 +3,7 @@ import EmptyState from "@/components/layout/EmptyState";
 import LoadingState from "@/components/layout/LoadingState";
 import { TablePagination } from "@/components/layout/TablePagination";
 import usePageParams from "@/hooks/usePageParams";
+import { Notification } from "@canonical/react-components";
 import type { FC } from "react";
 import { useGetStaffUsns } from "../../api";
 import type { SupportInstanceTabProps } from "../../types";
@@ -25,7 +26,15 @@ const SupportInstanceSecurityIssues: FC<SupportInstanceTabProps> = ({
     });
 
   if (staffUsnsError) {
-    throw staffUsnsError;
+    return (
+      <>
+        <HeaderWithSearch />
+        <Notification
+          severity="negative"
+          title="Could not load the security issues"
+        />
+      </>
+    );
   }
 
   if (!isGettingStaffUsns && !(staffUsnsCount || search)) {

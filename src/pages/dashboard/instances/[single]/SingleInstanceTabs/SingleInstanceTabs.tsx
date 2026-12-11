@@ -95,7 +95,7 @@ const SingleInstanceTabs: FC<SingleInstanceTabsProps> = ({
         aria-labelledby={currentTabLinkId}
         className={classes.tabPanel}
       >
-        <AppErrorBoundary>
+        <AppErrorBoundary key={`${instance.id}-${currentTabLinkId}`}>
           {"tab-link-info" === currentTabLinkId && (
             <Suspense fallback={<LoadingState />}>
               <InfoPanel instance={instance} />
