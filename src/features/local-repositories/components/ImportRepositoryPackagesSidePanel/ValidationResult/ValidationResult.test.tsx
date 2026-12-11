@@ -6,7 +6,8 @@ import type { Operation, TaskResponse } from "@canonical/landscape-openapi";
 import {
   emptyOperation,
   overCountOperation,
-  failedOperation,
+  failedMirrorOperation,
+  failedValidationOperation,
   succeededOperation,
   timeoutOperation,
 } from "@/tests/mocks/operations";
@@ -41,29 +42,28 @@ describe("ValidationResult", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders error notification when status is failed not timeout", () => {
+  it("renders error logs when status is failed not timeout", () => {
     renderWithProviders(
-      <ValidationResult validationTask={makeTask(failedOperation)} />,
+      <ValidationResult validationTask={makeTask(failedValidationOperation)} />,
+    );
+
+    expect(screen.getByText("Could not fetch packages")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        failedValidationOperation.error.details[0].stackEntries[0],
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the error message when failed without logs", () => {
+    renderWithProviders(
+      <ValidationResult validationTask={makeTask(failedMirrorOperation)} />,
     );
 
     expect(screen.getByText("Could not fetch packages")).toBeInTheDocument();
     expect(
       screen.getByText(/the operation failed unexpectedly/i),
     ).toBeInTheDocument();
-  });
-
-  it("renders default error notification when failed without error message", () => {
-    renderWithProviders(
-      <ValidationResult
-        validationTask={makeTask({
-          ...failedOperation,
-          error: { ...failedOperation.error, message: "" },
-        })}
-      />,
-    );
-
-    expect(screen.getByText("Could not fetch packages")).toBeInTheDocument();
-    expect(screen.getByText(/an unknown error occurred/i)).toBeInTheDocument();
   });
 
   it("renders error notification when succeeded with zero count", () => {

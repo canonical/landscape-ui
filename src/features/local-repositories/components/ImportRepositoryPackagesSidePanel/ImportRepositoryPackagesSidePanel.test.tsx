@@ -6,6 +6,7 @@ import ImportRepositoryPackagesSidePanel from "./ImportRepositoryPackagesSidePan
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { repositories } from "@/tests/mocks/localRepositories";
+import { failedValidationOperation } from "@/tests/mocks/operations";
 import { expectLoadingState } from "@/tests/helpers";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { ENDPOINT_STATUS_API_ERROR_MESSAGE } from "@/tests/server/handlers/_constants";
@@ -133,7 +134,9 @@ describe("ImportRepositoryPackagesSidePanel", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/the operation failed unexpectedly/i),
+        screen.getByText(
+          failedValidationOperation.error.details[0].stackEntries[0],
+        ),
       ).toBeInTheDocument();
     });
 

@@ -168,7 +168,7 @@ export default [
       let id = "oooo-vvvv-cccc";
 
       if (url === "https://example.com/failed") {
-        id = "ffff-llll-dddd";
+        id = "ffff-vvvv-llll";
       }
 
       if (url === "https://example.com/timeout") {
