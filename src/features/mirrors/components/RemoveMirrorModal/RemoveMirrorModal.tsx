@@ -4,11 +4,18 @@ import { useDeleteMirror } from "../../api";
 import useNotify from "@/hooks/useNotify";
 import usePageParams from "@/hooks/usePageParams";
 import TextConfirmationModal from "@/components/form/TextConfirmationModal";
-import {
-  AssociatedPublicationsList,
-  useGetPublicationsBySource,
-} from "@/features/publications";
-import LoadingState from "@/components/layout/LoadingState";
+import useMirrorRemovalNotification from "../../hooks/useMirrorRemovalNotification";
+import { isAxiosError } from "axios";
+import type { MirrorServiceDeleteMirrorError } from "@canonical/landscape-openapi";
+
+const hasPublicationsError = (error: unknown) =>
+  isAxiosError<MirrorServiceDeleteMirrorError>(error) &&
+  (error.response?.data.details?.some(
+    (detail) => detail.reason === "MIRROR_HAS_PUBLICATIONS",
+  ) ||
+    error.response?.data.message?.startsWith(
+      "Mirror has existing publications",
+    ));
 
 interface RemoveMirrorModalProps {
   readonly close: () => void;
@@ -27,15 +34,17 @@ const RemoveMirrorModal: FC<RemoveMirrorModalProps> = ({
   const { notify } = useNotify();
   const { closeSidePanel } = usePageParams();
 
-  const { publications, isGettingPublications } = useGetPublicationsBySource(
-    mirrorName,
-    { enabled: isOpen },
-  );
+  const notifyPublicationsBlockRemoval =
+    useMirrorRemovalNotification(mirrorName);
 
   const { mutateAsync: deleteMirror, isPending: isDeletingMirror } =
     useDeleteMirror(mirrorName);
 
   const tryRemoveMirror = async () => {
+    if (isDeletingMirror) {
+      return;
+    }
+
     try {
       await deleteMirror({});
 
@@ -45,36 +54,16 @@ const RemoveMirrorModal: FC<RemoveMirrorModalProps> = ({
         title: `You have successfully removed ${mirrorDisplayName}`,
         message: "The mirror has been removed from Landscape.",
       });
-    } catch (error) {
-      debug(error);
-    } finally {
       close();
+    } catch (error) {
+      if (hasPublicationsError(error)) {
+        close();
+        notifyPublicationsBlockRemoval();
+      } else {
+        debug(error);
+      }
     }
   };
-
-  const content = !publications.length ? (
-    <p className="u-margin--bottom">
-      This action will remove the mirror from Landscape and it won’t be
-      available to be published in the future.{" "}
-      <strong>This action is irreversible.</strong>
-    </p>
-  ) : (
-    <>
-      <p className="u-margin--bottom">
-        This mirror is associated with the following publications:
-      </p>
-      <AssociatedPublicationsList
-        publications={publications}
-        openInNewTab
-        showSources={false}
-      />
-      <p className="u-margin--bottom">
-        After removal you won’t be able to update any of these publications, but
-        they will continue to be available.{" "}
-        <strong>This action is irreversible.</strong>
-      </p>
-    </>
-  );
 
   return (
     <TextConfirmationModal
@@ -85,10 +74,15 @@ const RemoveMirrorModal: FC<RemoveMirrorModalProps> = ({
       confirmButtonAppearance="negative"
       title={`Remove ${mirrorDisplayName}`}
       close={close}
+      confirmButtonDisabled={isDeletingMirror}
       confirmButtonLoading={isDeletingMirror}
       renderInPortal
     >
-      {isGettingPublications ? <LoadingState /> : content}
+      <p className="u-margin--bottom">
+        This action will remove the mirror from Landscape and it won’t be
+        available to be published in the future.{" "}
+        <strong>This action is irreversible.</strong>
+      </p>
     </TextConfirmationModal>
   );
 };

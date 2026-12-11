@@ -129,6 +129,7 @@ describe("MirrorActions", () => {
   });
 
   it("opens the remove modal when remove is clicked", async () => {
+    setEndpointStatus({ status: "empty", path: "publications" });
     const user = userEvent.setup();
 
     renderWithProviders(<TestComponent />);
@@ -137,8 +138,28 @@ describe("MirrorActions", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Remove" }));
 
     expect(
-      screen.getByRole("heading", { name: `Remove ${mirror.displayName}` }),
+      await screen.findByRole("heading", {
+        name: `Remove ${mirror.displayName}`,
+      }),
     ).toBeInTheDocument();
+  });
+
+  it("shows validation without opening confirmation and links to this mirror's publications", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<TestComponent />);
+    await openActionsMenu(user);
+    await user.click(screen.getByRole("menuitem", { name: "Remove" }));
+
+    expect(
+      await screen.findByText(
+        "Remove all publications associated with this mirror before removing it.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "View publications" }));
+    expect(getLocationDisplay()).toHaveTextContent(
+      `/repositories/publications?query=source%3A${encodeURIComponent(mirror.name)}`,
+    );
   });
 
   it("opens no publication targets modal when publish is clicked without targets", async () => {
