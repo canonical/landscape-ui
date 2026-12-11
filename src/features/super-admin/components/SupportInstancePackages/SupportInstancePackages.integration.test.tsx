@@ -14,7 +14,7 @@ import type { Instance } from "@/types/Instance";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import SupportInstancePackages from "./SupportInstancePackages";
 
 const ACME = "acme";
@@ -100,10 +100,6 @@ describe("SupportInstancePackages (integration)", () => {
 
   beforeEach(() => {
     setStaffGlobalRoles(["SupportProvider"]);
-  });
-
-  afterEach(() => {
-    setEndpointStatus("default");
   });
 
   it("shows the same packages the account's tab shows for the instance", async () => {
