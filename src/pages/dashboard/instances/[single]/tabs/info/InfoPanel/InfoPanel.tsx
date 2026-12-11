@@ -43,11 +43,7 @@ import type {
 } from "@/types/Instance";
 import { hasOneItem } from "@/utils/_helpers";
 import { Tooltip } from "@/components/ui";
-import {
-  ConfirmationModal,
-  Icon,
-  ICONS,
-} from "@canonical/react-components";
+import { ConfirmationModal, Icon, ICONS } from "@canonical/react-components";
 import { Button } from "@canonical/react-ds-global";
 import classNames from "classnames";
 import date from "@/libs/date";
