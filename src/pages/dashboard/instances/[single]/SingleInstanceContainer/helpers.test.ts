@@ -10,7 +10,6 @@ import {
   getBreadcrumbs,
   getInstanceRequestId,
   getInstanceTitle,
-  getKernelCount,
   getPackageCount,
   getQueryComputerIdsParam,
   getQueryInstanceIdParam,
@@ -81,30 +80,6 @@ describe("SingleInstanceContainer helpers", () => {
 
   it("returns undefined breadcrumbs when instance is missing", () => {
     expect(getBreadcrumbs(undefined)).toBeUndefined();
-  });
-
-  it("returns kernel count when livepatch fixes are available", () => {
-    expect(
-      getKernelCount([
-        {
-          Livepatch: {
-            Fixes: [{}, {}],
-          },
-        },
-      ] as never),
-    ).toBe(2);
-  });
-
-  it("returns undefined kernel count for missing livepatch data", () => {
-    expect(getKernelCount(undefined)).toBeUndefined();
-    expect(getKernelCount([])).toBeUndefined();
-    expect(
-      getKernelCount([
-        {
-          Livepatch: {},
-        },
-      ] as never),
-    ).toBeUndefined();
   });
 
   it("returns request package and usn counts only when instance has a distribution", () => {

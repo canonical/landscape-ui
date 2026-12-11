@@ -3,7 +3,7 @@ import PageContent from "@/components/layout/PageContent";
 import PageHeader from "@/components/layout/PageHeader";
 import PageMain from "@/components/layout/PageMain";
 import { useGetInstance } from "@/features/instances";
-import { useKernel } from "@/features/kernel";
+import { getKernelCount, useKernel } from "@/features/kernel";
 import { usePackages } from "@/features/packages";
 import { useUsns } from "@/features/usns";
 import useAuth from "@/hooks/useAuth";
@@ -19,7 +19,6 @@ import {
   getBreadcrumbs,
   getInstanceRequestId,
   getInstanceTitle,
-  getKernelCount,
   getPackageCount,
   getQueryComputerIdsParam,
   getQueryInstanceIdParam,
@@ -120,9 +119,7 @@ const SingleInstanceContainer: FC = () => {
     },
   );
 
-  const kernelTabFixes = getKernelCount(
-    getLivepatchInfoQueryResult?.data.livepatch_info?.json?.output?.Status,
-  );
+  const kernelTabFixes = getKernelCount(getLivepatchInfoQueryResult?.data);
 
   const isFound = isInstanceFound(instance, instanceId, childInstanceId);
 

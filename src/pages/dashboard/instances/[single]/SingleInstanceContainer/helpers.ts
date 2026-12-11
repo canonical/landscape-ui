@@ -1,5 +1,4 @@
 import { getFeatures } from "@/features/instances";
-import type { KernelStatus } from "@/features/kernel";
 import { ROUTES } from "@/libs/routes";
 import type { Breadcrumb } from "@/types/Breadcrumb";
 import type { Instance } from "@/types/Instance";
@@ -32,12 +31,6 @@ export const getBreadcrumbs = (
       current: true,
     },
   ];
-};
-
-export const getKernelCount = (kernelStatus?: KernelStatus[]) => {
-  const [kernelInfo] = kernelStatus ?? [];
-
-  return kernelInfo?.Livepatch?.Fixes?.length;
 };
 
 export const getPackageCount = (instance: Instance, requestResult: number) =>
