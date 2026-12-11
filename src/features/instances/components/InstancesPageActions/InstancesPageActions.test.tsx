@@ -982,7 +982,7 @@ describe("InstancesPageActions", () => {
 
       expect(
         await screen.findByText(
-          "Operating system not reported on an instance(s)",
+          "Operating system not reported on one or more instances",
         ),
       ).toBeInTheDocument();
       const summaryItems = screen.getAllByRole("listitem");
