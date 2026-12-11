@@ -236,6 +236,36 @@ describe("UsnList", () => {
     expect(showMoreButtonsClosed).toHaveLength(showMoreButtons.length);
   });
 
+  it("should collapse expanded CVEs on outside click in the paginated list", async () => {
+    renderWithProviders(<UsnList {...paginatedProps} />);
+
+    const showMoreButtons = screen.queryAllByRole("button", {
+      name: /show more/i,
+    });
+
+    const [showMoreButton] = showMoreButtons;
+    assert(showMoreButton);
+    const expandedRow = showMoreButton.closest("tr");
+    assert(expandedRow);
+    await userEvent.click(showMoreButton);
+
+    expect(
+      screen.queryAllByRole("button", { name: /show more/i }),
+    ).toHaveLength(showMoreButtons.length - 1);
+
+    await userEvent.click(expandedRow);
+
+    expect(
+      screen.queryAllByRole("button", { name: /show more/i }),
+    ).toHaveLength(showMoreButtons.length - 1);
+
+    await userEvent.click(screen.getByText("CVE(s)"));
+
+    expect(
+      screen.queryAllByRole("button", { name: /show more/i }),
+    ).toHaveLength(showMoreButtons.length);
+  });
+
   it("should trigger CVE expand and collapse on escape", async () => {
     renderWithProviders(<UsnList {...expandableProps} />);
 

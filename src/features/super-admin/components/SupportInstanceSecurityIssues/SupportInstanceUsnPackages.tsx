@@ -1,11 +1,9 @@
 import LoadingState from "@/components/layout/LoadingState";
 import type { FC } from "react";
 import { useState } from "react";
-import { UsnPackagesTable } from "@/features/usns";
+import { UsnPackagesError, UsnPackagesTable } from "@/features/usns";
 import { useGetStaffUsnPackages } from "../../api";
 import type { SupportInstanceTabProps } from "../../types";
-import { Icon } from "@canonical/react-components";
-import classes from "./SupportInstanceUsnPackages.module.scss";
 
 interface SupportInstanceUsnPackagesProps extends SupportInstanceTabProps {
   readonly usn: string;
@@ -23,12 +21,7 @@ const SupportInstanceUsnPackages: FC<SupportInstanceUsnPackagesProps> = ({
     useGetStaffUsnPackages(name, usn, [instance.id]);
 
   if (staffUsnPackagesError) {
-    return (
-      <span className={classes.error}>
-        <Icon name="error" />
-        Could not load the affected packages.
-      </span>
-    );
+    return <UsnPackagesError />;
   }
 
   if (isGettingStaffUsnPackages) {
