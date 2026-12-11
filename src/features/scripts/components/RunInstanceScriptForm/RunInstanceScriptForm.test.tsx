@@ -52,7 +52,9 @@ describe("RunInstanceScriptForm", () => {
     );
 
     expect(
-      screen.getByText("Operating system not reported on an instance(s)"),
+      screen.getByText(
+        "Operating system not reported on one or more instances",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(

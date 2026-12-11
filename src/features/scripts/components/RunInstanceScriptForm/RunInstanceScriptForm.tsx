@@ -83,7 +83,7 @@ const RunInstanceScriptForm: FC<RunInstanceScriptFormProps> = ({
           severity="caution"
           title={
             hasMultipleInstances
-              ? "Operating system not reported on an instance(s)"
+              ? "Operating system not reported on one or more instances"
               : "Operating system not reported"
           }
         >
