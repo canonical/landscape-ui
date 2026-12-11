@@ -46,7 +46,7 @@ const NavigationRoute: FC<NavigationRouteProps> = ({
           <div className={classes.badge}>
             <Badge
               value={item.badge.count}
-              criticality={item.badge.isNegative ? "error" : undefined}
+              severity={item.badge.isNegative ? "error" : undefined}
             />
           </div>
         )}

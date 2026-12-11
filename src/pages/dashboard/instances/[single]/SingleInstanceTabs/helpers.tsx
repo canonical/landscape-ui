@@ -51,7 +51,7 @@ const getTabLabel = ({
     return (
       <>
         <span>{label}</span>
-        <Badge value={usnCount} criticality="error" />
+        <Badge value={usnCount} severity="error" />
       </>
     );
   }
