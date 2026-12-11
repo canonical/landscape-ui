@@ -3,7 +3,7 @@ import type { ApiError } from "@/types/api/ApiError";
 import { useQuery } from "@tanstack/react-query";
 import type { AxiosError, AxiosResponse } from "axios";
 import type { RecoveryKey } from "../types";
-import type { RecoveryKeyActivityStatus } from "../types/RecoveryKey";
+import { toRecoveryKeyActivityStatus } from "../helpers";
 
 export const useGetRecoveryKey = (computerId: number) => {
   const authFetch = useFetch();
@@ -20,8 +20,9 @@ export const useGetRecoveryKey = (computerId: number) => {
 
   const recoveryKey = response?.data?.fde_recovery_key ?? null;
   const recoveryKeyActivity = response?.data?.activity ?? null;
-  const recoveryKeyActivityStatus =
-    recoveryKeyActivity?.activity_status as RecoveryKeyActivityStatus;
+  const recoveryKeyActivityStatus = toRecoveryKeyActivityStatus(
+    recoveryKeyActivity?.activity_status,
+  );
 
   return {
     recoveryKey,

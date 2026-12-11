@@ -19,11 +19,12 @@ import {
   instanceWithHardware,
 } from "@/tests/mocks/instance";
 import { renderWithProviders } from "@/tests/render";
+import server from "@/tests/server";
 import type { FeatureKey } from "@/types/FeatureKey";
 import type { Instance } from "@/types/Instance";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, vi } from "vitest";
+import { describe, expect, onTestFinished, vi } from "vitest";
 import InfoPanel from "./InfoPanel";
 
 const PROPS_TO_CHECK: (keyof Instance)[] = ["title", "hostname", "comment"];
@@ -355,6 +356,28 @@ describe("InfoPanel", () => {
       });
     });
 
+    it("uses the instance has_recovery_key flag to decide which actions to show", async () => {
+      renderWithProviders(
+        <InfoPanel
+          instance={{ ...instanceNoActivityNoKey, has_recovery_key: true }}
+        />,
+      );
+
+      await expectLoadingState();
+      await user.click(
+        screen.getByRole("button", {
+          name: "More actions",
+        }),
+      );
+
+      expect(
+        screen.getByRole("menuitem", { name: /view recovery key/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("menuitem", { name: "Generate recovery key" }),
+      ).not.toBeInTheDocument();
+    });
+
     it("shows recovery key warning in label when latest regeneration activity failed and key exists", async () => {
       renderWithProviders(
         <InfoPanel instance={instanceFailedActivityWithKey} />,
@@ -372,6 +395,25 @@ describe("InfoPanel", () => {
       ).toBeInTheDocument();
       expect(screen.getByText(MASKED_VALUE)).toBeInTheDocument();
       expect(screen.queryByText(/activity:/i)).not.toBeInTheDocument();
+    });
+
+    it("does not fetch the recovery key", async () => {
+      const recoveryKeyRequests: string[] = [];
+      const onRequest = ({ request }: { request: Request }) => {
+        if (request.url.includes("/recovery-key")) {
+          recoveryKeyRequests.push(request.url);
+        }
+      };
+      server.events.on("request:start", onRequest);
+      onTestFinished(() => {
+        server.events.removeListener("request:start", onRequest);
+      });
+
+      renderWithProviders(<InfoPanel instance={instanceNoActivityWithKey} />);
+
+      await expectLoadingState();
+      expect(screen.getByText(MASKED_VALUE)).toBeInTheDocument();
+      expect(recoveryKeyRequests).toEqual([]);
     });
   });
 

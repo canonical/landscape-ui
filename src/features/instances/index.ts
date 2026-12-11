@@ -24,7 +24,6 @@ export {
   getQuery,
   isRecoveryKeyActivityFailedOrCanceled,
   isRecoveryKeyActivityInProgress,
-  shouldShowRecoveryKeyActivityStatus,
   hasRegularUpgrades,
   hasSecurityUpgrades,
   hasUpgrades,
@@ -34,7 +33,12 @@ export {
 export { default as GenerateRecoveryKeyModal } from "./components/GenerateRecoveryKeyModal";
 export { default as RegenerateRecoveryKeyModal } from "./components/RegenerateRecoveryKeyModal";
 export { default as ViewRecoveryKeyModal } from "./components/ViewRecoveryKeyModal";
-export type { Status, RecoveryKey, DistributionUpgradeTarget } from "./types";
+export type {
+  Status,
+  RecoveryKey,
+  RecoveryKeyActivityStatus,
+  DistributionUpgradeTarget,
+} from "./types";
 export { default as useInstanceSearchHelpTerms } from "./components/InstancesHeader/hooks/useInstanceSearchHelpTerms";
 export { default as RestartModal } from "./components/RestartModal";
 export { default as ShutDownModal } from "./components/ShutDownModal";

@@ -397,10 +397,17 @@ export default [
 
     const url = new URL(request.url);
     const computerId = url.pathname.split("/").pop();
+    const instance = instances.find((inst) => inst.id === Number(computerId));
 
-    return HttpResponse.json(
-      instances.find((inst) => inst.id === Number(computerId)) || null,
-    );
+    if (instance && url.searchParams.get("with_recovery_key") !== "true") {
+      return HttpResponse.json({
+        ...instance,
+        has_recovery_key: undefined,
+        recovery_key_activity_status: undefined,
+      });
+    }
+
+    return HttpResponse.json(instance || null);
   }),
 
   http.put(`${API_URL}computers/:computerId`, async () => {

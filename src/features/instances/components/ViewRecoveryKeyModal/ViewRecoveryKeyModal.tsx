@@ -28,7 +28,7 @@ const ViewRecoveryKeyModal: FC<ViewRecoveryKeyModalProps> = ({
     isRecoveryKeyActivityInProgress(recoveryKeyActivityStatus);
   const recoveryKeyRegenerationAttemptMessage =
     getRecoveryKeyRegenerationAttemptMessage(
-      recoveryKey,
+      Boolean(recoveryKey),
       recoveryKeyActivityStatus,
     );
 

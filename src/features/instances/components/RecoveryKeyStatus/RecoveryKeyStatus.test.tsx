@@ -1,107 +1,98 @@
 import { renderWithProviders } from "@/tests/render";
-import {
-  instanceCanceledActivityNoKey,
-  instanceCanceledActivityWithKey,
-  instanceActivityNoKey,
-  instanceActivityWithKey,
-  instanceFailedActivityNoKey,
-  instanceFailedActivityWithKey,
-  instanceNoActivityNoKey,
-  instanceNoActivityWithKey,
-} from "@/tests/mocks/instance";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import RecoveryKeyStatus from "./RecoveryKeyStatus";
-import { expectLoadingState } from "@/tests/helpers";
 import { NO_DATA_TEXT } from "@/components/layout/NoData";
 import { MASKED_VALUE } from "@/constants";
 
 describe("RecoveryKeyStatus", () => {
-  it("renders loading state initially", async () => {
+  it("renders no data state when no recovery key exists and no activity", () => {
     renderWithProviders(
-      <RecoveryKeyStatus instanceId={instanceNoActivityNoKey.id} />,
+      <RecoveryKeyStatus
+        hasRecoveryKey={false}
+        recoveryKeyActivityStatus={null}
+      />,
     );
 
-    await expectLoadingState();
+    expect(screen.getByText(NO_DATA_TEXT)).toBeInTheDocument();
   });
 
-  it("renders no data state when no recovery key exists and no activity", async () => {
+  it("renders masked recovery key when key exists and no activity", () => {
     renderWithProviders(
-      <RecoveryKeyStatus instanceId={instanceNoActivityNoKey.id} />,
+      <RecoveryKeyStatus hasRecoveryKey recoveryKeyActivityStatus={null} />,
     );
-    await expectLoadingState();
 
-    const noDataElement = await screen.findByText(NO_DATA_TEXT);
-
-    expect(noDataElement).toBeInTheDocument();
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByText(MASKED_VALUE)).toBeInTheDocument();
   });
 
-  it("renders masked recovery key when key exists and no activity", async () => {
+  it("renders activity status when recovery key activity exists (no key)", () => {
     renderWithProviders(
-      <RecoveryKeyStatus instanceId={instanceNoActivityWithKey.id} />,
+      <RecoveryKeyStatus
+        hasRecoveryKey={false}
+        recoveryKeyActivityStatus="in_progress"
+      />,
     );
 
-    await expectLoadingState();
-    const maskedKeyElement = await screen.findByText(MASKED_VALUE);
-
-    expect(maskedKeyElement).toBeInTheDocument();
-  });
-
-  it("renders activity status when recovery key activity exists (no key)", async () => {
-    renderWithProviders(
-      <RecoveryKeyStatus instanceId={instanceActivityNoKey.id} />,
-    );
-    await expectLoadingState();
-    expect(await screen.findByText(/activity:/i)).toBeInTheDocument();
-    expect(screen.getByText(/queued/i)).toBeInTheDocument();
+    expect(screen.getByText(/activity:/i)).toBeInTheDocument();
+    expect(screen.getByText(/in progress/i)).toBeInTheDocument();
     expect(screen.queryByText(MASKED_VALUE)).not.toBeInTheDocument();
     expect(screen.queryByText(NO_DATA_TEXT)).not.toBeInTheDocument();
   });
 
-  it("prioritizes activity status over key display when both exist", async () => {
+  it("prioritizes activity status over key display when both exist", () => {
     renderWithProviders(
-      <RecoveryKeyStatus instanceId={instanceActivityWithKey.id} />,
+      <RecoveryKeyStatus
+        hasRecoveryKey
+        recoveryKeyActivityStatus="in_progress"
+      />,
     );
 
-    await expectLoadingState();
-    expect(await screen.findByText(/activity:/i)).toBeInTheDocument();
-    expect(screen.getByText(/queued/i)).toBeInTheDocument();
+    expect(screen.getByText(/activity:/i)).toBeInTheDocument();
+    expect(screen.getByText(/in progress/i)).toBeInTheDocument();
     expect(screen.queryByText(MASKED_VALUE)).not.toBeInTheDocument();
   });
 
-  it("shows warning tooltip when activity is failed and recovery key still exists", async () => {
+  it.each(["failed", "canceled"] as const)(
+    "shows warning icon when activity is %s and recovery key still exists",
+    (status) => {
+      renderWithProviders(
+        <RecoveryKeyStatus hasRecoveryKey recoveryKeyActivityStatus={status} />,
+      );
+
+      expect(screen.getByText(MASKED_VALUE)).toBeInTheDocument();
+      expect(screen.getByLabelText("Recovery key warning")).toBeInTheDocument();
+    },
+  );
+
+  it("hides the warning icon when showWarningTooltip is false", () => {
     renderWithProviders(
-      <RecoveryKeyStatus instanceId={instanceFailedActivityWithKey.id} />,
+      <RecoveryKeyStatus
+        hasRecoveryKey
+        recoveryKeyActivityStatus="failed"
+        showWarningTooltip={false}
+      />,
     );
 
-    await expectLoadingState();
-    expect(await screen.findByText(MASKED_VALUE)).toBeInTheDocument();
-
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-  });
-
-  it("shows warning tooltip when activity is canceled and recovery key still exists", async () => {
-    renderWithProviders(
-      <RecoveryKeyStatus instanceId={instanceCanceledActivityWithKey.id} />,
-    );
-
-    await expectLoadingState();
-    expect(await screen.findByText(MASKED_VALUE)).toBeInTheDocument();
-
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    expect(screen.getByText(MASKED_VALUE)).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Recovery key warning"),
+    ).not.toBeInTheDocument();
   });
 
   it.each([
-    [instanceFailedActivityNoKey.id, /failed/i],
-    [instanceCanceledActivityNoKey.id, /canceled/i],
-  ])(
-    "does not show terminal activity status when key does not exist (instance %s)",
-    async (instanceId, activityStatusText) => {
-      renderWithProviders(<RecoveryKeyStatus instanceId={instanceId} />);
+    ["failed", /failed/i],
+    ["canceled", /canceled/i],
+  ] as const)(
+    "does not show terminal activity status when key does not exist (%s)",
+    (status, activityStatusText) => {
+      renderWithProviders(
+        <RecoveryKeyStatus
+          hasRecoveryKey={false}
+          recoveryKeyActivityStatus={status}
+        />,
+      );
 
-      await expectLoadingState();
-      expect(await screen.findByText(NO_DATA_TEXT)).toBeInTheDocument();
+      expect(screen.getByText(NO_DATA_TEXT)).toBeInTheDocument();
       expect(screen.queryByText(/activity:/i)).not.toBeInTheDocument();
       expect(screen.queryByText(activityStatusText)).not.toBeInTheDocument();
     },

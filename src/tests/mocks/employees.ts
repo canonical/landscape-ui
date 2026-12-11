@@ -9,7 +9,12 @@ export const employees = [
     is_active: true,
     issuer: "https://myorg.okta.com",
     subject: "00u1x0f8xq6z2c0",
-    computers: instances,
+    // The employees endpoint always includes recovery key info per computer.
+    computers: instances.map((instance) => ({
+      has_recovery_key: false,
+      recovery_key_activity_status: null,
+      ...instance,
+    })),
   },
   {
     id: 2,

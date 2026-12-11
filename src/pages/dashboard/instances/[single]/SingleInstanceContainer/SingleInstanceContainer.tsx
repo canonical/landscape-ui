@@ -65,6 +65,7 @@ const SingleInstanceContainer: FC = () => {
       with_grouped_hardware: true,
       with_profiles: true,
       with_alerts: true,
+      with_recovery_key: true,
     },
     {
       enabled: isInstanceQueryEnabled(
