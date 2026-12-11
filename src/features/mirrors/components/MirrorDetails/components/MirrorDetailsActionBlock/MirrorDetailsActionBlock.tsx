@@ -1,6 +1,6 @@
 import { useEffect, type FC } from "react";
-import { Tooltip, TOOLTIP_DIRECTIONS } from "@/components/ui";
-import { Button } from "@canonical/react-ds-global";
+import { ActionBar, Tooltip, TOOLTIP_DIRECTIONS } from "@/components/ui";
+import { Button, Spinner } from "@canonical/react-ds-global";
 import type { Mirror } from "@canonical/landscape-openapi";
 import { useBoolean } from "usehooks-ts";
 import usePageParams from "@/hooks/usePageParams";
@@ -10,7 +10,6 @@ import {
 } from "@/features/publication-targets";
 import UpdateMirrorModal from "../../../UpdateMirrorModal";
 import RemoveMirrorModal from "../../../RemoveMirrorModal";
-import { ActionBar } from "@/components/ui";
 import { useCanCancelOperations } from "@/features/operations";
 
 interface MirrorDetailsActionBlockProps {
@@ -85,8 +84,8 @@ const MirrorDetailsActionBlock: FC<MirrorDetailsActionBlockProps> = ({
               message="You must wait for this action to be completed to trigger a new update."
               preferredDirections={TOOLTIP_DIRECTIONS.bottom}
             >
-              <Button type="button" importance="secondary" loading disabled>
-                Updating
+              <Button type="button" importance="secondary" disabled>
+                <Spinner /> Updating
               </Button>
             </Tooltip>
           ) : (

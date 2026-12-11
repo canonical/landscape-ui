@@ -114,13 +114,9 @@ describe("MirrorDetailsActionBlock", () => {
 
       const updatingButton = screen.getByRole("button", { name: "Updating" });
       expect(updatingButton).toBeDisabled();
-      expect(updatingButton).toHaveAttribute("aria-busy", "true");
-      expect(updatingButton).toHaveClass(
-        "ds",
-        "button",
-        "secondary",
-        "loading",
-      );
+      expect(updatingButton).toHaveClass("ds", "button", "secondary");
+      expect(updatingButton).not.toHaveClass("loading");
+      expect(updatingButton).toHaveIcon("spinner");
 
       expect(
         screen.queryByRole("button", { name: "Update" }),

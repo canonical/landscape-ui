@@ -433,7 +433,7 @@ describe("ImportRepositoryPackagesSidePanel", () => {
         name: /fetch packages/i,
       });
       expect(loadingFetchButton).toHaveAttribute("aria-busy", "true");
-      expect(loadingFetchButton).toBeDisabled();
+      expect(loadingFetchButton).toHaveAttribute("aria-disabled", "true");
     });
   });
 
