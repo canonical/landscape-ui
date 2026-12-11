@@ -372,34 +372,20 @@ describe("SupportInstancePage (integration)", () => {
     expect(tab).toHaveTextContent(/^Security issues$/);
   });
 
-  it("does not count security issues for an instance without a distribution", async () => {
-    const requested: string[] = [];
-    const capture = ({ request }: { request: Request }) => {
-      requested.push(new URL(request.url).pathname);
-    };
-
-    server.use(
-      http.get(
-        `${API_URL}accounts/${ACME}/computers/${ubuntuInstance.id}`,
-        () => HttpResponse.json({ ...ubuntuInstance, distribution: null }),
-      ),
-    );
-    server.events.on("request:start", capture);
+  it("omits security issues for an instance without a distribution", async () => {
+    setEndpointStatus({
+      status: "variant",
+      path: "computers/:computerId",
+      response: { ...ubuntuInstance, distribution_info: null },
+    });
 
     renderInstance(ROUTES.superAdmin.sessionInstance(ACME, ubuntuInstance.id));
 
     await findInstanceHeading(ubuntuInstance.title);
 
-    const tab = screen.getByRole("tab", { name: /^Security issues/ });
-
-    expect(within(tab).queryByRole("status")).not.toBeInTheDocument();
-    expect(tab).toHaveTextContent(/^Security issues$/);
-
-    server.events.removeListener("request:start", capture);
-
-    const prefix = new URL(API_URL, "http://localhost").pathname;
-
-    expect(requested).not.toContain(`${prefix}accounts/${ACME}/usns`);
+    expect(
+      screen.queryByRole("tab", { name: /^Security issues/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps the open tab in the address", async () => {

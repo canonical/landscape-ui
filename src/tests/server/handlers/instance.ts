@@ -389,9 +389,12 @@ export default [
     }
 
     if (shouldApplyEndpointStatus("computers/:computerId")) {
-      const { status } = getEndpointStatus("computers/:computerId");
+      const { status, response } = getEndpointStatus("computers/:computerId");
       if (status === "error") {
         throw createEndpointStatusError();
+      }
+      if (status === "variant") {
+        return HttpResponse.json(response);
       }
     }
 
