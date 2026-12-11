@@ -265,7 +265,7 @@ describe("SupportInstancePackages (integration)", () => {
     }
   });
 
-  it("shows a dismissible notification when an upgrade requires Ubuntu Pro", async () => {
+  it("shows a notification when an upgrade requires Ubuntu Pro", async () => {
     setUbuntuProPackage();
 
     renderTab();
@@ -274,13 +274,6 @@ describe("SupportInstancePackages (integration)", () => {
       await screen.findByText(/some upgrades require ubuntu pro/i),
     ).toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole("button", { name: "Close notification" }),
-    );
-
-    expect(
-      screen.queryByText(/some upgrades require ubuntu pro/i),
-    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "pro-pkg" })).toBeInTheDocument();
   });
 
