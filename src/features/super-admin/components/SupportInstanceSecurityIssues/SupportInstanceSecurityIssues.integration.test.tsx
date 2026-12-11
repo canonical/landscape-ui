@@ -9,12 +9,14 @@ import server from "@/tests/server";
 import { setStaffGlobalRoles } from "@/tests/server/handlers/staffAccounts";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import SupportInstanceSecurityIssues from "./SupportInstanceSecurityIssues";
 
 const ACME = "acme";
 const [firstUsn, secondUsn] = usns;
 const API_PATH = new URL(API_URL, "http://localhost").pathname;
+const LIST_URL = `${API_URL}accounts/${ACME}/usns`;
 
 const renderTab = (routePath = "/security-issues") =>
   renderWithProviders(
@@ -24,13 +26,13 @@ const renderTab = (routePath = "/security-issues") =>
     "/security-issues",
   );
 
-const renderTabInErrorBoundary = () =>
+const renderTabInErrorBoundary = (routePath = "/security-issues") =>
   renderWithProviders(
     <AppErrorBoundary>
       <SupportInstanceSecurityIssues name={ACME} instance={ubuntuInstance} />
     </AppErrorBoundary>,
     undefined,
-    "/security-issues",
+    routePath,
     "/security-issues",
   );
 
@@ -268,26 +270,57 @@ describe("SupportInstanceSecurityIssues (integration)", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
-  it("fails into the error boundary when the security issues fail to load", async () => {
-    vi.spyOn(console, "error").mockReturnValue(undefined);
+  it("keeps the search when the security issues fail to load", async () => {
     setEndpointStatus({ status: "error", path: "usns" });
 
     renderTabInErrorBoundary();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Something went wrong",
-    );
+    expect(
+      await screen.findByText("Could not load the security issues"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
   });
 
-  it("fails into the error boundary when the caller lacks staff read access", async () => {
-    vi.spyOn(console, "error").mockReturnValue(undefined);
+  it("recovers once a search the API rejects is cleared", async () => {
+    server.use(
+      http.get(LIST_URL, ({ request: { url } }) =>
+        (new URL(url).searchParams.get("search") ?? "").includes("boom")
+          ? HttpResponse.json(
+              { error: "InvalidQueryError", message: "Invalid query" },
+              { status: 400 },
+            )
+          : undefined,
+      ),
+    );
+
+    renderTabInErrorBoundary("/security-issues?search=boom");
+
+    expect(
+      await screen.findByText("Could not load the security issues"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toHaveValue("boom");
+
+    await user.click(
+      screen.getByRole("button", { name: /clear search field/i }),
+    );
+
+    expect(
+      await screen.findByRole("link", { name: firstUsn.usn }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Could not load the security issues"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows an error, not the empty state, when the caller lacks staff read access", async () => {
     setStaffGlobalRoles([]);
 
     renderTabInErrorBoundary();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Something went wrong",
-    );
+    expect(
+      await screen.findByText("Could not load the security issues"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText("No security issues found"),
     ).not.toBeInTheDocument();
