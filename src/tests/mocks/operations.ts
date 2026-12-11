@@ -1,15 +1,8 @@
-import type {
-  FailedOperation,
-  Operation,
-  SuccessfulOperation,
-  UnfinishedOperation,
-} from "@/features/operations";
+import type { Operation } from "@canonical/landscape-openapi";
 
-export const idleOperation: UnfinishedOperation = {
+export const idleOperation: Operation = {
   name: "operations/iiii-dddd-llll",
   metadata: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskMetadata",
     description:
       "Validate import into local repo Noble Security Patches (e755a4bd-8044-4529-8b5d-53f1c3887e9e)",
     operationId: "iiii-dddd-llll",
@@ -18,17 +11,12 @@ export const idleOperation: UnfinishedOperation = {
     resource: "locals/e755a4bd-8044-4529-8b5d-53f1c3887e9e",
   },
   done: false,
-  response: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskCreatedResponse",
-  },
+  response: {},
 };
 
-export const succeededOperation: SuccessfulOperation = {
+export const succeededOperation = {
   name: "operations/ssss-cccc-dddd",
   metadata: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskMetadata",
     description:
       "Validate import into local repo test-local-3 (9c0b813f-6436-42e6-bd26-22b868f474cb)",
     operationId: "ssss-cccc-dddd",
@@ -38,18 +26,14 @@ export const succeededOperation: SuccessfulOperation = {
   },
   done: true,
   response: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskResponse",
     output:
       "Would add: package1-0.2.1\nWould add: package2-1.0.0\nTotal packages that would be added: 2\n",
   },
-};
+} satisfies Operation;
 
-export const failedOperation: FailedOperation = {
+export const failedOperation = {
   name: "operations/ffff-llll-dddd",
   metadata: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskMetadata",
     description:
       "Validate import into local repo Noble Security Patches (e755a4bd-8044-4529-8b5d-53f1c3887e9e)",
     operationId: "ffff-llll-dddd",
@@ -63,7 +47,6 @@ export const failedOperation: FailedOperation = {
     message: "The operation failed unexpectedly.",
     details: [
       {
-        "@type": "type.googleapis.com/google.rpc.DebugInfo",
         detail: "Task operation error logs",
         stackEntries: [
           "0% [Working]",
@@ -94,13 +77,11 @@ export const failedOperation: FailedOperation = {
       },
     ],
   },
-};
+} satisfies Operation;
 
-export const timeoutOperation: FailedOperation = {
+export const timeoutOperation = {
   name: "operations/tttt-mmmm-oooo",
   metadata: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskMetadata",
     description:
       "Validate import into local repo Noble Security Patches (e755a4bd-8044-4529-8b5d-53f1c3887e9e)",
     operationId: "tttt-mmmm-oooo",
@@ -115,13 +96,11 @@ export const timeoutOperation: FailedOperation = {
       "Deadline exceeded. Retry the operation or reduce the scope of the request.",
     details: [],
   },
-};
+} satisfies Operation;
 
-export const inProgressOperation: UnfinishedOperation = {
+export const inProgressOperation: Operation = {
   name: "operations/pppp-gggg-ssss",
   metadata: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskMetadata",
     description:
       "Validate import into local repo Noble Security Patches (e755a4bd-8044-4529-8b5d-53f1c3887e9e)",
     operationId: "pppp-gggg-ssss",
@@ -131,16 +110,13 @@ export const inProgressOperation: UnfinishedOperation = {
   },
   done: false,
   response: {
-    "@type": "type.googleapis.com/google.protobuf.StringValue",
     output: "",
   },
 };
 
-export const emptyOperation: SuccessfulOperation = {
+export const emptyOperation = {
   name: "operations/mmmm-pppp-tttt",
   metadata: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskMetadata",
     description:
       "Validate import into local repo test-local-3 (9c0b813f-6436-42e6-bd26-22b868f474cb)",
     operationId: "mmmm-pppp-tttt",
@@ -150,16 +126,13 @@ export const emptyOperation: SuccessfulOperation = {
   },
   done: true,
   response: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskResponse",
+    output: "",
   },
-};
+} satisfies Operation;
 
-export const overCountOperation: SuccessfulOperation = {
+export const overCountOperation = {
   name: "operations/oooo-vvvv-cccc",
   metadata: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskMetadata",
     description:
       "Validate import into local repo test-local-3 (9c0b813f-6436-42e6-bd26-22b868f474cb)",
     operationId: "oooo-vvvv-cccc",
@@ -169,8 +142,6 @@ export const overCountOperation: SuccessfulOperation = {
   },
   done: true,
   response: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskResponse",
     output: [
       "Would add: package1-0.2.1",
       "Would add: package2-1.0.0",
@@ -276,13 +247,11 @@ export const overCountOperation: SuccessfulOperation = {
       "",
     ].join("\n"),
   },
-};
+} satisfies Operation;
 
-export const failedMirrorOperation: FailedOperation = {
+export const failedMirrorOperation = {
   name: "operations/mirror-ffff-llll-dddd",
   metadata: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskMetadata",
     description:
       "Validate import into local repo Noble Security Patches (e755a4bd-8044-4529-8b5d-53f1c3887e9e)",
     operationId: "mirror-ffff-llll-dddd",
@@ -296,18 +265,15 @@ export const failedMirrorOperation: FailedOperation = {
     message: "The operation failed unexpectedly.",
     details: [
       {
-        "@type": "type.googleapis.com/google.rpc.DebugInfo",
         detail: "Task failed with no logs",
       },
     ],
   },
-};
+} satisfies Operation;
 
-export const failedPublicationOperation: FailedOperation = {
+export const failedPublicationOperation = {
   name: "operations/publication-ffff-llll-dddd",
   metadata: {
-    "@type":
-      "type.googleapis.com/canonical.landscape.debarchive.v1.TaskMetadata",
     description:
       "Validate import into local repo Noble Security Patches (e755a4bd-8044-4529-8b5d-53f1c3887e9e)",
     operationId: "publication-ffff-llll-dddd",
@@ -321,7 +287,7 @@ export const failedPublicationOperation: FailedOperation = {
     message: "The operation failed unexpectedly.",
     details: [],
   },
-};
+} satisfies Operation;
 
 export const operations: Operation[] = [
   idleOperation,

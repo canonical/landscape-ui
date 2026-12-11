@@ -6,17 +6,14 @@ import {
   AssociatedPublicationsList,
   useGetPublicationsBySource,
 } from "@/features/publications";
-import type { Local } from "@canonical/landscape-openapi";
-import {
-  OperationStatusContent,
-  type OperationMetadata,
-} from "@/features/operations";
+import type { Local, TaskMetadata } from "@canonical/landscape-openapi";
+import { OperationStatusContent } from "@/features/operations";
 import date from "@/libs/date";
 import { DISPLAY_DATE_TIME_FORMAT } from "@/constants";
 
 interface ViewLocalRepositoryDetailsTabProps {
   readonly repository: Local;
-  readonly operationMetadata?: OperationMetadata;
+  readonly operationMetadata?: TaskMetadata;
 }
 
 const ViewLocalRepositoryDetailsTab: FC<ViewLocalRepositoryDetailsTabProps> = ({

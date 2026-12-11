@@ -1,5 +1,5 @@
 import { API_URL_DEB_ARCHIVE } from "@/constants";
-import type { Operation } from "@/features/operations";
+import type { Operation } from "@canonical/landscape-openapi";
 import {
   inProgressOperation,
   succeededOperation,
@@ -16,10 +16,18 @@ let progress = inProgressOperation.metadata.progressPercent;
 
 export const resetLroProgress = () => {
   progress = inProgressOperation.metadata.progressPercent;
-  inProgressOperation.metadata.status = "in progress";
+
+  inProgressOperation.metadata = {
+    ...inProgressOperation.metadata,
+    status: "in progress",
+  };
   inProgressOperation.done = false;
   inProgressOperation.error = undefined;
-  idleOperation.metadata.status = "idle";
+
+  idleOperation.metadata = {
+    ...idleOperation.metadata,
+    status: "idle",
+  };
   idleOperation.done = false;
   idleOperation.error = undefined;
 };
@@ -130,7 +138,10 @@ export default [
       }
 
       if (operation) {
-        operation.metadata.status = "failed";
+        operation.metadata = {
+          ...operation.metadata,
+          status: "failed",
+        };
         operation.done = true;
         operation.error = failedOperation.error;
         return HttpResponse.json();

@@ -13,6 +13,7 @@ import server from "./server";
 import { resetPublicationTargets } from "./server/handlers/publicationTargets";
 import { resetMirrors } from "./server/handlers/mirrors";
 import { resetStaffState } from "./server/handlers/staffAccounts";
+import { resetLroProgress } from "./server/handlers/operations";
 
 expect.extend(matchers);
 
@@ -126,4 +127,5 @@ afterEach(() => {
   server.resetHandlers();
   cleanup();
   resetScreenSize();
+  resetLroProgress();
 });

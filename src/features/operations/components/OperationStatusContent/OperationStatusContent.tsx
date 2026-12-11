@@ -1,4 +1,4 @@
-import type { OperationMetadata } from "../../types";
+import type { TaskMetadata } from "@canonical/landscape-openapi";
 import type { FC } from "react";
 import { useCancelOperation } from "../../api";
 import classes from "./OperationStatusContent.module.scss";
@@ -10,7 +10,7 @@ import { useCanCancelOperations } from "../../hooks";
 
 interface OperationStatusContentProps {
   readonly type: "publication" | "mirror" | "local";
-  readonly operationMetadata: OperationMetadata | undefined;
+  readonly operationMetadata: TaskMetadata | undefined;
   readonly hasOperation: boolean;
   readonly isTableCell?: boolean;
   readonly isGettingOperations?: boolean;
@@ -69,7 +69,8 @@ const OperationStatusContent: FC<OperationStatusContentProps> = ({
       );
     }
 
-    if (!status) {
+    // "unknown" exists only for API compatibility; the backend never sets it.
+    if (!status || status === "unknown") {
       return (
         <>
           <Icon name={`${ICONS.warning} ${classes.marginRight}`} />

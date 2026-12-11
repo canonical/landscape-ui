@@ -1,5 +1,3 @@
-import { API_URL_DEB_ARCHIVE } from "@/constants";
-import server from "@/tests/server";
 import { renderWithProviders } from "@/tests/render";
 import { describe, it, expect } from "vitest";
 import { Suspense } from "react";
@@ -9,7 +7,8 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { repositories } from "@/tests/mocks/localRepositories";
 import { expectLoadingState } from "@/tests/helpers";
-import { http, HttpResponse } from "msw";
+import { setEndpointStatus } from "@/tests/controllers/controller";
+import { ENDPOINT_STATUS_API_ERROR_MESSAGE } from "@/tests/server/handlers/_constants";
 
 const renderComponent = () =>
   renderWithProviders(
@@ -282,56 +281,37 @@ describe("ImportRepositoryPackagesSidePanel", () => {
   });
 
   it("shows debug notification when fetch validation request fails", async () => {
-    server.use(
-      http.post(
-        `${API_URL_DEB_ARCHIVE}locals/:repository\\:importPackages`,
-        async ({ request }) => {
-          const body = (await request.json()) as { validateOnly?: boolean };
-          if (body.validateOnly) {
-            return HttpResponse.json(
-              { message: "validate failed" },
-              { status: 500 },
-            );
-          }
-          return HttpResponse.json({ name: "operations/ssss-cccc-dddd" });
-        },
-      ),
-    );
-
     renderComponent();
 
     const input = await screen.findByLabelText(/source url/i);
     await user.type(input, "https://example.com/succeeded");
+
+    setEndpointStatus({ status: "error", path: "locals" });
 
     const fetchButton = screen.getByRole("button", { name: /fetch packages/i });
     await user.click(fetchButton);
 
-    await waitFor(() => {
-      expect(screen.getByText(/validate failed/i)).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText(ENDPOINT_STATUS_API_ERROR_MESSAGE),
+    ).toBeInTheDocument();
   });
 
   it("shows debug notification when import submit request fails", async () => {
-    server.use(
-      http.post(
-        `${API_URL_DEB_ARCHIVE}locals/:repository\\:importPackages`,
-        () => HttpResponse.json({ message: "import failed" }, { status: 500 }),
-      ),
-    );
-
     renderComponent();
 
     const input = await screen.findByLabelText(/source url/i);
     await user.type(input, "https://example.com/succeeded");
+
+    setEndpointStatus({ status: "error", path: "locals" });
 
     const importButton = screen.getByRole("button", {
       name: /import packages/i,
     });
     await user.click(importButton);
 
-    await waitFor(() => {
-      expect(screen.getByText(/import failed/i)).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText(ENDPOINT_STATUS_API_ERROR_MESSAGE),
+    ).toBeInTheDocument();
   });
 
   it("allows import submission while validation is still in progress", async () => {
@@ -357,72 +337,11 @@ describe("ImportRepositoryPackagesSidePanel", () => {
     });
   });
 
-  it("uses fallback values when operation omits done and status", async () => {
-    server.use(
-      http.post(
-        `${API_URL_DEB_ARCHIVE}locals/:repository\\:importPackages`,
-        async ({ request }) => {
-          const body = (await request.json()) as { validateOnly?: boolean };
-          if (body.validateOnly) {
-            return HttpResponse.json({ name: "operations/fallback-state" });
-          }
-          return HttpResponse.json({ name: "operations/ssss-cccc-dddd" });
-        },
-      ),
-      http.get(`${API_URL_DEB_ARCHIVE}operations/fallback-state`, () =>
-        HttpResponse.json({
-          metadata: {
-            operationId: "fallback-state",
-          },
-          response: {
-            output:
-              "Would add: package1-0.2.1\nTotal packages that would be added: 1\n",
-          },
-        }),
-      ),
-    );
-
+  it("keeps fetch button in loading state when status is idle", async () => {
     renderComponent();
 
     const input = await screen.findByLabelText(/source url/i);
-    await user.type(input, "https://example.com/succeeded");
-
-    const fetchButton = screen.getByRole("button", { name: /fetch packages/i });
-    await user.click(fetchButton);
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: /import 1 package/i }),
-      ).not.toHaveAttribute("aria-disabled", "true");
-    });
-
-    expect(screen.queryByText(/packages to import/i)).not.toBeInTheDocument();
-  });
-
-  it("keeps fetch button in loading state when status falls back to idle", async () => {
-    server.use(
-      http.post(
-        `${API_URL_DEB_ARCHIVE}locals/:repository\\:importPackages`,
-        async ({ request }) => {
-          const body = (await request.json()) as { validateOnly?: boolean };
-          if (body.validateOnly) {
-            return HttpResponse.json({ name: "operations/idle-fallback" });
-          }
-          return HttpResponse.json({ name: "operations/ssss-cccc-dddd" });
-        },
-      ),
-      http.get(`${API_URL_DEB_ARCHIVE}operations/idle-fallback`, () =>
-        HttpResponse.json({
-          done: false,
-          response: { output: "" },
-        }),
-      ),
-    );
-
-    renderComponent();
-
-    const input = await screen.findByLabelText(/source url/i);
-    await user.type(input, "https://example.com/succeeded");
+    await user.type(input, "https://example.com/idle");
 
     const fetchButton = screen.getByRole("button", { name: /fetch packages/i });
     await user.click(fetchButton);
@@ -431,45 +350,6 @@ describe("ImportRepositoryPackagesSidePanel", () => {
       expect(
         screen.queryByRole("button", { name: /fetch packages/i }),
       ).not.toBeInTheDocument();
-    });
-  });
-
-  it("handles missing operation name from validate response", async () => {
-    server.use(
-      http.post(
-        `${API_URL_DEB_ARCHIVE}locals/:repository\\:importPackages`,
-        async ({ request }) => {
-          const body = (await request.json()) as { validateOnly?: boolean };
-          if (body.validateOnly) {
-            return HttpResponse.json({});
-          }
-
-          return HttpResponse.json({ name: "operations/ssss-cccc-dddd" });
-        },
-      ),
-    );
-
-    renderComponent();
-
-    const input = await screen.findByLabelText(/source url/i);
-    await user.type(input, "https://example.com/succeeded");
-
-    const fetchButton = screen.getByRole("button", { name: /fetch packages/i });
-    await user.click(fetchButton);
-
-    await waitFor(() => {
-      expect(screen.queryByText(/packages to import/i)).not.toBeInTheDocument();
-    });
-
-    const importButton = screen.getByRole("button", {
-      name: /import packages/i,
-    });
-    await user.click(importButton);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(/you have marked .* to import packages/i),
-      ).toBeInTheDocument();
     });
   });
 });

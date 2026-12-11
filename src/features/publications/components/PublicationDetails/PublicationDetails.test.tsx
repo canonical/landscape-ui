@@ -12,7 +12,6 @@ import date from "@/libs/date";
 import { AUTOMATIC_LABELS } from "../../constants";
 import { expectLoadingState } from "@/tests/helpers";
 import { NO_DATA_TEXT } from "@/components/layout/NoData";
-import { resetLroProgress } from "@/tests/server/handlers/operations";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 
 const [publication, publicationWithKey, manualPublication] = publications;
@@ -25,11 +24,6 @@ const publicationTargetDisplayName =
     ?.displayName ?? publication.publicationTarget;
 
 describe("PublicationDetails", () => {
-  beforeEach(() => {
-    setEndpointStatus("default");
-    resetLroProgress();
-  });
-
   it("renders all info sections and values", async () => {
     const { container } = renderWithProviders(
       <PublicationDetails
@@ -132,7 +126,6 @@ describe("PublicationDetails", () => {
 
   it("confirms cancelling an ongoing publication before republishing", async () => {
     const user = userEvent.setup();
-    resetLroProgress();
 
     renderWithProviders(
       <PublicationDetails

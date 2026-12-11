@@ -1,9 +1,9 @@
-import type { OperationStatus, OperationError } from "@/features/operations";
+import type { TaskMetadata, TaskError } from "@canonical/landscape-openapi";
 
 export interface PackagesValidationState {
   done: boolean;
-  status: OperationStatus;
+  status: TaskMetadata["status"];
   response: string[];
   count: number;
-  error?: Omit<OperationError, "details">;
+  error?: Omit<TaskError, "details">;
 }

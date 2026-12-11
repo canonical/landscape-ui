@@ -14,7 +14,6 @@ import type {
   Publication,
   PublicationTarget,
 } from "@canonical/landscape-openapi";
-import { resetLroProgress } from "@/tests/server/handlers/operations";
 
 const [mirror] = mirrors;
 const typedPublications = publications as Publication[];
@@ -40,11 +39,6 @@ const renderForm = (
 };
 
 describe("PublishMirrorExistingForm", () => {
-  beforeEach(() => {
-    setEndpointStatus("default");
-    resetLroProgress();
-  });
-
   it("publishes to an existing publication", async () => {
     const user = userEvent.setup();
     renderForm();
