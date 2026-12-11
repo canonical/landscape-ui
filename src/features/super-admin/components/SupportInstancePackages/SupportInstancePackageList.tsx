@@ -11,7 +11,7 @@ import {
 import useSidePanel from "@/hooks/useSidePanel";
 import { Button } from "@canonical/react-components";
 import type { FC } from "react";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo } from "react";
 import type { CellProps, Column } from "react-table";
 import classes from "./SupportInstancePackageList.module.scss";
 
@@ -30,7 +30,6 @@ const SupportInstancePackageList: FC<SupportInstancePackageListProps> = ({
   emptyMsg,
   ubuntuProPath,
 }) => {
-  const [hideUbuntuProInfo, setHideUbuntuProInfo] = useState(false);
   const { setSidePanelContent } = useSidePanel();
 
   const handlePackageClick = useCallback(
@@ -98,13 +97,8 @@ const SupportInstancePackageList: FC<SupportInstancePackageListProps> = ({
 
   return (
     <>
-      {!hideUbuntuProInfo && packages.some(isUbuntuProRequired) && (
-        <UbuntuProNotification
-          learnMorePath={ubuntuProPath}
-          onDismiss={() => {
-            setHideUbuntuProInfo(true);
-          }}
-        />
+      {packages.some(isUbuntuProRequired) && (
+        <UbuntuProNotification learnMorePath={ubuntuProPath} />
       )}
       <ResponsiveTable
         columns={columns}
