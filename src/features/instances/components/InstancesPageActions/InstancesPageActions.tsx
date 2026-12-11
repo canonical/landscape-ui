@@ -53,6 +53,9 @@ const SnapsActionForm = lazy(
   async () => import("@/features/snaps/components/SnapsActionForm"),
 );
 
+const canRunScript = (instance: Instance) =>
+  getFeatures(instance).scripts || !instance.distribution_info;
+
 interface InstancesPageActionsProps {
   readonly isGettingInstances: boolean;
   readonly selectedInstances: Instance[];
@@ -110,6 +113,9 @@ const InstancesPageActions = memo(function InstancesPageActions({
     );
   };
   const hasSelectedInstances = selectedInstances.length > 0;
+  const hasUnreportedOs = selectedInstances.some(
+    (instance) => !instance.distribution_info,
+  );
   const proTokenInstances = selectedInstances.filter(
     (instance) => getFeatures(instance).proToken,
   );
@@ -120,9 +126,7 @@ const InstancesPageActions = memo(function InstancesPageActions({
     setSidePanelContent(
       "Run script",
       <Suspense fallback={<LoadingState />}>
-        {selectedInstances.some(
-          (instance) => !getFeatures(instance).scripts,
-        ) ? (
+        {selectedInstances.some((instance) => !canRunScript(instance)) ? (
           <div className={classes.warning}>
             <p className="u-margin--bottom">
               You selected{" "}
@@ -134,16 +138,14 @@ const InstancesPageActions = memo(function InstancesPageActions({
               <li>
                 run on{" "}
                 {createInstanceCountString(
-                  selectedInstances.filter(
-                    (instance) => getFeatures(instance).scripts,
-                  ),
+                  selectedInstances.filter(canRunScript),
                 )}
               </li>
               <li>
                 not run on{" "}
                 {createInstanceCountString(
                   selectedInstances.filter(
-                    (instance) => !getFeatures(instance).scripts,
+                    (instance) => !canRunScript(instance),
                   ),
                 )}
               </li>
@@ -152,6 +154,8 @@ const InstancesPageActions = memo(function InstancesPageActions({
         ) : null}
         <RunInstanceScriptForm
           query={selectedInstances.map(({ id }) => `id:${id}`).join(" OR ")}
+          hasUnreportedOs={hasUnreportedOs}
+          hasMultipleInstances={selectedInstances.length > 1}
         />
       </Suspense>,
     );
@@ -412,7 +416,7 @@ const InstancesPageActions = memo(function InstancesPageActions({
       disabled:
         !hasSelectedInstances ||
         isGettingInstances ||
-        selectedInstances.every((instance) => !getFeatures(instance).scripts),
+        selectedInstances.every((instance) => !canRunScript(instance)),
     },
     {
       children: (

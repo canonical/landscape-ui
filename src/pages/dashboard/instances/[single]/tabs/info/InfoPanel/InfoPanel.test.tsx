@@ -501,6 +501,31 @@ describe("InfoPanel", () => {
       ).toBeVisible();
     });
 
+    it("lets an instance without a reported OS run a script, with a warning", async () => {
+      const instanceWithoutOs = instances.find(
+        (instance) => !instance.distribution_info,
+      );
+      assert(instanceWithoutOs);
+
+      renderWithProviders(<InfoPanel instance={instanceWithoutOs} />);
+      await expectLoadingState();
+
+      await user.click(screen.getByRole("button", { name: /run script/i }));
+
+      expect(
+        await screen.findByText("Operating system not reported"),
+      ).toBeInTheDocument();
+    });
+
+    it("does not offer Run script for a Windows instance", async () => {
+      renderWithProviders(<InfoPanel instance={windowsInstance} />);
+      await expectLoadingState();
+
+      expect(
+        screen.queryByRole("button", { name: /run script/i }),
+      ).not.toBeInTheDocument();
+    });
+
     it("opens Associate employee form when Associate employee is clicked", async () => {
       vi.mocked(useAuth).mockReturnValue({
         ...authProps,
