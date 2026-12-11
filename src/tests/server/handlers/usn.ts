@@ -1,4 +1,4 @@
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import type { GetUsnsParams } from "@/features/usns";
 import type { ApiPaginatedResponse } from "@/types/api/ApiPaginatedResponse";
 import type { Usn } from "@/types/Usn";
@@ -23,11 +23,19 @@ export default [
       const search = url.searchParams.get("search") ?? "";
 
       if (shouldApplyEndpointStatus("usns")) {
-        const { status } = getEndpointStatus();
+        const { status } = getEndpointStatus("usns");
         if (status === "empty") {
           return HttpResponse.json(
             generatePaginatedResponse<Usn>({ data: [], limit, offset }),
           );
+        }
+
+        if (status === "error") {
+          throw createEndpointStatusError();
+        }
+
+        if (status === "loading") {
+          await delay("infinite");
         }
       }
 
@@ -44,6 +52,13 @@ export default [
   ),
 
   http.get(`${API_URL}usns/:usnName`, () => {
+    if (shouldApplyEndpointStatus("usns/:usnName")) {
+      const { status } = getEndpointStatus("usns/:usnName");
+      if (status === "error") {
+        throw createEndpointStatusError();
+      }
+    }
+
     return HttpResponse.json(usnPackages);
   }),
 

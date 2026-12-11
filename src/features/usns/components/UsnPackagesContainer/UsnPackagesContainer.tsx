@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import UsnInstanceList from "../UsnInstanceList";
 import UsnPackageList from "../UsnPackageList";
+import UsnPackagesError from "../UsnPackagesError";
 
 interface UsnPackagesContainerProps {
   readonly instances: Instance[];
@@ -30,6 +31,7 @@ const UsnPackagesContainer: FC<UsnPackagesContainerProps> = ({
   const {
     data: getAffectedPackagesQueryResult,
     isLoading: getAffectedPackagesQueryLoading,
+    error: getAffectedPackagesQueryError,
   } = getAffectedPackagesQuery(
     {
       usn,
@@ -39,6 +41,10 @@ const UsnPackagesContainer: FC<UsnPackagesContainerProps> = ({
   );
 
   const usnPackages = getAffectedPackagesQueryResult?.data ?? [];
+
+  if (getAffectedPackagesQueryError) {
+    return <UsnPackagesError />;
+  }
 
   if (getAffectedPackagesQueryLoading) {
     return <LoadingState />;
