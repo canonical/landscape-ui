@@ -55,13 +55,13 @@ const SupportInstanceTabs: FC<SupportInstanceTabProps> = ({
 
   const tabCounts: Record<
     string,
-    { count?: number; isLoading: boolean; criticality?: "error" }
+    { count?: number; isLoading: boolean; severity?: "error" }
   > = {
     kernel: { count: kernelCount, isLoading: isGettingStaffLivepatchInfo },
     "security-issues": {
       count: usnCount,
       isLoading: isGettingStaffUsns,
-      criticality: "error",
+      severity: "error",
     },
     packages: {
       count: packageCount,
@@ -89,7 +89,7 @@ const SupportInstanceTabs: FC<SupportInstanceTabProps> = ({
       return (
         <>
           <span>{label}</span>
-          <Badge value={tabCount.count} criticality={tabCount.criticality} />
+          <Badge value={tabCount.count} severity={tabCount.severity} />
         </>
       );
     }
