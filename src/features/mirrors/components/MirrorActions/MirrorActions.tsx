@@ -10,6 +10,7 @@ import {
   useGetPublicationTargets,
 } from "@/features/publication-targets";
 import { useCanCancelOperations, useOperation } from "@/features/operations";
+import useRequestMirrorRemoval from "../../hooks/useRequestMirrorRemoval";
 
 interface MirrorActionsProps {
   readonly mirror: Mirror;
@@ -29,10 +30,11 @@ const MirrorActions: FC<MirrorActionsProps> = ({ mirror }) => {
     setFalse: closeUpdateModal,
   } = useBoolean();
   const {
-    value: isRemoveModalOpen,
-    setTrue: openRemoveModal,
-    setFalse: closeRemoveModal,
-  } = useBoolean();
+    requestRemove,
+    isCheckingPublications,
+    isRemoveModalOpen,
+    closeRemoveModal,
+  } = useRequestMirrorRemoval(mirror.name ?? "");
   const {
     value: isNoPublicationTargetsModalOpen,
     setTrue: openNoPublicationTargetsModal,
@@ -95,9 +97,10 @@ const MirrorActions: FC<MirrorActionsProps> = ({ mirror }) => {
         ]}
         destructiveActions={[
           {
-            icon: "delete",
-            label: "Remove",
-            onClick: openRemoveModal,
+            icon: isCheckingPublications ? "spinner" : "delete",
+            label: isCheckingPublications ? "Checking publications" : "Remove",
+            onClick: requestRemove,
+            disabled: isCheckingPublications,
           },
         ]}
       />

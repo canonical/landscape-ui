@@ -4,9 +4,13 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Mirror } from "@canonical/landscape-openapi";
 import { mirrors } from "@/tests/mocks/mirrors";
+import { publications } from "@/tests/mocks/publications";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import MirrorDetailsActionBlock from "./MirrorDetailsActionBlock";
+import { API_URL_DEB_ARCHIVE } from "@/constants";
+import server from "@/tests/server";
+import { delay, http, HttpResponse } from "msw";
 
 const typedMirrors = mirrors as Mirror[];
 
@@ -269,7 +273,108 @@ describe("MirrorDetailsActionBlock", () => {
   });
 
   describe("Remove action", () => {
+    it("checks publications before opening confirmation and disables removal while checking", async () => {
+      server.use(
+        http.get(`${API_URL_DEB_ARCHIVE}publications`, async () => {
+          await delay("infinite");
+          return HttpResponse.json({ publications: [] });
+        }),
+      );
+      const user = userEvent.setup();
+      renderWithProviders(
+        <MirrorDetailsActionBlock
+          mirror={nonPreserveMirror}
+          isUpdating={false}
+        />,
+      );
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /remov/i })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+    });
+
+    it("reports failed publication checks without opening confirmation", async () => {
+      setEndpointStatus({ status: "error", path: "publications" });
+      const user = userEvent.setup();
+      renderWithProviders(
+        <MirrorDetailsActionBlock
+          mirror={nonPreserveMirror}
+          isUpdating={false}
+        />,
+      );
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      expect(
+        await screen.findByText(
+          "Unable to load associated publications. Try again before removing this mirror.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it.each([1, 2])(
+      "blocks removal with %i publications and links to the mirror filter",
+      async (count) => {
+        setEndpointStatus({
+          status: "variant",
+          path: "publications",
+          response: {
+            publications: publications
+              .filter(({ source }) => source === nonPreserveMirror.name)
+              .slice(0, count),
+          },
+        });
+        const user = userEvent.setup();
+        renderWithProviders(
+          <>
+            <MirrorDetailsActionBlock
+              mirror={nonPreserveMirror}
+              isUpdating={false}
+            />
+            <LocationDisplay />
+          </>,
+        );
+        await user.click(screen.getByRole("button", { name: "Remove" }));
+        expect(
+          await screen.findByText(
+            "Remove all publications associated with this mirror before removing it.",
+          ),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        await user.click(
+          screen.getByRole("button", { name: "View publications" }),
+        );
+        expect(getLocationDisplay()).toHaveTextContent(
+          `/repositories/publications?query=source%3A${encodeURIComponent(nonPreserveMirror.name ?? "")}`,
+        );
+      },
+    );
+
+    it("rechecks publications on each removal attempt instead of trusting cached empty results", async () => {
+      setEndpointStatus({ status: "empty", path: "publications" });
+      const user = userEvent.setup();
+      renderWithProviders(
+        <MirrorDetailsActionBlock
+          mirror={nonPreserveMirror}
+          isUpdating={false}
+        />,
+      );
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      await screen.findByRole("dialog");
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      setEndpointStatus("default");
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      expect(
+        await screen.findByText(
+          "Remove all publications associated with this mirror before removing it.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
     it("opens the remove modal when clicked", async () => {
+      setEndpointStatus({ status: "empty", path: "publications" });
       const user = userEvent.setup();
 
       renderWithProviders(

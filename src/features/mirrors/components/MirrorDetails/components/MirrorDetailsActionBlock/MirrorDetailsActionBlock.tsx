@@ -11,6 +11,7 @@ import {
 import UpdateMirrorModal from "../../../UpdateMirrorModal";
 import RemoveMirrorModal from "../../../RemoveMirrorModal";
 import { useCanCancelOperations } from "@/features/operations";
+import useRequestMirrorRemoval from "../../../../hooks/useRequestMirrorRemoval";
 
 interface MirrorDetailsActionBlockProps {
   readonly mirror: Mirror;
@@ -21,7 +22,7 @@ const MirrorDetailsActionBlock: FC<MirrorDetailsActionBlockProps> = ({
   mirror,
   isUpdating,
 }) => {
-  const { name, updateModal, sidePath, setPageParams, createSidePathPusher } =
+  const { updateModal, sidePath, setPageParams, createSidePathPusher } =
     usePageParams();
 
   const {
@@ -30,10 +31,11 @@ const MirrorDetailsActionBlock: FC<MirrorDetailsActionBlockProps> = ({
     setFalse: closeUpdateModal,
   } = useBoolean();
   const {
-    value: isRemoveModalOpen,
-    setTrue: openRemoveModal,
-    setFalse: closeRemoveModal,
-  } = useBoolean();
+    requestRemove,
+    isCheckingPublications,
+    isRemoveModalOpen,
+    closeRemoveModal,
+  } = useRequestMirrorRemoval(mirror.name ?? "");
   const {
     value: isNoPublicationTargetsModalOpen,
     setTrue: openNoPublicationTargetsModal,
@@ -120,9 +122,15 @@ const MirrorDetailsActionBlock: FC<MirrorDetailsActionBlockProps> = ({
           type="button"
           hasIcon
           className="p-segmented-control__button"
-          onClick={openRemoveModal}
+          onClick={requestRemove}
+          disabled={isCheckingPublications}
         >
-          <Icon name={`${ICONS.delete}--negative`} />
+          <Icon
+            name={
+              isCheckingPublications ? "spinner" : `${ICONS.delete}--negative`
+            }
+            className={isCheckingPublications ? "u-animation--spin" : undefined}
+          />
           <span className="u-text--negative">Remove</span>
         </Button>
       </div>
@@ -136,7 +144,7 @@ const MirrorDetailsActionBlock: FC<MirrorDetailsActionBlockProps> = ({
         isOpen={isRemoveModalOpen}
         close={closeRemoveModal}
         mirrorDisplayName={mirror.displayName}
-        mirrorName={name}
+        mirrorName={mirror.name ?? ""}
       />
       {isNoPublicationTargetsModalOpen && (
         <NoPublicationTargetsModal close={closeNoPublicationTargetsModal} />
