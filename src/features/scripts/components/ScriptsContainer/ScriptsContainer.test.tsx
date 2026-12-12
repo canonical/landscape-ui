@@ -559,10 +559,10 @@ describe("Scripts side panel", () => {
       await user.click(screen.getByRole("button", { name: buttonName }));
 
       expect(
-        await screen.findByRole("tab", { name: "Version history" }),
-      ).toHaveAttribute("aria-selected", "true");
+        await screen.findByRole("link", { name: "Version history" }),
+      ).toHaveAttribute("aria-current", "page");
       expect(getLocationDisplay()).toHaveTextContent(
-        `sidePath=view&name=${activeScript.id}`,
+        `tab=panel%3Aversion-history&sidePath=view&name=${activeScript.id}`,
       );
       expect(getLocationDisplay()).not.toHaveTextContent("version=");
     },
@@ -575,8 +575,8 @@ describe("Scripts side panel", () => {
 
     await user.click(await screen.findByRole("button", { name: /^back$/i }));
     expect(
-      await screen.findByRole("tab", { name: "Version history" }),
-    ).toHaveAttribute("aria-selected", "true");
+      await screen.findByRole("link", { name: "Version history" }),
+    ).toHaveAttribute("aria-current", "page");
 
     await user.click(screen.getByRole("button", { name: /close/i }));
     await user.click(
@@ -585,9 +585,9 @@ describe("Scripts side panel", () => {
       }),
     );
 
-    expect(await screen.findByRole("tab", { name: "Info" })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    expect(await screen.findByRole("link", { name: "Info" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
   });
 });

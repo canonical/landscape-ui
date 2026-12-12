@@ -5,14 +5,13 @@ import { TablePagination } from "@/components/layout/TablePagination";
 import {
   AutoinstallFilesHeader,
   AutoinstallFilesList,
-  type AutoinstallFileTabId,
   useAddAutoinstallFile,
   useGetAutoinstallFiles,
 } from "@/features/autoinstall-files";
 import useSetDynamicFilterValidation from "@/hooks/useDynamicFilterValidation";
 import usePageParams from "@/hooks/usePageParams";
 import { Button } from "@canonical/react-components";
-import { lazy, useState, type FC } from "react";
+import { lazy, type FC } from "react";
 import { ADD_AUTOINSTALL_FILE_NOTIFICATION } from "./constants";
 
 const AutoinstallFileForm = lazy(
@@ -38,31 +37,17 @@ const AutoinstallFileVersion = lazy(
 const AutoinstallFilesPanel: FC = () => {
   const {
     currentPage,
+    name,
     pageSize,
     search,
-    name,
     sidePath,
     lastSidePathSegment,
+    setPageParams,
     createPageParamsSetter,
     popSidePathUntilClear,
   } = usePageParams();
 
-  const [detailsInitialTab, setDetailsInitialTab] = useState<{
-    name: string;
-    tabId: AutoinstallFileTabId;
-  } | null>(null);
-
   useSetDynamicFilterValidation("sidePath", ["add", "view", "edit", "version"]);
-
-  const isDetailsInitialTabValid =
-    !!detailsInitialTab &&
-    !!sidePath.length &&
-    (lastSidePathSegment === "view" || lastSidePathSegment === "version") &&
-    detailsInitialTab.name === name;
-
-  if (detailsInitialTab && !isDetailsInitialTabValid) {
-    setDetailsInitialTab(null);
-  }
 
   const { addAutoinstallFile } = useAddAutoinstallFile();
   const { autoinstallFiles, autoinstallFilesCount, isAutoinstallFilesLoading } =
@@ -77,17 +62,13 @@ const AutoinstallFilesPanel: FC = () => {
   const isEmpty =
     !autoinstallFiles.length && !search && !isAutoinstallFilesLoading;
 
-  const initialTabId = isDetailsInitialTabValid
-    ? detailsInitialTab.tabId
-    : undefined;
-
-  const handleReturnToVersionHistory = () => {
-    setDetailsInitialTab({ name, tabId: "version-history" });
-  };
-
   const handleCloseSidePanel = () => {
     if (lastSidePathSegment === "version" && sidePath.length > 1) {
-      handleReturnToVersionHistory();
+      setPageParams({
+        sidePath: sidePath.slice(0, -1),
+        tabSlots: { panel: "version-history" },
+      });
+      return;
     }
     popSidePathUntilClear();
   };
@@ -141,22 +122,20 @@ const AutoinstallFilesPanel: FC = () => {
         )}
 
         {lastSidePathSegment === "view" && (
-          <SidePanel.Suspense key={`view-${name}`}>
-            <AutoinstallFileDetailsSidePanel initialTabId={initialTabId} />
+          <SidePanel.Suspense key="view">
+            <AutoinstallFileDetailsSidePanel />
           </SidePanel.Suspense>
         )}
 
         {lastSidePathSegment === "edit" && (
-          <SidePanel.Suspense key={`edit-${name}`}>
+          <SidePanel.Suspense key="edit">
             <AutoinstallFileEditSidePanel />
           </SidePanel.Suspense>
         )}
 
         {lastSidePathSegment === "version" && (
           <SidePanel.Suspense key={`version-${name}`}>
-            <AutoinstallFileVersion
-              onReturnToVersionHistory={handleReturnToVersionHistory}
-            />
+            <AutoinstallFileVersion />
           </SidePanel.Suspense>
         )}
       </SidePanel>

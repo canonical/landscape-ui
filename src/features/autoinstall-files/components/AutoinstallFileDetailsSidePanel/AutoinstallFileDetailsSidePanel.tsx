@@ -2,17 +2,10 @@ import SidePanel from "@/components/layout/SidePanel";
 import usePageParams from "@/hooks/usePageParams";
 import type { FC } from "react";
 import { useGetAutoinstallFile } from "../../api";
-import type { AutoinstallFileTabId } from "../../types";
 import AutoinstallFileDetails from "../AutoinstallFileDetails";
 import AutoinstallFileSidePanelTitle from "../AutoinstallFileSidePanelTitle";
 
-interface AutoinstallFileDetailsSidePanelProps {
-  readonly initialTabId?: AutoinstallFileTabId;
-}
-
-const AutoinstallFileDetailsSidePanel: FC<
-  AutoinstallFileDetailsSidePanelProps
-> = ({ initialTabId }) => {
+const AutoinstallFileDetailsSidePanel: FC = () => {
   const { name } = usePageParams();
   const { autoinstallFile, isAutoinstallFileLoading, autoinstallFileError } =
     useGetAutoinstallFile({ id: Number(name) });
@@ -33,10 +26,7 @@ const AutoinstallFileDetailsSidePanel: FC<
         <AutoinstallFileSidePanelTitle file={autoinstallFile} />
       </SidePanel.Header>
       <SidePanel.Content>
-        <AutoinstallFileDetails
-          autoinstallFile={autoinstallFile}
-          initialTabId={initialTabId}
-        />
+        <AutoinstallFileDetails autoinstallFile={autoinstallFile} />
       </SidePanel.Content>
     </>
   );
