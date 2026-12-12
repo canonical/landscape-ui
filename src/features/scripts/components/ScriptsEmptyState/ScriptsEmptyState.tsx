@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { Button } from "@canonical/react-components";
+import { Button } from "@canonical/react-ds-global";
 import EmptyState from "@/components/layout/EmptyState";
 import usePageParams from "@/hooks/usePageParams";
 import { REMOTE_SCRIPT_EXECUTION_DOCUMENTATION_URL } from "./constants";
@@ -18,10 +18,11 @@ const ScriptsEmptyState: FC = () => {
       }}
       cta={[
         <Button
-          appearance="positive"
+          type="button"
+          importance="primary"
+          anticipation="constructive"
           key="table-add-new-mirror"
           onClick={createPageParamsSetter({ sidePath: ["add"], name: "" })}
-          type="button"
         >
           Add script
         </Button>,

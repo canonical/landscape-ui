@@ -1,5 +1,5 @@
 import { Tooltip } from "@/components/ui";
-import { Button, Icon, ICONS } from "@canonical/react-components";
+import { Icon, ICONS } from "@canonical/react-components";
 import type { Profile, ProfileActions } from "../../types";
 import {
   getTriggerText,
@@ -17,6 +17,7 @@ import { LIST_ACTIONS_COLUMN_PROPS } from "@/components/layout/ListActions";
 import NoData from "@/components/layout/NoData";
 import { getTitleByName } from "@/utils/_helpers";
 import { createTablePropGetters } from "@/utils/table";
+import { Button } from "@canonical/react-ds-global";
 import type { CellProps, Column } from "react-table";
 import ProfilesListActions from "./components/ProfilesListActions";
 import date from "@/libs/date";
@@ -94,8 +95,7 @@ export const getGeneralColumns = (
     Cell: ({ row: { original: profile } }: CellProps<Profile>) => (
       <Button
         type="button"
-        appearance="link"
-        className="u-no-margin--bottom u-no-padding--top u-align-text--left"
+        variant="link"
         onClick={() => {
           onNameClick(profile, "view");
         }}

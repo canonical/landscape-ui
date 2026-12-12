@@ -93,4 +93,40 @@ describe("Tooltip", () => {
     );
     expect(screen.queryByText("First message")).not.toBeInTheDocument();
   });
+
+  it("reveals the tooltip on hover for a natively disabled button and dismisses on unhover or Escape", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <Tooltip message="Unavailable right now">
+        <button type="button" disabled>
+          Disabled action
+        </button>
+      </Tooltip>,
+    );
+
+    const button = screen.getByRole("button", { name: "Disabled action" });
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    await user.hover(button);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Unavailable right now",
+    );
+
+    await user.unhover(button);
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
+
+    await user.hover(button);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Unavailable right now",
+    );
+
+    await user.keyboard("{Escape}");
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
+  });
 });
