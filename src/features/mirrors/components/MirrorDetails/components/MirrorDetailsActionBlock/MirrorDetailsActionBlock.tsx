@@ -1,6 +1,6 @@
 import { useEffect, type FC } from "react";
-import { Tooltip, TOOLTIP_DIRECTIONS } from "@/components/ui";
-import { Button, Icon, ICONS } from "@canonical/react-components";
+import { ActionBar, Tooltip, TOOLTIP_DIRECTIONS } from "@/components/ui";
+import { Button, Spinner } from "@canonical/react-ds-global";
 import type { Mirror } from "@canonical/landscape-openapi";
 import { useBoolean } from "usehooks-ts";
 import usePageParams from "@/hooks/usePageParams";
@@ -69,15 +69,14 @@ const MirrorDetailsActionBlock: FC<MirrorDetailsActionBlockProps> = ({
 
   return (
     <>
-      <div className="p-segmented-control">
+      <ActionBar>
         <Button
           type="button"
-          hasIcon
-          className="p-segmented-control__button"
+          importance="secondary"
+          icon="edit"
           onClick={createSidePathPusher("edit")}
         >
-          <Icon name="edit" />
-          <span>Edit</span>
+          Edit
         </Button>
         {!mirror.preserveSignatures &&
           (isUpdateDisabled ? (
@@ -85,47 +84,38 @@ const MirrorDetailsActionBlock: FC<MirrorDetailsActionBlockProps> = ({
               message="You must wait for this action to be completed to trigger a new update."
               preferredDirections={TOOLTIP_DIRECTIONS.bottom}
             >
-              <Button
-                type="button"
-                hasIcon
-                className="p-segmented-control__button"
-                disabled
-              >
-                <Icon name="spinner" className="u-animation--spin" />
-                <span>Updating</span>
+              <Button type="button" importance="secondary" disabled>
+                <Spinner /> Updating
               </Button>
             </Tooltip>
           ) : (
             <Button
               type="button"
-              hasIcon
-              className="p-segmented-control__button"
+              importance="secondary"
+              icon="restart"
               onClick={openUpdateModal}
             >
-              <Icon name="restart" />
-              <span>Update</span>
+              Update
             </Button>
           ))}
         <Button
           type="button"
-          hasIcon
-          className="p-segmented-control__button"
+          importance="secondary"
+          icon="upload"
           onClick={tryPublish}
           disabled={isGettingPublicationTargets}
         >
-          <Icon name="upload" />
-          <span>Publish</span>
+          Publish
         </Button>
         <Button
           type="button"
-          hasIcon
-          className="p-segmented-control__button"
+          importance="secondary"
+          icon="delete"
           onClick={openRemoveModal}
         >
-          <Icon name={`${ICONS.delete}--negative`} />
-          <span className="u-text--negative">Remove</span>
+          Remove
         </Button>
-      </div>
+      </ActionBar>
       <UpdateMirrorModal
         isOpen={isUpdateModalOpen}
         close={closeUpdateModal}
