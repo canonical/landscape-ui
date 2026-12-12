@@ -1,7 +1,7 @@
 {
   "name": "landscape-ui",
   "private": true,
-  "version": "27.04-beta.4",
+  "version": "27.04.0.1400",
   "packageManager": "pnpm@12.25.1",
   "type": "module",
   "engines": {
