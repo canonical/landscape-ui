@@ -22,11 +22,14 @@
   white-space: nowrap;
 }
 
-.descriptionText {
-  flex: 1;
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+@layer app {
+  .descriptionText {
+    display: block;
+    flex: 1;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }

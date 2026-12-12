@@ -4,8 +4,8 @@
   margin-right: $sph--small;
 }
 
-.cancelButton {
-  margin-bottom: 0;
-  margin-left: $sph--small;
-  padding-top: 0;
+@layer app {
+  .cancelButton {
+    margin-left: $sph--small;
+  }
 }
