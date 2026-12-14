@@ -1,5 +1,4 @@
 import {
-  ExistingInstanceDropdown,
   useAcceptPendingInstances,
   useRejectPendingInstances,
 } from "@/features/instances";
@@ -9,7 +8,7 @@ import useNotify from "@/hooks/useNotify";
 import useRoles from "@/hooks/useRoles";
 import useSidePanel from "@/hooks/useSidePanel";
 import PendingInstanceList from "@/pages/dashboard/instances/PendingInstanceList";
-import type { Instance, PendingInstance } from "@/types/Instance";
+import type { PendingInstance } from "@/types/Instance";
 import type { SelectOption } from "@/types/SelectOption";
 import { pluralize } from "@/utils/_helpers";
 import {
@@ -18,12 +17,13 @@ import {
   Select,
 } from "@canonical/react-components";
 import type { FC } from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import classes from "./PendingInstancesForm.module.scss";
 import { ROUTES } from "@/libs/routes";
 import { AUTO_REGISTER_NEW_COMPUTERS_DOCUMENTATION_URL } from "./constants";
 import { DEFAULT_ACCESS_GROUP_NAME } from "@/constants";
+import ReplaceExistingInstancesForm from "./components/ReplaceExistingInstancesForm";
 
 interface PendingInstanceListProps {
   readonly instances: PendingInstance[];
@@ -31,11 +31,18 @@ interface PendingInstanceListProps {
 
 const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
   const [isApproving, setIsApproving] = useState(false);
+  const [isReplaceView, setIsReplaceView] = useState(false);
   const [accessGroup, setAccessGroup] = useState(DEFAULT_ACCESS_GROUP_NAME);
   const [instanceIds, setInstanceIds] = useState<number[]>([]);
-  const [existingInstances, setExistingInstances] = useState<
-    Record<number, Instance>
-  >({});
+  // `instances` is a snapshot from when the panel opened, so hide the ones
+  // already accepted as replacements after a partially failed submission.
+  const [replacedIds, setReplacedIds] = useState<number[]>([]);
+
+  // Memoized: PendingInstanceList's columns and react-table key off this array.
+  const pendingInstances = useMemo(
+    () => instances.filter(({ id }) => !replacedIds.includes(id)),
+    [instances, replacedIds],
+  );
 
   const debug = useDebug();
   const { user } = useAuth();
@@ -77,45 +84,17 @@ const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
     }
   };
 
-  const selectedPendingInstances = instances.filter(({ id }) =>
-    instanceIds.includes(id),
-  );
-
-  const replacements = selectedPendingInstances.flatMap((pending) => {
-    const existing = existingInstances[pending.id];
-    return existing ? [{ pending, existing }] : [];
-  });
-
-  const handleExistingInstanceChange = (
-    pendingId: number,
-    existing: Instance | null,
-  ) => {
-    setExistingInstances(({ [pendingId]: _, ...rest }) =>
-      existing ? { ...rest, [pendingId]: existing } : rest,
-    );
-  };
-
   const handlePendingInstancesApprove = async () => {
     try {
       await acceptPendingInstances({
         access_group: accessGroup,
         computer_ids: instanceIds,
-        existing_ids: Object.fromEntries(
-          replacements.map(({ pending, existing }) => [
-            pending.id,
-            existing.id,
-          ]),
-        ),
       });
 
       closeSidePanel();
 
-      const replacedMessage = replacements.length
-        ? ` ${pluralize(replacements.length, ["existing instance was", "existing instances were"], "exact")} replaced: ${replacements.map(({ pending, existing }) => `${existing.title} by ${pending.title}`).join(", ")}.`
-        : "";
-
       notify.success({
-        message: `${pluralize(instanceIds.length, ["pending instance has", "pending instances have"], "exact")} been successfully added to your ${userOrganisation} organization.${replacedMessage}`,
+        message: `${pluralize(instanceIds.length, ["pending instance has", "pending instances have"], "exact")} been successfully added to your ${userOrganisation} organization.`,
         title: `You have approved ${pluralize(instanceIds.length, ["pending instance"], "exact")}`,
       });
     } catch (error) {
@@ -131,8 +110,27 @@ const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
       value: name,
     })) ?? [];
 
-  const getAccessGroupLabel = (name: string) =>
-    accessGroupOptions.find(({ value }) => value === name)?.label ?? name;
+  const handleReplaced = (pendingIds: number[]) => {
+    setReplacedIds((current) => [...current, ...pendingIds]);
+    setInstanceIds((current) =>
+      current.filter((id) => !pendingIds.includes(id)),
+    );
+  };
+
+  if (isReplaceView) {
+    return (
+      <ReplaceExistingInstancesForm
+        accessGroupOptions={accessGroupOptions}
+        instances={pendingInstances.filter(({ id }) =>
+          instanceIds.includes(id),
+        )}
+        onBack={() => {
+          setIsReplaceView(false);
+        }}
+        onReplaced={handleReplaced}
+      />
+    );
+  }
 
   return (
     <>
@@ -166,53 +164,10 @@ const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
         />
       )}
 
-      {isApproving && (
-        <>
-          <span className={classes.existingInstancesHelp}>
-            If an existing instance lost its registration and is now
-            trying to re-register itself select the existing instance
-            here. This will prevent a duplicate instance from being
-            created and make sure its data doesn’t get fragmented. If
-            an existing instance isn’t selected, this pending instance
-            will become a new instance in the system once accepted.
-          </span>
-          {selectedPendingInstances.map((pending) => {
-            const existing = existingInstances[pending.id] ?? null;
-
-            return (
-              <ExistingInstanceDropdown
-                key={pending.id}
-                id={`existing-instance-${pending.id}`}
-                label={`Existing instance for ${pending.title}`}
-                instance={existing}
-                onChange={(value) => {
-                  handleExistingInstanceChange(pending.id, value);
-                }}
-                excludedIds={replacements
-                  .filter(
-                    (replacement) => replacement.pending.id !== pending.id,
-                  )
-                  .map((replacement) => replacement.existing.id)}
-                help={
-                  existing && existing.access_group !== accessGroup ? (
-                    <p className="p-form-help-text">
-                      {existing.title} is in the ‘
-                      {getAccessGroupLabel(existing.access_group)}’ access
-                      group and will be moved to the ‘
-                      {getAccessGroupLabel(accessGroup)}’ access group.
-                    </p>
-                  ) : null
-                }
-              />
-            );
-          })}
-        </>
-      )}
-
       {!isApproving && (
         <PendingInstanceList
           accessGroupOptions={accessGroupOptions}
-          instances={instances}
+          instances={pendingInstances}
           onSelectedIdsChange={(value) => {
             setInstanceIds(value);
           }}
@@ -236,34 +191,15 @@ const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
               confirmationModalProps={{
                 title: "Approve pending instances",
                 children: (
-                  <>
-                    <p className="u-margin--bottom">
-                      This will approve{" "}
-                      {pluralize(
-                        instanceIds.length,
-                        ["selected instance"],
-                        "exact",
-                      )}{" "}
-                      to add to your {userOrganisation} organization.
-                    </p>
-                    {replacements.length > 0 && (
-                      <>
-                        <p className="u-no-margin--bottom">
-                          The following existing instances will be replaced and
-                          moved to the {getAccessGroupLabel(accessGroup)} access
-                          group:
-                        </p>
-                        <ul>
-                          {replacements.map(({ pending, existing }) => (
-                            <li key={pending.id}>
-                              {existing.title} will be replaced by{" "}
-                              {pending.title}
-                            </li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                  </>
+                  <p className="u-margin--bottom">
+                    This will approve{" "}
+                    {pluralize(
+                      instanceIds.length,
+                      ["selected instance"],
+                      "exact",
+                    )}{" "}
+                    to add to your {userOrganisation} organization.
+                  </p>
                 ),
                 confirmButtonLabel: "Approve",
                 confirmButtonAppearance: "positive",
@@ -311,6 +247,15 @@ const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
               onClick={handleApproving}
             >
               Approve
+            </Button>
+            <Button
+              type="button"
+              disabled={instanceIds.length === 0}
+              onClick={() => {
+                setIsReplaceView(true);
+              }}
+            >
+              Replace existing
             </Button>
           </>
         )}

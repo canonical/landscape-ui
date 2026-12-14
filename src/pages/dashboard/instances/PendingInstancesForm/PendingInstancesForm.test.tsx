@@ -3,24 +3,33 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, afterEach } from "vitest";
 import { renderWithProviders } from "@/tests/render";
 import PendingInstancesForm from "./PendingInstancesForm";
-import { pendingInstances } from "@/tests/mocks/instance";
+import { instances, pendingInstances } from "@/tests/mocks/instance";
+import { API_URL, API_URL_OLD } from "@/constants";
+import server from "@/tests/server";
+import {
+  generatePaginatedResponse,
+  isAction,
+} from "@/tests/server/handlers/_helpers";
+import type { Instance, PendingInstance } from "@/types/Instance";
+import { http, HttpResponse } from "msw";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { authUser } from "@/tests/mocks/auth";
 import useAuth from "@/hooks/useAuth";
 import { AUTO_REGISTER_NEW_COMPUTERS_DOCUMENTATION_URL } from "./constants";
 import { DEFAULT_ACCESS_GROUP_NAME } from "@/constants";
 import { ENDPOINT_STATUS_API_ERROR_MESSAGE } from "@/tests/server/handlers/_constants";
-import { API_URL_OLD } from "@/constants";
-import server from "@/tests/server";
-import { isAction } from "@/tests/server/handlers/_helpers";
-import { http, HttpResponse } from "msw";
 
 vi.mock("@/hooks/useAuth");
+
+// Keeps fixture existing-instance IDs clear of the pending ones.
+const EXISTING_ID_OFFSET = 9000;
 
 describe("PendingInstancesForm", () => {
   const user = userEvent.setup();
 
-  const goToSecondStep = async (action: "Approve" | "Reject") => {
+  const goToSecondStep = async (
+    action: "Approve" | "Reject" | "Replace existing",
+  ) => {
     await waitFor(() => {
       expect(screen.getByRole("table")).toBeInTheDocument();
     });
@@ -120,6 +129,128 @@ describe("PendingInstancesForm", () => {
         screen.getByRole("combobox", { name: /access group/i }),
       ).toBeInTheDocument();
     });
+  });
+
+  it("transitions to the replace view for the selected instances and back", async () => {
+    renderWithProviders(<PendingInstancesForm instances={pendingInstances} />);
+
+    const replaceButton = await screen.findByRole("button", {
+      name: "Replace existing",
+    });
+    expect(replaceButton).toHaveAttribute("aria-disabled", "true");
+
+    await goToSecondStep("Replace existing");
+
+    expect(
+      screen.queryByRole("combobox", { name: /access group/i }),
+    ).not.toBeInTheDocument();
+    for (const pending of pendingInstances) {
+      expect(
+        screen.getByRole("button", {
+          name: `Existing instance for ${pending.title}`,
+        }),
+      ).toBeInTheDocument();
+    }
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Replace existing" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")[0]).toBeChecked();
+  });
+
+  it("leaves instances replaced before a partial failure out of the list", async () => {
+    const [firstPending, ...otherPending] = pendingInstances;
+    const [firstInstance] = instances;
+    assert(firstPending && firstInstance);
+
+    const toExisting = (pending: PendingInstance, accessGroup: string) => ({
+      ...firstInstance,
+      id: EXISTING_ID_OFFSET + pending.id,
+      title: `Old ${pending.title}`,
+      hostname: `old-${pending.title}`,
+      access_group: accessGroup,
+    });
+    const existing = [
+      toExisting(firstPending, "global"),
+      ...otherPending.map((pending) => toExisting(pending, "server")),
+    ];
+
+    server.use(
+      http.get(`${API_URL}computers`, () =>
+        HttpResponse.json(
+          generatePaginatedResponse<Instance>({
+            data: existing,
+            limit: 20,
+            offset: 0,
+          }),
+        ),
+      ),
+      http.get(API_URL_OLD, ({ request }) => {
+        if (!isAction(request, "AcceptPendingComputers")) {
+          return;
+        }
+
+        return new URL(request.url).searchParams.get("access_group") ===
+          "server"
+          ? HttpResponse.json(
+              { error: "Unauthorised", message: "Not allowed" },
+              { status: 403 },
+            )
+          : HttpResponse.json([]);
+      }),
+    );
+
+    renderWithProviders(<PendingInstancesForm instances={pendingInstances} />);
+
+    await goToSecondStep("Replace existing");
+
+    for (const [index, pending] of pendingInstances.entries()) {
+      const target = existing[index];
+      assert(target);
+      await user.click(
+        screen.getByRole("button", {
+          name: `Existing instance for ${pending.title}`,
+        }),
+      );
+      await user.click(
+        await screen.findByRole("option", {
+          name: `${target.title} (${target.hostname})`,
+        }),
+      );
+    }
+
+    await user.click(screen.getByRole("button", { name: "Replace" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Replace",
+      }),
+    );
+
+    expect(
+      await screen.findByText(
+        `1 of ${pendingInstances.length} existing instances were replaced`,
+      ),
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Back" })).toBeEnabled();
+    });
+    await user.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(
+      screen.queryByRole("checkbox", {
+        name: `Toggle ${firstPending.title} instance`,
+      }),
+    ).not.toBeInTheDocument();
+    for (const pending of otherPending) {
+      expect(
+        screen.getByRole("checkbox", {
+          name: `Toggle ${pending.title} instance`,
+        }),
+      ).toBeChecked();
+    }
   });
 
   it("renders functional Back button in approving step", async () => {
@@ -269,169 +400,5 @@ describe("PendingInstancesForm", () => {
       await screen.findByText(ENDPOINT_STATUS_API_ERROR_MESSAGE),
     ).toBeInTheDocument();
     expect(screen.queryByText(/you have approved/i)).not.toBeInTheDocument();
-  });
-  describe("replacing existing instances", () => {
-    // Autocomplete suggestions are hidden by stylesheet rules under jsdom, so
-    // they must be queried with `hidden: true`.
-    const captureAcceptParams = () => {
-      const captured: { params?: URLSearchParams } = {};
-
-      server.use(
-        http.get(API_URL_OLD, ({ request }) => {
-          if (!isAction(request, "AcceptPendingComputers")) {
-            return;
-          }
-
-          captured.params = new URL(request.url).searchParams;
-          return HttpResponse.json([]);
-        }),
-      );
-
-      return captured;
-    };
-
-    const selectExistingInstance = async (
-      pendingTitle: string,
-      existingTitle: string,
-    ) => {
-      await user.click(
-        await screen.findByRole("searchbox", {
-          name: `Existing instance for ${pendingTitle}`,
-        }),
-      );
-      await user.click(
-        await screen.findByRole("option", {
-          // Not followed by a digit, so "Server 1" doesn't match "Server 10".
-          name: new RegExp(`^${existingTitle}(?!\\d)`),
-        }),
-      );
-    };
-
-    const confirmApprove = async () => {
-      await user.click(screen.getByRole("button", { name: /approve/i }));
-
-      const dialog = await screen.findByRole("dialog");
-      await user.click(
-        within(dialog).getByRole("button", { name: /^approve$/i }),
-      );
-    };
-
-    it("sends existing_ids only for pending instances with a selection", async () => {
-      const captured = captureAcceptParams();
-
-      renderWithProviders(
-        <PendingInstancesForm instances={pendingInstances} />,
-      );
-
-      await goToSecondStep("Approve");
-      await selectExistingInstance("eee", "Application Server 1");
-      await confirmApprove();
-
-      expect(await screen.findByText(/you have approved/i)).toBeInTheDocument();
-      expect(
-        screen.getByText(/application server 1 by eee/i),
-      ).toBeInTheDocument();
-
-      assert(captured.params);
-      expect(captured.params.get("computer_ids.1")).toBe("28");
-      expect(captured.params.get("existing_ids.28")).toBe("1");
-      expect(
-        [...captured.params.keys()].filter((key) =>
-          key.startsWith("existing_ids."),
-        ),
-      ).toEqual(["existing_ids.28"]);
-    });
-
-    it("does not send existing_ids when no existing instance is selected", async () => {
-      const captured = captureAcceptParams();
-
-      renderWithProviders(
-        <PendingInstancesForm instances={pendingInstances} />,
-      );
-
-      await goToSecondStep("Approve");
-      await confirmApprove();
-
-      await screen.findByText(/you have approved/i);
-
-      assert(captured.params);
-      expect(
-        [...captured.params.keys()].some((key) =>
-          key.startsWith("existing_ids."),
-        ),
-      ).toBe(false);
-    });
-
-    it("does not offer an existing instance already chosen for another pending instance", async () => {
-      renderWithProviders(
-        <PendingInstancesForm instances={pendingInstances} />,
-      );
-
-      await goToSecondStep("Approve");
-      await selectExistingInstance("eee", "Application Server 1");
-
-      await user.click(
-        screen.getByRole("searchbox", {
-          name: "Existing instance for fff",
-        }),
-      );
-
-      expect(
-        await screen.findByRole("option", {
-          name: /^application server 2(?!\d)/i,
-          hidden: true,
-        }),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByRole("option", {
-          name: /^application server 1(?!\d)/i,
-          hidden: true,
-        }),
-      ).not.toBeInTheDocument();
-    });
-
-    it("warns about the access group change and lists replacements in the confirmation", async () => {
-      renderWithProviders(
-        <PendingInstancesForm instances={pendingInstances} />,
-      );
-
-      await goToSecondStep("Approve");
-      await selectExistingInstance("eee", "Application Server 1");
-
-      expect(
-        screen.getByText(
-          /application server 1 is in the .+ access group and will be moved to the .+ access group/i,
-        ),
-      ).toBeInTheDocument();
-
-      await user.click(screen.getByRole("button", { name: /approve/i }));
-
-      const dialog = await screen.findByRole("dialog");
-      expect(
-        within(dialog).getByText(
-          "Application Server 1 will be replaced by eee",
-        ),
-      ).toBeInTheDocument();
-    });
-
-    it("clears a selected existing instance", async () => {
-      const captured = captureAcceptParams();
-
-      renderWithProviders(
-        <PendingInstancesForm instances={pendingInstances} />,
-      );
-
-      await goToSecondStep("Approve");
-      await selectExistingInstance("eee", "Application Server 1");
-      await user.click(
-        screen.getByRole("button", { name: "Clear search field" }),
-      );
-      await confirmApprove();
-
-      await screen.findByText(/you have approved/i);
-
-      assert(captured.params);
-      expect(captured.params.has("existing_ids.28")).toBe(false);
-    });
   });
 });
