@@ -311,6 +311,9 @@ describe("MirrorDetailsActionBlock", () => {
         ),
       ).toBeInTheDocument();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Remove" }),
+      ).not.toHaveAttribute("aria-disabled", "true");
     });
 
     it.each([1, 2])(

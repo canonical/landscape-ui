@@ -97,7 +97,7 @@ const MirrorActions: FC<MirrorActionsProps> = ({ mirror }) => {
         ]}
         destructiveActions={[
           {
-            icon: isCheckingPublications ? "spinner" : "delete",
+            icon: "delete",
             label: isCheckingPublications ? "Checking publications" : "Remove",
             onClick: requestRemove,
             disabled: isCheckingPublications,

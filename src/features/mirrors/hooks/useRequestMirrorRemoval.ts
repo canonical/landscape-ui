@@ -2,6 +2,7 @@ import { useGetPublicationsBySource } from "@/features/publications";
 import useNotify from "@/hooks/useNotify";
 import { useBoolean } from "usehooks-ts";
 import useMirrorRemovalNotification from "./useMirrorRemovalNotification";
+import { useState } from "react";
 
 export default function useRequestMirrorRemoval(mirrorName: string) {
   const {
@@ -9,10 +10,10 @@ export default function useRequestMirrorRemoval(mirrorName: string) {
     setTrue: openRemoveModal,
     setFalse: closeRemoveModal,
   } = useBoolean();
-  const {
-    isFetchingPublications: isCheckingPublications,
-    refetchPublications,
-  } = useGetPublicationsBySource(mirrorName, { enabled: false });
+  const [isCheckingPublications, setIsCheckingPublications] = useState(false);
+  const { refetchPublications } = useGetPublicationsBySource(mirrorName, {
+    enabled: false,
+  });
   const notifyPublicationsBlockRemoval =
     useMirrorRemovalNotification(mirrorName);
   const { notify } = useNotify();
@@ -21,20 +22,25 @@ export default function useRequestMirrorRemoval(mirrorName: string) {
     if (isCheckingPublications || !mirrorName) {
       return;
     }
-    const result = await refetchPublications();
-    if (result.isError) {
-      notify.error({
-        title: "Cannot remove mirror",
-        message:
-          "Unable to load associated publications. Try again before removing this mirror.",
-      });
-      return;
+    setIsCheckingPublications(true);
+    try {
+      const result = await refetchPublications();
+      if (result.isError) {
+        notify.error({
+          title: "Cannot remove mirror",
+          message:
+            "Unable to load associated publications. Try again before removing this mirror.",
+        });
+        return;
+      }
+      if (result.data?.length) {
+        notifyPublicationsBlockRemoval();
+        return;
+      }
+      openRemoveModal();
+    } finally {
+      setIsCheckingPublications(false);
     }
-    if (result.data?.length) {
-      notifyPublicationsBlockRemoval();
-      return;
-    }
-    openRemoveModal();
   };
 
   return {
