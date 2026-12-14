@@ -94,6 +94,31 @@ describe("ExistingInstanceSelect", () => {
     });
   });
 
+  // The backend rejects an empty `query` param, so it must be left out.
+  it("omits the query param when the search is empty", async () => {
+    const queries = filterByQuery();
+    renderWithProviders(<ExistingInstanceSelect {...defaultProps} />);
+
+    await openDropdown();
+    await waitFor(() => {
+      expect(queries).toHaveLength(1);
+    });
+    expect(queries[0]).toBeNull();
+
+    const search = await screen.findByPlaceholderText("Search instances");
+    await user.type(search, secondInstance.title);
+    await waitFor(() => {
+      expect(queries).toContain(secondInstance.title);
+    });
+
+    const requestCount = queries.length;
+    await user.clear(search);
+    await waitFor(() => {
+      expect(queries.length).toBeGreaterThan(requestCount);
+    });
+    expect(queries.at(-1)).toBeNull();
+  });
+
   it("keeps the selected instance's label when a search doesn't return it", async () => {
     filterByQuery();
     renderWithProviders(
