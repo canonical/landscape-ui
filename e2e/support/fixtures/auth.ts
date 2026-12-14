@@ -89,6 +89,7 @@ export const test = base.extend<AuthFixtures & AuthOptions>({
   },
   staffApi: async ({ page, staffApiMock }, use) => {
     await use(await mockStaffApi(page, staffApiMock));
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   },
   staffPage: async ({ page, staffApi: _staffApi }, use) => {
     await signIn(page);

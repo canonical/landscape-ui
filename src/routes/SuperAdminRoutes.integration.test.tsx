@@ -10,7 +10,9 @@ import { ROUTES } from "@/libs/routes";
 import UserInfo from "@/templates/dashboard/UserInfo";
 import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import { authResponse } from "@/tests/mocks/auth";
+import { setEndpointStatus } from "@/tests/controllers/controller";
 import { saasEnv, selfHostedEnv } from "@/tests/mocks/env";
+import { features } from "@/tests/mocks/features";
 import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
 import { setStaffGlobalRoles } from "@/tests/server/handlers/staffAccounts";
@@ -123,6 +125,34 @@ describe("super admin routes (integration)", () => {
 
   it("sends an account manager without the support role to the account's page", async () => {
     serveMe(["AccountManager"]);
+    const switches = recordSwitches();
+
+    renderAt(ROUTES.superAdmin.session(ACME));
+
+    expect(
+      await screen.findByRole("heading", { name: ACME }),
+    ).toBeInTheDocument();
+    expect(getLocationDisplay()).toHaveTextContent(
+      ROUTES.superAdmin.account(ACME),
+    );
+    expect(
+      screen.queryByRole("region", { name: "Support session" }),
+    ).not.toBeInTheDocument();
+    expect(switches).toEqual([]);
+  });
+
+  it("sends a support provider to the account's page when support sessions are disabled", async () => {
+    setEndpointStatus({
+      status: "variant",
+      path: "features",
+      response: {
+        results: features.map((feature) =>
+          feature.key === "support-sessions"
+            ? { ...feature, enabled: false }
+            : feature,
+        ),
+      },
+    });
     const switches = recordSwitches();
 
     renderAt(ROUTES.superAdmin.session(ACME));
