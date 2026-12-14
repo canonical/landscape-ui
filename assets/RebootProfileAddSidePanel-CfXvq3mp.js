@@ -1,0 +1,1 @@
+import{t as e}from"./SidePanel-DhMBTZQB.js";import{t}from"./RebootProfilesForm-Dx9d8t47.js";import{t as n}from"./jsx-runtime-DjneOd1m.js";var r=n(),i=()=>(0,r.jsxs)(r.Fragment,{children:[(0,r.jsx)(e.Header,{children:`Add reboot profile`}),(0,r.jsx)(e.Content,{children:(0,r.jsx)(t,{action:`add`})})]});export{i as default};

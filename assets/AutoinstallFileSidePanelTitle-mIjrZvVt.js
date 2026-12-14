@@ -1,0 +1,1 @@
+import{t as e}from"./Chip-BRb26dif.js";import{t}from"./jsx-runtime-DjneOd1m.js";var n={chip:`_chip_1bysr_1`,text:`_text_1bysr_6`},r=t(),i=({file:t,title:i,version:a=t.version})=>(0,r.jsxs)(`span`,{children:[(0,r.jsxs)(`span`,{className:n.text,children:[!!i&&`${i} `,t.filename,`, v`,a]}),t.is_default&&(0,r.jsx)(e,{className:n.chip,value:`Default`})]});export{i as t};

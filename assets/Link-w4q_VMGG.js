@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-DjneOd1m.js";var t=e(),n=`ds link`,r=({as:e,className:r,children:i,appearance:a,...o})=>(0,t.jsx)(e||`a`,{className:[n,r,a].filter(Boolean).join(` `),...o,children:i});export{r as t};

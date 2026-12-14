@@ -1,0 +1,1 @@
+import{n as e,r as t,t as n}from"./PageMain-Dc6LiIw4.js";import{r}from"./super-admin-C4OvGKxJ.js";import{f as i}from"./hooks-DxNgZiIY.js";import{t as a}from"./jsx-runtime-DjneOd1m.js";var o=a(),s=()=>{let{name:a=``}=i();return(0,o.jsxs)(n,{children:[(0,o.jsx)(e,{title:`Instances`}),(0,o.jsx)(t,{hasTable:!0,children:(0,o.jsx)(r,{name:a})})]})};export{s as default};

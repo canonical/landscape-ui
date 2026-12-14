@@ -1,0 +1,1 @@
+import{t as e}from"./LoadingState-DMKE-Tua.js";import{n as t}from"./routes-BcvKHhFF.js";import{c as n,r,t as i}from"./jsx-runtime-DjneOd1m.js";import{l as a}from"./hooks-DxNgZiIY.js";var o=n(r(),1),s=i(),c=()=>{let n=a();return(0,o.useEffect)(()=>{n(t.repositories.mirrors(),{replace:!0})},[n]),(0,s.jsx)(e,{})};export{c as default};

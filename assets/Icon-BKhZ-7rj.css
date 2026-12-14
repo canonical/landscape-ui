@@ -1,0 +1,1 @@
+@layer ds.components.global{:root{--icon-size:1em}.ds.icon{vertical-align:middle;width:var(--icon-size,var(--size-icon-default,1rem));height:var(--icon-size,var(--size-icon-default,1rem));display:inline-block}}
