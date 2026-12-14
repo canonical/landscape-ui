@@ -24,6 +24,7 @@ import { ROUTES } from "@/libs/routes";
 import { AUTO_REGISTER_NEW_COMPUTERS_DOCUMENTATION_URL } from "./constants";
 import { DEFAULT_ACCESS_GROUP_NAME } from "@/constants";
 import ReplaceExistingInstancesForm from "./components/ReplaceExistingInstancesForm";
+import type { Replacement } from "./components/ReplaceExistingInstancesForm/types";
 
 interface PendingInstanceListProps {
   readonly instances: PendingInstance[];
@@ -37,6 +38,8 @@ const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
   // `instances` is a snapshot from when the panel opened, so hide the ones
   // already accepted as replacements after a partially failed submission.
   const [replacedIds, setReplacedIds] = useState<number[]>([]);
+  // The backend doesn't reject a second replacement of the same instance.
+  const [replacedExistingIds, setReplacedExistingIds] = useState<number[]>([]);
 
   // Memoized: PendingInstanceList's columns and react-table key off this array.
   const pendingInstances = useMemo(
@@ -110,7 +113,13 @@ const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
       value: name,
     })) ?? [];
 
-  const handleReplaced = (pendingIds: number[]) => {
+  const handleReplaced = (replaced: Replacement[]) => {
+    const pendingIds = replaced.map(({ pending }) => pending.id);
+
+    setReplacedExistingIds((current) => [
+      ...current,
+      ...replaced.map(({ existing }) => existing.id),
+    ]);
     setReplacedIds((current) => [...current, ...pendingIds]);
     setInstanceIds((current) =>
       current.filter((id) => !pendingIds.includes(id)),
@@ -124,6 +133,7 @@ const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
         instances={pendingInstances.filter(({ id }) =>
           instanceIds.includes(id),
         )}
+        replacedExistingIds={replacedExistingIds}
         onBack={() => {
           setIsReplaceView(false);
         }}

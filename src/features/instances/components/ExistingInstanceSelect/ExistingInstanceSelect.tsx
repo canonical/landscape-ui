@@ -18,6 +18,7 @@ interface ExistingInstanceSelectProps {
   /** Instances already chosen elsewhere; shown but not selectable. */
   readonly excludedIds: number[];
   readonly labelClassName?: string;
+  readonly disabled?: boolean;
 }
 
 const ExistingInstanceSelect: FC<ExistingInstanceSelectProps> = ({
@@ -27,6 +28,7 @@ const ExistingInstanceSelect: FC<ExistingInstanceSelectProps> = ({
   onChange,
   excludedIds,
   labelClassName,
+  disabled = false,
 }) => {
   const [search, setSearch] = useDebounceValue("", DEBOUNCE_DELAY);
   const selectRef: NonNullable<CustomSelectProps["selectRef"]> =
@@ -45,17 +47,10 @@ const ExistingInstanceSelect: FC<ExistingInstanceSelectProps> = ({
       ? [instance, ...instances]
       : instances;
 
+  // Applied at once, so a reopened dropdown never lists the previous results.
   const resetSearch = () => {
-    setSearch.cancel();
     setSearch("");
-  };
-
-  const handleSearch = (value: string) => {
-    if (value) {
-      setSearch(value);
-    } else {
-      resetSearch();
-    }
+    setSearch.flush();
   };
 
   const handleChange = (value: string) => {
@@ -114,11 +109,12 @@ const ExistingInstanceSelect: FC<ExistingInstanceSelectProps> = ({
         name={id}
         label={label}
         labelClassName={labelClassName}
+        disabled={disabled}
         wrapperClassName="u-no-margin--bottom"
         value={instance ? String(instance.id) : ""}
         options={getOptions({ instances: available, excludedIds })}
         onChange={handleChange}
-        onSearch={handleSearch}
+        onSearch={setSearch}
         searchable="async"
         searchPlaceholder="Search instances"
         defaultToggleLabel="Select existing instance"

@@ -10,7 +10,8 @@ export interface ReplacementRow extends Record<string, unknown> {
   pending: PendingInstance;
   existing: Instance | null;
   accessGroupLabel: string | null;
-  /** Existing instances chosen for other rows. */
+  /** Existing instances chosen for other rows or already replaced. */
   excludedIds: number[];
+  disabled: boolean;
   onChange: (existing: Instance) => void;
 }

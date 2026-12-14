@@ -52,6 +52,7 @@ const COLUMNS: Column<ReplacementRow>[] = [
         labelClassName="u-off-screen"
         instance={original.existing}
         excludedIds={original.excludedIds}
+        disabled={original.disabled}
         onChange={original.onChange}
       />
     ),
@@ -68,14 +69,16 @@ const COLUMNS: Column<ReplacementRow>[] = [
 interface ReplaceExistingInstancesFormProps {
   readonly accessGroupOptions: SelectOption[];
   readonly instances: PendingInstance[];
+  /** Existing instances replaced by an earlier, partially failed submission. */
+  readonly replacedExistingIds: number[];
   readonly onBack: () => void;
-  /** Called with the pending IDs that were accepted as replacements. */
-  readonly onReplaced: (pendingIds: number[]) => void;
+  readonly onReplaced: (replaced: Replacement[]) => void;
 }
 
 const ReplaceExistingInstancesForm: FC<ReplaceExistingInstancesFormProps> = ({
   accessGroupOptions,
   instances,
+  replacedExistingIds,
   onBack,
   onReplaced,
 }) => {
@@ -107,9 +110,13 @@ const ReplaceExistingInstancesForm: FC<ReplaceExistingInstancesFormProps> = ({
             ({ value }) => value === existing.access_group,
           )?.label ?? existing.access_group)
         : null,
-      excludedIds: replacements
-        .filter((replacement) => replacement.pending.id !== pending.id)
-        .map((replacement) => replacement.existing.id),
+      excludedIds: [
+        ...replacedExistingIds,
+        ...replacements
+          .filter((replacement) => replacement.pending.id !== pending.id)
+          .map((replacement) => replacement.existing.id),
+      ],
+      disabled: isReplacing,
       onChange: (instance) => {
         setExistingInstances((current) => ({
           ...current,
@@ -126,8 +133,7 @@ const ReplaceExistingInstancesForm: FC<ReplaceExistingInstancesFormProps> = ({
     const failed: Replacement[] = [];
     const errorMessages = new Set<string>();
 
-    // Sequential, so licence checks and WSL host-before-child ordering behave
-    // as they would in a single request.
+    // Sequential, so each request's licence check sees the previous ones.
     for (const request of getAcceptRequests(replacements)) {
       try {
         await acceptPendingInstances(request.params);
@@ -141,7 +147,7 @@ const ReplaceExistingInstancesForm: FC<ReplaceExistingInstancesFormProps> = ({
     setIsReplacing(false);
 
     if (succeeded.length) {
-      onReplaced(succeeded.map(({ pending }) => pending.id));
+      onReplaced(succeeded);
     }
 
     if (!failed.length) {
@@ -187,7 +193,13 @@ const ReplaceExistingInstancesForm: FC<ReplaceExistingInstancesFormProps> = ({
       />
 
       <div className="form-buttons">
-        <Button type="button" appearance="base" onClick={closeSidePanel}>
+        {/* Disabled while replacing: closing the panel can't stop the requests. */}
+        <Button
+          type="button"
+          appearance="base"
+          disabled={isReplacing}
+          onClick={closeSidePanel}
+        >
           Cancel
         </Button>
         <Button type="button" disabled={isReplacing} onClick={onBack}>

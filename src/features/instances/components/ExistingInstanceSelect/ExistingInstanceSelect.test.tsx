@@ -170,10 +170,13 @@ describe("ExistingInstanceSelect", () => {
     await user.keyboard("{Escape}");
     await openDropdown();
 
+    // Checked at once, not retried: the reset must not wait for the debounce.
     expect(
-      await screen.findByRole("option", { name: optionName(firstInstance) }),
+      screen.getByRole("option", { name: optionName(firstInstance) }),
     ).toBeInTheDocument();
-    expect(queries.at(-1)).toBeNull();
+    expect(
+      screen.getByRole("option", { name: optionName(secondInstance) }),
+    ).toBeInTheDocument();
   });
 
   it("says when there are no instances", async () => {

@@ -14,6 +14,7 @@ import type { FC } from "react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import ReplaceExistingInstancesForm from "./ReplaceExistingInstancesForm";
+import type { Replacement } from "./types";
 
 const [firstPending, secondPending] = pendingInstances;
 assert(firstPending);
@@ -47,7 +48,8 @@ const accessGroupOptions = [
   { label: "Server access", value: "server" },
 ];
 
-// Mirrors PendingInstancesForm: replaced instances leave the list.
+// Mirrors PendingInstancesForm: replaced instances leave the list, and the
+// instances they replaced can't be chosen again.
 const Harness: FC<{
   readonly onBack?: () => void;
   readonly onReplaced?: (ids: number[]) => void;
@@ -56,16 +58,25 @@ const Harness: FC<{
     firstPending,
     secondPending,
   ]);
+  const [replacedExistingIds, setReplacedExistingIds] = useState<number[]>([]);
+
+  const handleReplaced = (replaced: Replacement[]) => {
+    const ids = replaced.map(({ pending }) => pending.id);
+    onReplaced(ids);
+    setRows((current) => current.filter(({ id }) => !ids.includes(id)));
+    setReplacedExistingIds((current) => [
+      ...current,
+      ...replaced.map(({ existing }) => existing.id),
+    ]);
+  };
 
   return (
     <ReplaceExistingInstancesForm
       accessGroupOptions={accessGroupOptions}
       instances={rows}
+      replacedExistingIds={replacedExistingIds}
       onBack={onBack}
-      onReplaced={(ids) => {
-        onReplaced(ids);
-        setRows((current) => current.filter(({ id }) => !ids.includes(id)));
-      }}
+      onReplaced={handleReplaced}
     />
   );
 };
@@ -271,7 +282,7 @@ describe("ReplaceExistingInstancesForm", () => {
     ]);
   });
 
-  it("disables Replace and Back while the requests run", async () => {
+  it("disables every control while the requests run", async () => {
     const { promise: response, resolve: respond } =
       Promise.withResolvers<undefined>();
     captureAcceptRequests({ response });
@@ -281,10 +292,14 @@ describe("ReplaceExistingInstancesForm", () => {
     await selectBoth();
     await confirmReplace();
 
-    expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    for (const button of [
+      screen.getByRole("button", { name: "Back" }),
+      screen.getByRole("button", { name: "Cancel" }),
+      getToggle(firstPending),
+      getToggle(secondPending),
+    ]) {
+      expect(button).toHaveAttribute("aria-disabled", "true");
+    }
     // While loading, the Replace button holds only a spinner, so it has no name.
     expect(document.querySelector(".p-action-button")).toHaveAttribute(
       "aria-disabled",
@@ -323,6 +338,15 @@ describe("ReplaceExistingInstancesForm", () => {
       }),
     ).not.toBeInTheDocument();
     expect(getToggle(secondPending)).toHaveTextContent(serverInstance.title);
+
+    // The backend doesn't reject a second replacement of the same instance.
+    await user.click(getToggle(secondPending));
+    expect(
+      await screen.findByRole("option", {
+        name: `${optionName(globalInstance)} – already selected`,
+      }),
+    ).toHaveClass("disabled");
+    await user.keyboard("{Escape}");
 
     captured.length = 0;
     await confirmReplace();
