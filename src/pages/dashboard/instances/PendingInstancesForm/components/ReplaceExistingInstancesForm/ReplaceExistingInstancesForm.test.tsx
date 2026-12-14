@@ -252,11 +252,13 @@ describe("ReplaceExistingInstancesForm", () => {
     await confirmReplace();
 
     expect(
-      await screen.findByText(/you have replaced 2 existing instances/i),
+      await screen.findByText(
+        /you have accepted 2 pending instances as replacements/i,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        `${globalInstance.title} was replaced by ${firstPending.title}. ${serverInstance.title} was replaced by ${secondPending.title}.`,
+        `Accepted: ${firstPending.title}, ${secondPending.title}.`,
       ),
     ).toBeInTheDocument();
     expect(onReplaced).toHaveBeenCalledWith([
@@ -309,7 +311,9 @@ describe("ReplaceExistingInstancesForm", () => {
     respond(undefined);
 
     expect(
-      await screen.findByText(/you have replaced 2 existing instances/i),
+      await screen.findByText(
+        /you have accepted 2 pending instances as replacements/i,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -323,11 +327,11 @@ describe("ReplaceExistingInstancesForm", () => {
     await confirmReplace();
 
     expect(
-      await screen.findByText(/1 of 2 existing instances were replaced/i),
+      await screen.findByText(/1 of 2 pending instances were accepted/i),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        `Not replaced: ${serverInstance.title}. Not allowed in server`,
+        `Not accepted: ${secondPending.title}. Not allowed in server`,
       ),
     ).toBeInTheDocument();
     expect(onReplaced).toHaveBeenCalledWith([firstPending.id]);
@@ -375,11 +379,11 @@ describe("ReplaceExistingInstancesForm", () => {
     await confirmReplace();
 
     expect(
-      await screen.findByText("No existing instances were replaced"),
+      await screen.findByText("No pending instances were accepted"),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        `Not replaced: ${globalInstance.title}, ${serverInstance.title}. Not allowed in global; Not allowed in server`,
+        `Not accepted: ${firstPending.title}, ${secondPending.title}. Not allowed in global; Not allowed in server`,
       ),
     ).toBeInTheDocument();
     expect(onReplaced).not.toHaveBeenCalled();

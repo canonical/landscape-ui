@@ -153,14 +153,11 @@ const ReplaceExistingInstancesForm: FC<ReplaceExistingInstancesFormProps> = ({
     if (!failed.length) {
       closeSidePanel();
 
+      // Names only the pending instances: automatic WSL matching can replace
+      // an instance other than the one selected.
       notify.success({
-        title: `You have replaced ${pluralize(succeeded.length, ["existing instance"], "exact")}`,
-        message: succeeded
-          .map(
-            ({ pending, existing }) =>
-              `${existing.title} was replaced by ${pending.title}.`,
-          )
-          .join(" "),
+        title: `You have accepted ${pluralize(succeeded.length, ["pending instance"], "exact")} as replacements`,
+        message: `Accepted: ${succeeded.map(({ pending }) => pending.title).join(", ")}.`,
       });
 
       return;
@@ -168,9 +165,9 @@ const ReplaceExistingInstancesForm: FC<ReplaceExistingInstancesFormProps> = ({
 
     notify.error({
       title: succeeded.length
-        ? `${succeeded.length} of ${replacements.length} existing instances were replaced`
-        : "No existing instances were replaced",
-      message: `Not replaced: ${failed.map(({ existing }) => existing.title).join(", ")}. ${[...errorMessages].join("; ")}`,
+        ? `${succeeded.length} of ${replacements.length} pending instances were accepted`
+        : "No pending instances were accepted",
+      message: `Not accepted: ${failed.map(({ pending }) => pending.title).join(", ")}. ${[...errorMessages].join("; ")}`,
     });
   };
 
@@ -179,10 +176,11 @@ const ReplaceExistingInstancesForm: FC<ReplaceExistingInstancesFormProps> = ({
       <p className="u-no-max-width">
         Choose the existing instance that each pending instance replaces. Use
         this when an existing instance lost its registration and is
-        re-registering, to avoid a duplicate. Each existing instance keeps its
-        access group, and takes the title and hostname of the pending instance.
-        WSL instances may be matched automatically to an existing instance with
-        the same name on their host, regardless of the instance chosen here.
+        re-registering, to avoid a duplicate. The replaced instance takes the
+        title and hostname of the pending instance, and is put in the access
+        group shown. A WSL instance is matched automatically to a registered WSL
+        instance with the same title on its host, if there is one, instead of
+        the instance chosen here.
       </p>
 
       <ModularTable
@@ -219,14 +217,15 @@ const ReplaceExistingInstancesForm: FC<ReplaceExistingInstancesFormProps> = ({
                 <ul>
                   {replacements.map(({ pending, existing }) => (
                     <li key={pending.id}>
-                      {existing.title} will be replaced by {pending.title}
+                      Replace {existing.title} with {pending.title}
                     </li>
                   ))}
                 </ul>
                 <p className="u-margin--bottom">
-                  Each existing instance keeps its access group. Its title and
-                  hostname are overwritten, and its package, user and network
-                  inventory is re-synchronized.
+                  Each replaced instance is put in the access group shown, its
+                  title and hostname are overwritten, and its package, user and
+                  network inventory is re-synchronized. A WSL instance may be
+                  matched automatically to a different instance on its host.
                 </p>
               </>
             ),

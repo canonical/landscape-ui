@@ -230,7 +230,7 @@ describe("PendingInstancesForm", () => {
 
     expect(
       await screen.findByText(
-        `1 of ${pendingInstances.length} existing instances were replaced`,
+        `1 of ${pendingInstances.length} pending instances were accepted`,
       ),
     ).toBeInTheDocument();
 
