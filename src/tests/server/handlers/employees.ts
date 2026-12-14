@@ -82,7 +82,23 @@ export default [
     return HttpResponse.json();
   }),
 
-  http.get(`${API_URL}employees/:id`, async () => {
-    return HttpResponse.json(employees[0]);
+  http.get(`${API_URL}employees/:id`, async ({ params }) => {
+    if (shouldApplyEndpointStatus("employees/:id")) {
+      const { status, response } = getEndpointStatus("employees/:id");
+
+      if (status === "variant") {
+        return HttpResponse.json(response);
+      }
+    }
+
+    const response = employees.find(({ id }) => id === Number(params.id));
+
+    if (!response) {
+      return HttpResponse.json(
+        { error: "Employee not found" },
+        { status: 404 },
+      );
+    }
+    return HttpResponse.json(response);
   }),
 ];
