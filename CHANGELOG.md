@@ -7,19 +7,19 @@
 
 ### Minor Changes
 
-- Show better error messages for Local repository package import validation
-- Make debarchive dropdown fields searchable when at least 5 options are present
-- Update debarchive-related searches to match any substring instead of only prefixes
+- Show clearer errors when importing packages into a local repository.
+- Make the mirror, local repository, publication and publication target dropdowns searchable when they have at least 5 options.
+- Match any part of the name, not just the start, when searching mirrors, local repositories, publications and publication targets.
 
 ### Patch Changes
 
 - Block mirror removal when publications exist and link to the mirror's filtered publications.
 - Allow running scripts on selected instances without a reported OS from the instance details and Instances pages, with a warning. Windows instances remain excluded.
-- Enable enter to accept code suggestions in the code mirror editor.
-- Remove extra bottom spacing under cancel buttons
+- Press Enter to accept code suggestions in the code editor.
+- Remove extra spacing under Cancel buttons.
 - Show a confirmation notification after adding a script, and sync the Scripts, Autoinstall files, and Upgrades side panels with the URL.
-- Altered script and script profile empty states so archived and redacted items remain accessible.
-- Remove unnecessary calls to view recovery key to avoid misleading event logs
+- Keep archived and redacted scripts and script profiles accessible from the empty states.
+- Remove unnecessary recovery key requests that created misleading event log entries.
 
 ## 27.04-beta.4
 
