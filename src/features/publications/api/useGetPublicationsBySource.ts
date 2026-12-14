@@ -20,7 +20,7 @@ export const useGetPublicationsBySource = (
 ) => {
   const authFetchDebArchive = useFetchDebArchive();
 
-  const { data, isLoading } = useQuery<
+  const { data, isLoading, refetch } = useQuery<
     Publication[],
     AxiosError<PublicationServiceListPublicationsError>
   >({
@@ -55,5 +55,6 @@ export const useGetPublicationsBySource = (
   return {
     publications: data ?? [],
     isGettingPublications: isLoading,
+    refetchPublications: refetch,
   };
 };
