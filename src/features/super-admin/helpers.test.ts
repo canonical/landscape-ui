@@ -71,9 +71,15 @@ describe("getErrorMessage", () => {
 });
 
 describe("getSupportSessionNavigation", () => {
-  const [eventsLog, profiles, settings] = getSupportSessionNavigation("acme");
+  const [instances, eventsLog, profiles, settings] =
+    getSupportSessionNavigation("acme");
 
-  it("opens with the events log, then the profile and settings groups", () => {
+  it("opens with the instances and the events log, then the profile and settings groups", () => {
+    expect(instances).toEqual({
+      label: "Instances",
+      icon: "machines",
+      path: ROUTES.superAdmin.sessionInstances("acme"),
+    });
     expect(eventsLog).toEqual({
       label: "Events log",
       icon: "status",
