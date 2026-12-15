@@ -3,6 +3,12 @@
 
 ---
 
+## 26.04.2.2
+
+### Patch Changes
+
+- Fixes the "Security upgrades" filter on an instance's Packages tab to only list packages with an available security update. Packages installed from the security pocket that only have a regular upgrade are no longer included.
+
 ## 26.04.2.1
 
 ### Minor Changes
