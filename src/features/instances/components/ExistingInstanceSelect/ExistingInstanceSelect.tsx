@@ -133,6 +133,7 @@ const ExistingInstanceSelect: FC<ExistingInstanceSelectProps> = ({
         labelClassName={labelClassName}
         disabled={disabled}
         wrapperClassName="u-no-margin--bottom"
+        dropdownClassName="custom-select-dropdown--fit"
         value={instance ? String(instance.id) : ""}
         options={getOptions({ instances: available, excludedIds })}
         onChange={handleChange}
