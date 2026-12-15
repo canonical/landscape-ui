@@ -17,12 +17,14 @@ import {
   Select,
 } from "@canonical/react-components";
 import type { FC } from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import classes from "./PendingInstancesForm.module.scss";
 import { ROUTES } from "@/libs/routes";
 import { AUTO_REGISTER_NEW_COMPUTERS_DOCUMENTATION_URL } from "./constants";
 import { DEFAULT_ACCESS_GROUP_NAME } from "@/constants";
+import ReplaceExistingInstancesForm from "./components/ReplaceExistingInstancesForm";
+import type { Replacement } from "./components/ReplaceExistingInstancesForm/types";
 
 interface PendingInstanceListProps {
   readonly instances: PendingInstance[];
@@ -30,8 +32,20 @@ interface PendingInstanceListProps {
 
 const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
   const [isApproving, setIsApproving] = useState(false);
+  const [isReplaceView, setIsReplaceView] = useState(false);
   const [accessGroup, setAccessGroup] = useState(DEFAULT_ACCESS_GROUP_NAME);
   const [instanceIds, setInstanceIds] = useState<number[]>([]);
+  // `instances` is a snapshot from when the panel opened, so hide the ones
+  // already accepted as replacements after a partially failed submission.
+  const [replacedIds, setReplacedIds] = useState<number[]>([]);
+  // The backend doesn't reject a second replacement of the same instance.
+  const [replacedExistingIds, setReplacedExistingIds] = useState<number[]>([]);
+
+  // Memoized: PendingInstanceList's columns and react-table key off this array.
+  const pendingInstances = useMemo(
+    () => instances.filter(({ id }) => !replacedIds.includes(id)),
+    [instances, replacedIds],
+  );
 
   const debug = useDebug();
   const { user } = useAuth();
@@ -99,6 +113,35 @@ const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
       value: name,
     })) ?? [];
 
+  const handleReplaced = (replaced: Replacement[]) => {
+    const pendingIds = replaced.map(({ pending }) => pending.id);
+
+    setReplacedExistingIds((current) => [
+      ...current,
+      ...replaced.map(({ existing }) => existing.id),
+    ]);
+    setReplacedIds((current) => [...current, ...pendingIds]);
+    setInstanceIds((current) =>
+      current.filter((id) => !pendingIds.includes(id)),
+    );
+  };
+
+  if (isReplaceView) {
+    return (
+      <ReplaceExistingInstancesForm
+        accessGroupOptions={accessGroupOptions}
+        instances={pendingInstances.filter(({ id }) =>
+          instanceIds.includes(id),
+        )}
+        replacedExistingIds={replacedExistingIds}
+        onBack={() => {
+          setIsReplaceView(false);
+        }}
+        onReplaced={handleReplaced}
+      />
+    );
+  }
+
   return (
     <>
       <p className={classes.help}>
@@ -134,7 +177,7 @@ const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
       {!isApproving && (
         <PendingInstanceList
           accessGroupOptions={accessGroupOptions}
-          instances={instances}
+          instances={pendingInstances}
           onSelectedIdsChange={(value) => {
             setInstanceIds(value);
           }}
@@ -207,6 +250,15 @@ const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
             >
               Reject
             </ConfirmationButton>
+            <Button
+              type="button"
+              disabled={instanceIds.length === 0}
+              onClick={() => {
+                setIsReplaceView(true);
+              }}
+            >
+              Replace existing
+            </Button>
             <Button
               type="button"
               appearance="positive"

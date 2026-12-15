@@ -20,7 +20,6 @@ import {
   InstanceRemoveFromLandscapeModal,
   RecoveryKeyStatus,
   RegenerateRecoveryKeyModal,
-  useGetRecoveryKey,
   useSanitizeInstance,
   ViewRecoveryKeyModal,
   ShutDownModal,
@@ -90,13 +89,13 @@ const InfoPanel: FC<InfoPanelProps> = ({ instance }) => {
     { id: instance.employee_id ?? 0 },
     { enabled: !!instance.employee_id },
   );
-  const { recoveryKey, recoveryKeyActivityStatus, isRecoveryKeyFetched } =
-    useGetRecoveryKey(instance.id);
+  const hasRecoveryKey = !!instance.has_recovery_key;
+  const recoveryKeyActivityStatus = instance.recovery_key_activity_status;
   const isRecoveryKeyGenerationActivityInProgress =
     isRecoveryKeyActivityInProgress(recoveryKeyActivityStatus);
   const recoveryKeyRegenerationAttemptMessage =
     getRecoveryKeyRegenerationAttemptMessage(
-      recoveryKey,
+      hasRecoveryKey,
       recoveryKeyActivityStatus,
     );
   const { getAccessGroupQuery } = useRoles();
@@ -206,6 +205,10 @@ const InfoPanel: FC<InfoPanelProps> = ({ instance }) => {
     );
   };
 
+  // Clients can be configured not to report their OS. Windows hosts always
+  // report theirs at registration, so an unreported OS is not a Windows host.
+  const hasUnreportedOs = !instance.distribution_info;
+
   const openRunScriptForm = () => {
     setSidePanelContent(
       "Run script",
@@ -213,6 +216,7 @@ const InfoPanel: FC<InfoPanelProps> = ({ instance }) => {
         <RunInstanceScriptForm
           parentAccessGroup={instance.access_group}
           query={`id:${instance.id}`}
+          hasUnreportedOs={hasUnreportedOs}
         />
       </Suspense>,
     );
@@ -264,12 +268,10 @@ const InfoPanel: FC<InfoPanelProps> = ({ instance }) => {
     : [];
 
   const instanceFeatures = getFeatures(instance);
-  const hasRecoveryKey = Boolean(recoveryKey);
   const shouldShowRecoveryKeyWarningInLabel = Boolean(
     recoveryKeyRegenerationAttemptMessage,
   );
-  const shouldShowRecoveryKeyActions =
-    isRecoveryKeyFetched && instanceFeatures.recoveryKey;
+  const shouldShowRecoveryKeyActions = instanceFeatures.recoveryKey;
   const shouldShowGenerateRecoveryKey =
     shouldShowRecoveryKeyActions &&
     !hasRecoveryKey &&
@@ -338,7 +340,7 @@ const InfoPanel: FC<InfoPanelProps> = ({ instance }) => {
               icon: "code",
               label: "Run script",
               onClick: openRunScriptForm,
-              excluded: !instanceFeatures.scripts,
+              excluded: !instanceFeatures.scripts && !hasUnreportedOs,
             },
             {
               icon: "private-key",
@@ -478,7 +480,8 @@ const InfoPanel: FC<InfoPanelProps> = ({ instance }) => {
                 }
                 value={
                   <RecoveryKeyStatus
-                    instanceId={instance.id}
+                    hasRecoveryKey={hasRecoveryKey}
+                    recoveryKeyActivityStatus={recoveryKeyActivityStatus}
                     showWarningTooltip={false}
                   />
                 }

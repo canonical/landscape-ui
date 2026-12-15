@@ -3,7 +3,7 @@
 // variant. Include these mixins inside `@layer app`, which outranks Pragma's
 // component layers. Once Pragma ships a table variant, both mixins become
 // redundant and this file should go.
-// Compatibility target: `@canonical/react-ds-global` 0.47.0. Re-audit before
+// Compatibility target: `@canonical/react-ds-global` 0.51.0. Re-audit before
 // upgrading.
 
 @import "vanilla-framework/scss/settings_colors";

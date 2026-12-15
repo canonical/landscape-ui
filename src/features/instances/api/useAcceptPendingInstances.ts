@@ -7,6 +7,8 @@ import type { AxiosError, AxiosResponse } from "axios";
 export interface AcceptPendingInstancesParams {
   computer_ids: number[];
   access_group?: string;
+  /** Maps pending instance IDs to the existing instance IDs they replace. */
+  existing_ids?: Record<number, number>;
 }
 
 export const useAcceptPendingInstances = () => {
@@ -18,8 +20,18 @@ export const useAcceptPendingInstances = () => {
     AxiosError<ApiError>,
     AcceptPendingInstancesParams
   >({
-    mutationFn: async (params) =>
-      authFetchOld.get("AcceptPendingComputers", { params }),
+    mutationFn: async ({ existing_ids = {}, ...params }) =>
+      authFetchOld.get("AcceptPendingComputers", {
+        params: {
+          ...params,
+          ...Object.fromEntries(
+            Object.entries(existing_ids).map(([pendingId, existingId]) => [
+              `existing_ids.${pendingId}`,
+              existingId,
+            ]),
+          ),
+        },
+      }),
     onSuccess: async () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["pendingInstances"] }),

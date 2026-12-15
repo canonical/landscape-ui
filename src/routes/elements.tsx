@@ -159,6 +159,12 @@ export const SuperAdminPeoplePage = Loadable(
 export const SupportSessionPage = Loadable(
   lazy(() => import("@/pages/super-admin/accounts/SupportSessionPage")),
 );
+export const SupportInstancesPage = Loadable(
+  lazy(() => import("@/pages/super-admin/session/SupportInstancesPage")),
+);
+export const SupportInstancePage = Loadable(
+  lazy(() => import("@/pages/super-admin/session/SupportInstancePage")),
+);
 export const SupportProfilesPage = Loadable(
   lazy(() => import("@/pages/super-admin/session/SupportProfilesPage")),
 );

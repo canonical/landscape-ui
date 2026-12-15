@@ -108,7 +108,14 @@ describe("SidePanelProvider", () => {
       expect(screen.getByText("Panel Body")).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole("button", { name: /close side panel/i }));
+    const closeButton = screen.getByRole("button", {
+      name: /close side panel/i,
+    });
+    expect(closeButton).toHaveAttribute("aria-label", "Close side panel");
+    expect(closeButton).toHaveClass("ds", "button", "tertiary");
+    expect(closeButton).toHaveIcon("close");
+
+    await user.click(closeButton);
     await waitFor(() => {
       expect(screen.queryByText("Panel Body")).not.toBeInTheDocument();
     });

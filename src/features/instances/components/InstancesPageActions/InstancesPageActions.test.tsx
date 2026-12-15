@@ -24,6 +24,11 @@ import { detachUbuntuProActivity } from "@/tests/mocks/ubuntuPro";
 import { DEB_MANAGEMENT_INSTANCE_LIMIT } from "@/features/packages";
 
 const selected = instances.slice(0, 2);
+const noOsInstance = {
+  ...ubuntuInstance,
+  distribution: null,
+  distribution_info: null,
+};
 const overLimitSelection = Array.from(
   { length: DEB_MANAGEMENT_INSTANCE_LIMIT + 1 },
   (_, index) => ({ ...ubuntuInstance, id: index + 1 }),
@@ -346,6 +351,17 @@ describe("InstancesPageActions", () => {
 
       const button = screen.getByRole("menuitem", { name: /run script/i });
       expect(button).toHaveClass("is-disabled");
+    });
+
+    it("'Run script' menu item should be enabled for an instance without a reported OS", async () => {
+      renderPageActions({ selectedInstances: [noOsInstance] });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: MENU_LABELS[0] }),
+      );
+
+      const button = screen.getByRole("menuitem", { name: /run script/i });
+      expect(button).not.toHaveClass("is-disabled");
     });
 
     it("'Detach token' menu item should not be visible if pro licensing is disabled", async () => {
@@ -934,6 +950,47 @@ describe("InstancesPageActions", () => {
   });
 
   describe("Run script form warning", () => {
+    it("uses the single-instance OS warning when one instance without a reported OS is selected", async () => {
+      renderPageActions({
+        selectedInstances: [noOsInstance],
+      });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: MENU_LABELS[0] }),
+      );
+      await userEvent.click(
+        screen.getByRole("menuitem", { name: /Run script/i }),
+      );
+
+      expect(
+        await screen.findByText("Operating system not reported"),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/this script will/i)).not.toBeInTheDocument();
+    });
+
+    it("warns about the OS and counts an instance without a reported OS as eligible", async () => {
+      renderPageActions({
+        selectedInstances: [noOsInstance, windowsInstance],
+      });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: MENU_LABELS[0] }),
+      );
+      await userEvent.click(
+        screen.getByRole("menuitem", { name: /Run script/i }),
+      );
+
+      expect(
+        await screen.findByText(
+          "Operating system not reported on one or more instances",
+        ),
+      ).toBeInTheDocument();
+      const summaryItems = screen.getAllByRole("listitem");
+      expect(summaryItems).toHaveLength(2);
+      expect(summaryItems[0]).toHaveTextContent("run on 1 instance");
+      expect(summaryItems[1]).toHaveTextContent("not run on 1 instance");
+    });
+
     it("should appear when some invalid instances are selected", async () => {
       const startIdx = 9;
       const endIdx = 12;

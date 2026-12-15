@@ -1,7 +1,7 @@
 import { DEFAULT_POLLING_INTERVAL } from "@/constants";
 import { createContext, useMemo, type FC, type ReactNode } from "react";
 import { useBatchGetOperations } from "../api/useBatchGetOperations";
-import type { Operation } from "../types";
+import type { Operation } from "@canonical/landscape-openapi";
 
 interface OperationContextProps {
   operations: Record<string, Operation>;

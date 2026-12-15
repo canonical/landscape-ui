@@ -1,0 +1,67 @@
+/* Temporary fixes for `@canonical/react-ds-global@0.51.0` `Button`.
+ *
+ * Placed in `@layer app` with zero-specificity `:where(...)` selectors so each
+ * shim overrides `@layer ds.components.global` regardless of production CSS
+ * chunk order, while still yielding to any consumer `@layer app` rule without
+ * `!important`.
+ *
+ * Tracked in Jira under LNDENG-5881 (shim #1 / IconButton migration) and
+ * LNDENG-5880 (shims #2-#4). Remove each rule once its tracking PR or issue
+ * ships in a released Pragma version, and delete this file (plus its import in
+ * `src/main.tsx`) once all rules are gone. */
+
+@layer app {
+  /* 1. Icon-only square sizing
+   *    (https://github.com/canonical/pragma-web/pull/1387, LNDENG-5881):
+   *    plain `Button` without a `.label` slot inherits asymmetric
+   *    `padding-inline: 8px 16px`, rendering 42x24px with an off-center icon
+   *    instead of a centered 32x32px (24x24px dense) square. Remove once
+   *    icon-only controls migrate to Pragma `IconButton`. */
+  :where(button.ds.button:has(> .icon):not(:has(> .label))) {
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--density-line-height-effective);
+    min-inline-size: var(--density-line-height-effective);
+    padding-block: 0;
+    padding-inline: 0;
+  }
+
+  /* 2. Dense button inline padding
+   *    (https://github.com/canonical/pragma-web/issues/1736, LNDENG-5880):
+   *    `Button/styles.css` hardcodes `--button-padding-inline-{start,end}` to
+   *    `var(--dimension-200)` (16px) even inside `.dense`, ignoring
+   *    `@canonical/styles`'s `--density-padding-inline` (16px comfortable, 8px
+   *    dense in `.app`). Preserve 8px leading-icon start padding in comfortable
+   *    mode, 0px icon-only padding (shim #1), and 0px link-button padding. */
+  :where(button.ds.button:not(.link):has(> .label)) {
+    --button-padding-inline-end: var(--density-padding-inline);
+  }
+
+  :where(button.ds.button:not(.link):has(> .label):not(:has(> .icon))) {
+    --button-padding-inline-start: var(--density-padding-inline);
+  }
+
+  /* 3. Tertiary resting and disabled surface
+   *    (https://github.com/canonical/pragma-web/issues/1731, LNDENG-5880):
+   *    `.tertiary` binds `--modifier-surface` and `--modifier-surface-disabled`
+   *    to opaque ghost tokens (`#fff` light / `#262626` dark), painting an
+   *    opaque box over tinted surfaces (search bars, hovered list rows,
+   *    panels). Keep native hover/active fills untouched. */
+  :where(button.ds.button.tertiary:not(.link)) {
+    --modifier-surface: transparent;
+    --modifier-surface-disabled: transparent;
+  }
+
+  /* 4. Link-variant button layout alignment
+   *    (https://github.com/canonical/pragma-web/issues/1732, LNDENG-5880):
+   *    `Button/styles.css` applies `text-align: center` and the block-button
+   *    density seat (`padding-block`, `line-height: var(--control-seat-line)`)
+   *    to `.ds.button.link`, centering wrapped table labels and inflating
+   *    inline/table row heights. Keep Pragma's default `text-decoration`
+   *    untouched. */
+  :where(button.ds.button.link) {
+    line-height: inherit;
+    padding-block: 0;
+    text-align: start;
+  }
+}

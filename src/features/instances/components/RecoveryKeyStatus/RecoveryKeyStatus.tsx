@@ -1,47 +1,36 @@
-import LoadingState from "@/components/layout/LoadingState";
 import NoData from "@/components/layout/NoData";
 import { Tooltip } from "@/components/ui";
 import { MASKED_VALUE } from "@/constants";
-import { ACTIVITY_STATUSES } from "@/features/activities";
 import { Icon } from "@canonical/react-components";
 import type { FC } from "react";
-import useGetRecoveryKey from "../../api/useGetRecoveryKey";
 import {
   getRecoveryKeyRegenerationAttemptMessage,
-  shouldShowRecoveryKeyActivityStatus,
+  isRecoveryKeyActivityInProgress,
 } from "../../helpers";
+import type { RecoveryKeyActivityStatus } from "../../types/RecoveryKey";
 import classes from "./RecoveryKeyStatus.module.scss";
 
 interface RecoveryKeyStatusProps {
-  readonly instanceId: number;
+  readonly hasRecoveryKey: boolean;
+  readonly recoveryKeyActivityStatus?: RecoveryKeyActivityStatus | null;
   readonly showWarningTooltip?: boolean;
 }
 
 const RecoveryKeyStatus: FC<RecoveryKeyStatusProps> = ({
-  instanceId,
+  hasRecoveryKey,
+  recoveryKeyActivityStatus,
   showWarningTooltip = true,
 }) => {
-  const { recoveryKey, recoveryKeyActivityStatus, isGettingRecoveryKey } =
-    useGetRecoveryKey(instanceId);
-
-  const shouldShowRecoveryKeyActivity = shouldShowRecoveryKeyActivityStatus(
-    recoveryKeyActivityStatus,
-  );
   const recoveryKeyRegenerationAttemptMessage =
     getRecoveryKeyRegenerationAttemptMessage(
-      recoveryKey,
+      hasRecoveryKey,
       recoveryKeyActivityStatus,
     );
 
-  if (isGettingRecoveryKey) {
-    return <LoadingState inline />;
-  }
-
-  if (shouldShowRecoveryKeyActivity && recoveryKeyActivityStatus) {
+  if (isRecoveryKeyActivityInProgress(recoveryKeyActivityStatus)) {
     return (
       <>
-        Activity:{" "}
-        <code>{`${ACTIVITY_STATUSES[recoveryKeyActivityStatus].label}`}</code>
+        Activity: <code>In progress</code>
       </>
     );
   }
@@ -60,7 +49,7 @@ const RecoveryKeyStatus: FC<RecoveryKeyStatusProps> = ({
     );
   }
 
-  if (recoveryKey) {
+  if (hasRecoveryKey) {
     return <>{MASKED_VALUE}</>;
   }
 

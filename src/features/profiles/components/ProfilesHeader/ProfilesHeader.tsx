@@ -10,9 +10,13 @@ import AddProfileButton from "../AddProfileButton";
 
 interface ProfilesHeaderProps {
   readonly type: ProfileTypes;
+  readonly hasActiveScripts?: boolean;
 }
 
-const ProfilesHeader: FC<ProfilesHeaderProps> = ({ type }) => {
+const ProfilesHeader: FC<ProfilesHeaderProps> = ({
+  type,
+  hasActiveScripts,
+}) => {
   const hasFilters = canArchiveProfile(type);
 
   const getFilters = (): FilterKey[] => {
@@ -50,7 +54,10 @@ const ProfilesHeader: FC<ProfilesHeaderProps> = ({ type }) => {
                   options={STATUS_OPTIONS}
                 />
                 {type === ProfileTypes.script ? (
-                  <AddProfileButton isInsideScriptHeader={true} />
+                  <AddProfileButton
+                    isInsideScriptHeader={true}
+                    hasActiveScripts={hasActiveScripts}
+                  />
                 ) : (
                   <PassRateFilter />
                 )}

@@ -5,6 +5,7 @@ import {
   getInstanceListParams,
   getOptionQuery,
   getQuery,
+  toRecoveryKeyActivityStatus,
 } from "./helpers";
 import {
   debianInstance,
@@ -162,5 +163,22 @@ describe("getFeatures", () => {
     expect(
       getFeatures({ ...ubuntuInstance, distribution_info: null }).proToken,
     ).toBe(false);
+  });
+});
+
+describe("toRecoveryKeyActivityStatus", () => {
+  it.each([
+    [undefined, null],
+    ["succeeded", null],
+    ["failed", "failed"],
+    ["canceled", "canceled"],
+    ["scheduled", "in_progress"],
+    ["waiting", "in_progress"],
+    ["undelivered", "in_progress"],
+    ["delivered", "in_progress"],
+    ["blocked", "in_progress"],
+    ["unapproved", "in_progress"],
+  ] as const)("maps %s to %s", (activityStatus, expected) => {
+    expect(toRecoveryKeyActivityStatus(activityStatus)).toBe(expected);
   });
 });

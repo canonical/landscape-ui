@@ -22,6 +22,7 @@ const DEFAULT_CONFIG: PaginatedGetHookParams = {
 export const useGetScriptProfiles = (
   config?: PaginatedGetHookParams,
   params?: GetScriptProfilesParams,
+  options: { enabled?: boolean } = {},
 ) => {
   const authFetch = useFetch();
   const { currentPage, pageSize, status, search } = usePageParams();
@@ -42,18 +43,28 @@ export const useGetScriptProfiles = (
       : params),
   };
 
-  const { data: response, isPending } = useQuery<
+  const {
+    data: response,
+    isPending,
+    isSuccess,
+    isFetching,
+    refetch,
+  } = useQuery<
     AxiosResponse<ApiPaginatedResponse<ScriptProfile>>,
     AxiosError<ApiError>
   >({
     queryKey: ["scriptProfiles", paramsWithPagination],
     queryFn: async () =>
       authFetch.get("script-profiles", { params: paramsWithPagination }),
+    ...options,
   });
 
   return {
     scriptProfiles: response?.data.results ?? [],
     scriptProfilesCount: response?.data.count,
     isGettingScriptProfiles: isPending,
+    hasGotScriptProfiles: isSuccess,
+    isFetchingScriptProfiles: isFetching,
+    refetchScriptProfiles: refetch,
   };
 };

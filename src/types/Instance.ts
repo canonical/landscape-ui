@@ -1,4 +1,5 @@
 import type { AccessGroup } from "@/features/access-groups";
+import type { RecoveryKeyActivityStatus } from "@/features/instances";
 import type { Profile } from "./Profile";
 
 interface Partition {
@@ -199,6 +200,8 @@ export interface InstanceWithoutRelation extends Record<string, unknown> {
   upgrades?: InstanceUpgrades;
   wsl_profiles?: Profile[];
   has_release_upgrades: boolean;
+  has_recovery_key?: boolean;
+  recovery_key_activity_status?: RecoveryKeyActivityStatus | null;
 }
 
 type WithRelation<T extends InstanceWithoutRelation> = T & {

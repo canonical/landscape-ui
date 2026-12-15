@@ -18,6 +18,7 @@ import type { CellProps, Column } from "react-table";
 import { formatTitleCase } from "../../helpers";
 import type { Script } from "../../types";
 import ScriptListActions from "../ScriptListActions";
+import { STATUS_OPTIONS } from "../ScriptsHeader/constants";
 import { getCellProps, getRowProps } from "./helpers";
 import classes from "./ScriptList.module.scss";
 
@@ -26,7 +27,7 @@ interface ScriptListProps {
 }
 
 const ScriptList: FC<ScriptListProps> = ({ scripts }) => {
-  const { createPageParamsSetter } = usePageParams();
+  const { createPageParamsSetter, search, status } = usePageParams();
   const { isFeatureEnabled } = useAuth();
   const { getAccessGroupQuery } = useRoles();
   const { data: accessGroupsResponse } = getAccessGroupQuery();
@@ -169,9 +170,16 @@ const ScriptList: FC<ScriptListProps> = ({ scripts }) => {
     isFeatureEnabled,
   ]);
 
+  const statusLabel = STATUS_OPTIONS.find(
+    (option) => option.value === status,
+  )?.label;
+  const emptyMessage = search
+    ? "No scripts found according to your search parameters."
+    : `No ${statusLabel && status !== "all" ? `${statusLabel.toLowerCase()} ` : ""}scripts found.`;
+
   return (
     <ResponsiveTable
-      emptyMsg="No scripts found according to your search parameters."
+      emptyMsg={emptyMessage}
       ref={getTableRowsRef}
       columns={columns}
       data={scripts}

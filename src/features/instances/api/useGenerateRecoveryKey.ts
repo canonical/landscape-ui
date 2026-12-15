@@ -24,9 +24,15 @@ export const useGenerateRecoveryKey = () => {
         force,
       }),
     onSuccess: async (_response, { computer_id }) => {
-      await queryClient.invalidateQueries({
-        queryKey: ["instance", "recovery-key", computer_id],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["instance", "recovery-key", computer_id],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["instances", computer_id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["employees"] }),
+      ]);
     },
   });
 

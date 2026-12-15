@@ -1,6 +1,7 @@
 import { API_URL } from "@/constants";
 import type { Activity } from "@/features/activities";
 import type {
+  Fix,
   KernelManagementInfo,
   LivepatchInformation,
 } from "@/features/kernel";
@@ -8,21 +9,51 @@ import { getEndpointStatus } from "@/tests/controllers/controller";
 import { activities } from "@/tests/mocks/activity";
 import { http, HttpResponse } from "msw";
 import { createEndpointStatusError } from "./_constants";
+import { shouldApplyEndpointStatus } from "./_helpers";
+
+const MULTI_PAGE_COUNT = 25;
+
+const livepatchFixes: Fix[] = Array.from(
+  { length: MULTI_PAGE_COUNT },
+  (_, index) => {
+    // scramble the order to test sorting
+    const id = 1000 + ((index * 7) % MULTI_PAGE_COUNT);
+
+    return {
+      Name: `cve-2024-${id}`,
+      Bug: `lp-${id}`,
+      Description: `Fix for cve-2024-${id}`,
+      Patched: id % 3 === 0,
+    };
+  },
+);
 
 export default [
   http.get<never, never, KernelManagementInfo>(
     `${API_URL}computers/:computerId/livepatch/kernel`,
     async () => {
-      const endpointStatus = getEndpointStatus();
+      if (shouldApplyEndpointStatus("computers/:computerId/livepatch/kernel")) {
+        const { status, response } = getEndpointStatus(
+          "computers/:computerId/livepatch/kernel",
+        );
 
-      if (endpointStatus.status === "empty") {
-        return HttpResponse.json<KernelManagementInfo>({
-          downgrades: [],
-          installed: null,
-          message: "Kernel information is not available for this instance.",
-          smart_status: "",
-          upgrades: [],
-        });
+        if (status === "error") {
+          throw createEndpointStatusError();
+        }
+
+        if (status === "variant") {
+          return HttpResponse.json(response as KernelManagementInfo);
+        }
+
+        if (status === "empty") {
+          return HttpResponse.json<KernelManagementInfo>({
+            downgrades: [],
+            installed: null,
+            message: "Kernel information is not available for this instance.",
+            smart_status: "",
+            upgrades: [],
+          });
+        }
       }
 
       return HttpResponse.json<KernelManagementInfo>({
@@ -43,6 +74,20 @@ export default [
   http.get<never, never, LivepatchInformation>(
     `${API_URL}computers/:computerId/livepatch/info`,
     async () => {
+      if (shouldApplyEndpointStatus("computers/:computerId/livepatch/info")) {
+        const { status, response } = getEndpointStatus(
+          "computers/:computerId/livepatch/info",
+        );
+
+        if (status === "error") {
+          throw createEndpointStatusError();
+        }
+
+        if (status === "variant") {
+          return HttpResponse.json(response as LivepatchInformation);
+        }
+      }
+
       return HttpResponse.json<LivepatchInformation>({
         ubuntu_pro_livepatch_service_info: null,
         ubuntu_pro_reboot_required_info: null,
@@ -55,32 +100,7 @@ export default [
               Status: [
                 {
                   Livepatch: {
-                    Fixes: [
-                      {
-                        Bug: "Bug",
-                        Description: "Description",
-                        Name: "Name",
-                        Patched: false,
-                      },
-                      {
-                        Bug: "Bug",
-                        Description: "Description",
-                        Name: "Name",
-                        Patched: false,
-                      },
-                      {
-                        Bug: "Bug",
-                        Description: "Description",
-                        Name: "Name",
-                        Patched: false,
-                      },
-                      {
-                        Bug: "Bug",
-                        Description: "Description",
-                        Name: "Name",
-                        Patched: false,
-                      },
-                    ],
+                    Fixes: livepatchFixes,
                     CheckState: "CheckState",
                     State: "State",
                     Version: "Version",

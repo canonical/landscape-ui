@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { Notification } from "@canonical/react-components";
-import type { Mirror } from "@canonical/landscape-openapi";
+import type { Mirror, Operation } from "@canonical/landscape-openapi";
 import Blocks from "@/components/layout/Blocks";
 import InfoGrid from "@/components/layout/InfoGrid";
 import LoadingState from "@/components/layout/LoadingState";
@@ -11,7 +11,7 @@ import {
   AssociatedPublicationsList,
   useGetPublicationsBySource,
 } from "@/features/publications";
-import { OperationStatusContent, type Operation } from "@/features/operations";
+import { OperationStatusContent } from "@/features/operations";
 import { getSourceType, shouldShowAuthentication } from "../../helpers";
 import MirrorPackagesCount from "../../../MirrorPackagesCount";
 

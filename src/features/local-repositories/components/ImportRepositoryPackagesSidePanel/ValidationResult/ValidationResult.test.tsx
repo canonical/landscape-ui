@@ -2,19 +2,25 @@ import { renderWithProviders } from "@/tests/render";
 import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
 import ValidationResult from "./ValidationResult";
-import type { Operation } from "@/features/operations";
+import type { Operation, TaskResponse } from "@canonical/landscape-openapi";
 import {
   emptyOperation,
   overCountOperation,
-  failedOperation,
+  failedMirrorOperation,
+  failedValidationOperation,
   succeededOperation,
   timeoutOperation,
 } from "@/tests/mocks/operations";
 import { getPackageList } from "../helpers";
 import type { PackagesValidationState } from "../../../types";
 
-const makeTask = (operation: Operation): PackagesValidationState => {
-  const { response, count } = getPackageList(operation.response?.output ?? "");
+type ValidationOperation = Omit<Operation, "response"> & {
+  response?: TaskResponse;
+};
+
+const makeTask = (operation: ValidationOperation): PackagesValidationState => {
+  const output = operation.response?.output ?? "";
+  const { response, count } = getPackageList(output);
   return {
     status: operation.metadata.status,
     count: count,
@@ -36,29 +42,28 @@ describe("ValidationResult", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders error notification when status is failed not timeout", () => {
+  it("renders error logs when status is failed not timeout", () => {
     renderWithProviders(
-      <ValidationResult validationTask={makeTask(failedOperation)} />,
+      <ValidationResult validationTask={makeTask(failedValidationOperation)} />,
+    );
+
+    expect(screen.getByText("Could not fetch packages")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        failedValidationOperation.error.details[0].stackEntries[0],
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the error message when failed without logs", () => {
+    renderWithProviders(
+      <ValidationResult validationTask={makeTask(failedMirrorOperation)} />,
     );
 
     expect(screen.getByText("Could not fetch packages")).toBeInTheDocument();
     expect(
       screen.getByText(/the operation failed unexpectedly/i),
     ).toBeInTheDocument();
-  });
-
-  it("renders default error notification when failed without error message", () => {
-    renderWithProviders(
-      <ValidationResult
-        validationTask={makeTask({
-          ...failedOperation,
-          error: { ...failedOperation.error, message: "" },
-        })}
-      />,
-    );
-
-    expect(screen.getByText("Could not fetch packages")).toBeInTheDocument();
-    expect(screen.getByText(/an unknown error occurred/i)).toBeInTheDocument();
   });
 
   it("renders error notification when succeeded with zero count", () => {

@@ -7,6 +7,7 @@ import type {
   StaffPersonResult,
   WslFeatureLimits,
 } from "@/features/super-admin";
+import { features } from "@/tests/mocks/features";
 import {
   createStaffAccounts,
   defaultWslFeatureLimits,
@@ -29,6 +30,8 @@ export interface StaffApiMockOptions {
   globalRoles?: StaffGlobalRole[];
   /** Hide the person's own accounts: staff who only ever work in super admin mode. */
   withoutOwnAccounts?: boolean;
+  /** The `support-sessions` feature flag; on unless given. */
+  supportSessions?: boolean;
 }
 
 export interface StaffApiMock {
@@ -47,6 +50,14 @@ export interface StaffApiMock {
 const DEFAULT_PAGE_SIZE = 25;
 
 const API_PATH = "/api/v2/";
+const LEGACY_API_PATH = "/api/";
+const LEGACY_API_VERSION = "2011-08-01";
+
+/** The account-scoped reads the customer app makes through the legacy API. */
+const LEGACY_ACTIONS: Record<string, string> = {
+  "access-groups": "GetAccessGroups",
+  "activity-types": "GetActivityTypes",
+};
 
 const apiRoute = (path: string): RegExp =>
   new RegExp(`${API_PATH.replaceAll("/", "\\/")}${path}(\\?.*)?$`);
@@ -223,6 +234,7 @@ export async function mockStaffApi(
   {
     globalRoles = ["AccountManager"],
     withoutOwnAccounts = false,
+    supportSessions = true,
   }: StaffApiMockOptions = {},
 ): Promise<StaffApiMock> {
   const mock: StaffApiMock = {
@@ -294,6 +306,35 @@ export async function mockStaffApi(
   });
 
   await page.route(apiRoute("me"), withStaffRoles);
+
+  // Support sessions are gated behind a feature flag until the API endpoints land
+  await page.route(apiRoute("features"), async (route) => {
+    const response = await route.fetch();
+    const body = parseJson(await response.text());
+
+    if (
+      typeof body !== "object" ||
+      body === null ||
+      !("results" in body) ||
+      !Array.isArray(body.results)
+    ) {
+      await route.fulfill({ response });
+      return;
+    }
+
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        results: [
+          ...body.results,
+          ...features
+            .filter(({ key }) => key === "support-sessions")
+            .map((feature) => ({ ...feature, enabled: supportSessions })),
+        ],
+      },
+    });
+  });
 
   await page.route(apiRoute("switch-account"), async (route) => {
     const { account_name: name } = route.request().postDataJSON() as {
@@ -368,6 +409,34 @@ export async function mockStaffApi(
     }
 
     await json(route, account);
+  });
+
+  // The account-scoped reads (an account's instances and what hangs off
+  // them). A standalone backend has no such routes, so each is answered by
+  // the customer endpoint it stands for, with the session's real token: the
+  // pages show the person's own data, as the rest of a session does here.
+  await page.route(apiRoute("accounts/([^/?]+)/([^?]+)"), async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const [, name = "", resource = ""] =
+      /accounts\/([^/]+)\/(.+)$/.exec(url.pathname) ?? [];
+
+    if (request.method() !== "GET" || !findAccount(decodeURIComponent(name))) {
+      await notFound(route);
+      return;
+    }
+
+    const legacyAction = LEGACY_ACTIONS[resource];
+
+    if (legacyAction) {
+      url.pathname = LEGACY_API_PATH;
+      url.searchParams.set("action", legacyAction);
+      url.searchParams.set("version", LEGACY_API_VERSION);
+    } else {
+      url.pathname = `${API_PATH}${resource}`;
+    }
+
+    await route.continue({ url: url.href });
   });
 
   await page.route(

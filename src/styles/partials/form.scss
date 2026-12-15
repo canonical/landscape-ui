@@ -3,6 +3,12 @@
   text-align: right;
 }
 
+// CustomSelect fixes its option list's height when the dropdown opens, so the
+// list doesn't shrink as a search narrows the options. Fit the content instead.
+.custom-select-dropdown--fit .p-list {
+  height: auto !important;
+}
+
 .checkbox-group {
   border: 0;
   padding: 0;

@@ -1,8 +1,10 @@
 import useFetchDebArchive from "@/hooks/useFetchDebArchive";
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosError, AxiosResponse } from "axios";
-import type { OperationServiceGetOperationError } from "@canonical/landscape-openapi";
-import type { Operation } from "../types";
+import type {
+  Operation,
+  OperationServiceGetOperationError,
+} from "@canonical/landscape-openapi";
 
 export const useGetOperation = (
   name: string,

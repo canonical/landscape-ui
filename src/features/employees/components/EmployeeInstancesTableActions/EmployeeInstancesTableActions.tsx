@@ -7,7 +7,6 @@ import {
   isRecoveryKeyActivityInProgress,
   InstanceRemoveFromLandscapeModal,
   RegenerateRecoveryKeyModal,
-  useGetRecoveryKey,
   useSanitizeInstance,
   ViewRecoveryKeyModal,
 } from "@/features/instances";
@@ -34,14 +33,11 @@ const EmployeeInstancesTableActions: FC<EmployeeInstancesTableActionsProps> = ({
   const openActivityDetails = useOpenActivityDetailsPanel();
 
   const { sanitizeInstance, isSanitizingInstance } = useSanitizeInstance();
-  const { recoveryKey, recoveryKeyActivityStatus, isRecoveryKeyFetched } =
-    useGetRecoveryKey(instance.id);
   const instanceFeatures = getFeatures(instance);
   const isRecoveryKeyGenerationActivityInProgress =
-    isRecoveryKeyActivityInProgress(recoveryKeyActivityStatus);
-  const hasRecoveryKey = Boolean(recoveryKey);
-  const shouldShowRecoveryKeyActions =
-    isRecoveryKeyFetched && instanceFeatures.recoveryKey;
+    isRecoveryKeyActivityInProgress(instance.recovery_key_activity_status);
+  const hasRecoveryKey = Boolean(instance.has_recovery_key);
+  const shouldShowRecoveryKeyActions = instanceFeatures.recoveryKey;
 
   const handleCloseModal = () => {
     setSelectedAction("");

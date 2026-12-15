@@ -7,7 +7,6 @@ import PublicationsList from "./PublicationsList";
 import { batchGetMirrorNamesWithMissing, mirrors } from "@/tests/mocks/mirrors";
 import { batchGetLocalNamesWithMissing } from "@/tests/mocks/localRepositories";
 import { NO_DATA_TEXT } from "@/components/layout/NoData";
-import { resetLroProgress } from "@/tests/server/handlers/operations";
 import type { Publication } from "@canonical/landscape-openapi";
 
 const buildDisplayNameMaps = (pubs: typeof publications) => {
@@ -34,8 +33,6 @@ describe("PublicationsList", () => {
     buildDisplayNameMaps(publications);
 
   it("renders list columns and row data", async () => {
-    resetLroProgress();
-
     renderWithProviders(
       <PublicationsList
         publications={publications}
