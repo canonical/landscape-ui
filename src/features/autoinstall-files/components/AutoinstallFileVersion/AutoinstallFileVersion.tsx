@@ -17,13 +17,7 @@ import { removeAutoinstallFileExtension } from "../../helpers";
 import AutoinstallFileSidePanelTitle from "../AutoinstallFileSidePanelTitle";
 import classes from "./AutoinstallFileVersion.module.scss";
 
-interface AutoinstallFileVersionProps {
-  readonly onReturnToVersionHistory?: () => void;
-}
-
-const AutoinstallFileVersion: FC<AutoinstallFileVersionProps> = ({
-  onReturnToVersionHistory,
-}) => {
+const AutoinstallFileVersion: FC = () => {
   const { name, version, setPageParams } = usePageParams();
   const id = Number(name);
   const versionNumber = Number(version);
@@ -64,9 +58,9 @@ const AutoinstallFileVersion: FC<AutoinstallFileVersionProps> = ({
   }
 
   const goBack = () => {
-    onReturnToVersionHistory?.();
     setPageParams({
       sidePath: ["view"],
+      tabSlots: { panel: "version-history" },
     });
   };
 

@@ -10,7 +10,6 @@ import { activities } from "@/tests/mocks/activity";
 import { instances } from "@/tests/mocks/instance";
 import { setEndpointStatus } from "@/tests/controllers/controller";
 import { expectErrorNotification } from "@/tests/helpers";
-import { getLocationDisplay, LocationDisplay } from "@/tests/LocationDisplay";
 import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
 import Upgrades from "./Upgrades";
@@ -32,6 +31,8 @@ const authContextValues: AuthContextProps = {
   canEnterAccounts: false,
 };
 
+const UPGRADES_URL = "/instances?sidePath=upgrades";
+
 describe("Upgrades", () => {
   beforeEach(() => {
     vi.mocked(useAuth).mockReturnValue(authContextValues);
@@ -39,52 +40,62 @@ describe("Upgrades", () => {
   });
 
   it("should render tabs", async () => {
-    renderWithProviders(<Upgrades selectedInstances={instances} />);
+    renderWithProviders(
+      <Upgrades selectedInstances={instances} />,
+      undefined,
+      UPGRADES_URL,
+    );
 
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
-    expect(screen.getByRole("tab", { name: /instances/i })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    const nav = within(screen.getByRole("navigation", { name: "Upgrades" }));
+    expect(nav.getAllByRole("link")).toHaveLength(3);
+    expect(nav.getByRole("link", { name: /instances/i })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
-    expect(screen.getByRole("tab", { name: /packages/i })).toHaveAttribute(
-      "aria-selected",
-      "false",
+    expect(nav.getByRole("link", { name: /packages/i })).not.toHaveAttribute(
+      "aria-current",
     );
-    expect(screen.getByRole("tab", { name: /usns/i })).toHaveAttribute(
-      "aria-selected",
-      "false",
-    );
-    expect(screen.getByRole("tabpanel")).toHaveAttribute(
-      "aria-labelledby",
-      "tab-link-instances",
+    expect(nav.getByRole("link", { name: /usns/i })).not.toHaveAttribute(
+      "aria-current",
     );
     expect(
       await screen.findByText(/Showing \d of \d+ instances/i),
     ).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("tab", { name: /packages/i }));
+    await userEvent.click(nav.getByRole("link", { name: /packages/i }));
 
-    expect(screen.getByRole("tab", { name: /packages/i })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    expect(screen.getByRole("tabpanel")).toHaveAttribute(
-      "aria-labelledby",
-      "tab-link-packages",
-    );
     expect(
       await screen.findByText(/Showing \d of \d+ packages/i),
     ).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("tab", { name: /usns/i }));
-
-    expect(screen.getByRole("tab", { name: /usns/i })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    expect(nav.getByRole("link", { name: /packages/i })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
-    expect(screen.getByRole("tabpanel")).toHaveAttribute(
-      "aria-labelledby",
-      "tab-link-usns",
+
+    await userEvent.click(nav.getByRole("link", { name: /usns/i }));
+
+    expect(
+      await screen.findByText(/Showing \d of \d+ security issues/i),
+    ).toBeInTheDocument();
+    expect(nav.getByRole("link", { name: /usns/i })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(nav.getByRole("link", { name: /instances/i })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("opens the tab from the panel tab slot", async () => {
+    renderWithProviders(
+      <Upgrades selectedInstances={instances} />,
+      undefined,
+      `${UPGRADES_URL}&tab=panel:usns`,
+    );
+
+    expect(screen.getByRole("link", { name: /usns/i })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
     expect(
       await screen.findByText(/Showing \d of \d+ security issues/i),
@@ -94,7 +105,11 @@ describe("Upgrades", () => {
   it("submits package upgrades from default tab", async () => {
     const user = userEvent.setup();
 
-    renderWithProviders(<Upgrades selectedInstances={instances} />);
+    renderWithProviders(
+      <Upgrades selectedInstances={instances} />,
+      undefined,
+      UPGRADES_URL,
+    );
 
     await user.click(screen.getByRole("button", { name: "Upgrade" }));
 
@@ -106,9 +121,13 @@ describe("Upgrades", () => {
   it("submits USN upgrades when USNs tab is selected", async () => {
     const user = userEvent.setup();
 
-    renderWithProviders(<Upgrades selectedInstances={instances} />);
+    renderWithProviders(
+      <Upgrades selectedInstances={instances} />,
+      undefined,
+      UPGRADES_URL,
+    );
 
-    await user.click(screen.getByRole("tab", { name: /usns/i }));
+    await user.click(screen.getByRole("link", { name: /usns/i }));
     await user.click(screen.getByRole("button", { name: "Upgrade" }));
 
     expect(
@@ -122,13 +141,19 @@ describe("Upgrades", () => {
       isFeatureEnabled: () => false,
     });
 
-    renderWithProviders(<Upgrades selectedInstances={instances} />);
+    renderWithProviders(
+      <Upgrades selectedInstances={instances} />,
+      undefined,
+      UPGRADES_URL,
+    );
 
     expect(
-      screen.queryByRole("tab", { name: /packages/i }),
+      screen.queryByRole("link", { name: /packages/i }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /instances/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /usns/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /instances/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /usns/i })).toBeInTheDocument();
   });
 
   it("renders only instances and packages tabs when no security upgrades exist", () => {
@@ -141,12 +166,16 @@ describe("Upgrades", () => {
 
     renderWithProviders(
       <Upgrades selectedInstances={noSecurityUpgradeInstances} />,
+      undefined,
+      UPGRADES_URL,
     );
 
-    expect(screen.getByRole("tab", { name: /instances/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /packages/i })).toBeInTheDocument();
     expect(
-      screen.queryByRole("tab", { name: /usns/i }),
+      screen.getByRole("link", { name: /instances/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /packages/i })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /usns/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -155,7 +184,11 @@ describe("Upgrades", () => {
     const [singleInstance] = instances;
     assert(singleInstance);
 
-    renderWithProviders(<Upgrades selectedInstances={[singleInstance]} />);
+    renderWithProviders(
+      <Upgrades selectedInstances={[singleInstance]} />,
+      undefined,
+      UPGRADES_URL,
+    );
 
     await user.click(screen.getByRole("button", { name: "Upgrade" }));
 
@@ -167,7 +200,11 @@ describe("Upgrades", () => {
   it("handles package-upgrade submission errors", async () => {
     const user = userEvent.setup();
 
-    renderWithProviders(<Upgrades selectedInstances={instances} />);
+    renderWithProviders(
+      <Upgrades selectedInstances={instances} />,
+      undefined,
+      UPGRADES_URL,
+    );
 
     setEndpointStatus("error");
     await user.click(screen.getByRole("button", { name: "Upgrade" }));
@@ -177,9 +214,13 @@ describe("Upgrades", () => {
 
   it("handles usn-upgrade submission errors", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<Upgrades selectedInstances={instances} />);
+    renderWithProviders(
+      <Upgrades selectedInstances={instances} />,
+      undefined,
+      UPGRADES_URL,
+    );
 
-    await user.click(screen.getByRole("tab", { name: /usns/i }));
+    await user.click(screen.getByRole("link", { name: /usns/i }));
     setEndpointStatus("error");
     await user.click(screen.getByRole("button", { name: "Upgrade" }));
 
@@ -189,9 +230,13 @@ describe("Upgrades", () => {
   it("updates excluded package list from packages tab interaction", async () => {
     const user = userEvent.setup();
 
-    renderWithProviders(<Upgrades selectedInstances={instances} />);
+    renderWithProviders(
+      <Upgrades selectedInstances={instances} />,
+      undefined,
+      UPGRADES_URL,
+    );
 
-    await user.click(screen.getByRole("tab", { name: /packages/i }));
+    await user.click(screen.getByRole("link", { name: /packages/i }));
     await user.click(
       screen.getByRole("checkbox", { name: /toggle all packages/i }),
     );
@@ -239,9 +284,13 @@ describe("Upgrades", () => {
       }),
     );
 
-    renderWithProviders(<Upgrades selectedInstances={instances} />);
+    renderWithProviders(
+      <Upgrades selectedInstances={instances} />,
+      undefined,
+      UPGRADES_URL,
+    );
 
-    await user.click(screen.getByRole("tab", { name: /packages/i }));
+    await user.click(screen.getByRole("link", { name: /packages/i }));
     await user.click(
       await screen.findByRole("checkbox", { name: /toggle foo package/i }),
     );
@@ -306,7 +355,11 @@ describe("Upgrades", () => {
       }),
     );
 
-    renderWithProviders(<Upgrades selectedInstances={[instance]} />);
+    renderWithProviders(
+      <Upgrades selectedInstances={[instance]} />,
+      undefined,
+      UPGRADES_URL,
+    );
 
     const instanceRow = (await screen.findAllByRole("row")).find(
       ({ firstChild }) => firstChild?.textContent === instance.title,
@@ -404,11 +457,13 @@ describe("Upgrades", () => {
 
     renderWithProviders(
       <Upgrades selectedInstances={[instanceA, instanceB]} />,
+      undefined,
+      UPGRADES_URL,
     );
 
-    await user.click(screen.getByRole("tab", { name: /packages/i }));
+    await user.click(screen.getByRole("link", { name: /packages/i }));
     await screen.findByRole("checkbox", { name: /toggle foo package/i });
-    await user.click(screen.getByRole("tab", { name: /instances/i }));
+    await user.click(screen.getByRole("link", { name: /instances/i }));
 
     const instanceBRow = (await screen.findAllByRole("row")).find(
       ({ firstChild }) => firstChild?.textContent === instanceB.title,
@@ -437,9 +492,13 @@ describe("Upgrades", () => {
   it("updates excluded usn list from usns tab interaction", async () => {
     const user = userEvent.setup();
 
-    renderWithProviders(<Upgrades selectedInstances={instances} />);
+    renderWithProviders(
+      <Upgrades selectedInstances={instances} />,
+      undefined,
+      UPGRADES_URL,
+    );
 
-    await user.click(screen.getByRole("tab", { name: /usns/i }));
+    await user.click(screen.getByRole("link", { name: /usns/i }));
     await user.click(
       screen.getByRole("checkbox", { name: /toggle all security issues/i }),
     );
@@ -448,22 +507,5 @@ describe("Upgrades", () => {
     expect(
       await screen.findByText("You queued packages to be upgraded"),
     ).toBeInTheDocument();
-  });
-
-  it("clears the upgrades side path when Cancel is clicked", async () => {
-    const user = userEvent.setup();
-
-    renderWithProviders(
-      <>
-        <Upgrades selectedInstances={instances} />
-        <LocationDisplay />
-      </>,
-      undefined,
-      "/instances?sidePath=upgrades",
-    );
-
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-
-    expect(getLocationDisplay()).not.toHaveTextContent("sidePath");
   });
 });

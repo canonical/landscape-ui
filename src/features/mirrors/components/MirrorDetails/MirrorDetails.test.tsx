@@ -54,7 +54,7 @@ describe("MirrorDetails", () => {
         <MirrorDetails />
       </Suspense>,
       undefined,
-      `?name=${mirrors[0].name}`,
+      `?sidePath=view&name=${mirrors[0].name}`,
     );
 
     await expectLoadingState();
@@ -97,7 +97,7 @@ describe("MirrorDetails", () => {
         <MirrorDetails />
       </Suspense>,
       undefined,
-      `?name=${preservedMirror.name}`,
+      `?sidePath=view&name=${preservedMirror.name}`,
     );
 
     await expectLoadingState();

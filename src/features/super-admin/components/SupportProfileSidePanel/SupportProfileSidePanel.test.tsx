@@ -4,7 +4,7 @@ import { rebootProfiles } from "@/tests/mocks/rebootProfiles";
 import { removalProfiles } from "@/tests/mocks/removalProfiles";
 import { upgradeProfiles } from "@/tests/mocks/upgrade-profiles";
 import { renderWithProviders } from "@/tests/render";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import SupportProfileSidePanel from "./SupportProfileSidePanel";
 
@@ -100,7 +100,9 @@ describe("SupportProfileSidePanel", () => {
     await screen.findByText("Association");
 
     expect(screen.queryByText("Running schedule")).not.toBeInTheDocument();
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Profile details" }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens a package profile on its Info tab", async () => {
@@ -109,11 +111,20 @@ describe("SupportProfileSidePanel", () => {
         type={ProfileTypes.package}
         profile={packageProfile}
       />,
+      undefined,
+      "?sidePath=view",
     );
 
-    expect(
-      (await screen.findAllByRole("tab")).map((tab) => tab.textContent),
-    ).toEqual(["Info", "Package constraints"]);
+    const tabs = within(
+      await screen.findByRole("navigation", { name: "Profile details" }),
+    ).getAllByRole("link");
+
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      "Info",
+      "Package constraints",
+    ]);
+    expect(tabs[0]).toHaveAttribute("aria-current", "page");
+    expect(tabs[1]).not.toHaveAttribute("aria-current");
     expect(await screen.findByText("Association")).toBeInTheDocument();
   });
 });

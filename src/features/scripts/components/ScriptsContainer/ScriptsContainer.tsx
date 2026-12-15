@@ -11,8 +11,7 @@ import useSetDynamicFilterValidation from "@/hooks/useDynamicFilterValidation";
 import usePageParams from "@/hooks/usePageParams";
 import { Button } from "@canonical/react-components";
 import type { FC } from "react";
-import { lazy, useState } from "react";
-import type { ScriptTabId } from "../../types";
+import { lazy } from "react";
 import ScriptsHeader from "../ScriptsHeader";
 
 const CreateScriptSidePanel = lazy(
@@ -27,18 +26,14 @@ const ScriptVersionHistoryDetails = lazy(
 
 const ScriptsContainer: FC = () => {
   const {
+    name,
     search,
     status,
-    name,
     sidePath,
     lastSidePathSegment,
+    setPageParams,
     popSidePathUntilClear,
   } = usePageParams();
-
-  const [detailsInitialTab, setDetailsInitialTab] = useState<{
-    name: string;
-    tabId: ScriptTabId;
-  } | null>(null);
 
   const {
     scripts,
@@ -56,16 +51,6 @@ const ScriptsContainer: FC = () => {
     "run",
     "version",
   ]);
-
-  const isDetailsInitialTabValid =
-    !!detailsInitialTab &&
-    !!sidePath.length &&
-    (lastSidePathSegment === "view" || lastSidePathSegment === "version") &&
-    detailsInitialTab.name === name;
-
-  if (detailsInitialTab && !isDetailsInitialTabValid) {
-    setDetailsInitialTab(null);
-  }
 
   const isFilteringScripts = !!status || !!search;
   const shouldCheckAllScripts =
@@ -93,17 +78,13 @@ const ScriptsContainer: FC = () => {
     (shouldCheckAllScripts &&
       (isFetchingScripts || isGettingAllScripts || isFetchingAllScripts));
 
-  const initialTabId = isDetailsInitialTabValid
-    ? detailsInitialTab.tabId
-    : undefined;
-
-  const handleReturnToVersionHistory = () => {
-    setDetailsInitialTab({ name, tabId: "version-history" });
-  };
-
   const handleCloseSidePanel = () => {
     if (lastSidePathSegment === "version" && sidePath.length > 1) {
-      handleReturnToVersionHistory();
+      setPageParams({
+        sidePath: sidePath.slice(0, -1),
+        tabSlots: { panel: "version-history" },
+      });
+      return;
     }
     popSidePathUntilClear();
   };
@@ -154,28 +135,26 @@ const ScriptsContainer: FC = () => {
         )}
 
         {lastSidePathSegment === "view" && (
-          <SidePanel.Suspense key={`view-${name}`}>
-            <ScriptDetails initialTabId={initialTabId} />
+          <SidePanel.Suspense key="view">
+            <ScriptDetails />
           </SidePanel.Suspense>
         )}
 
         {lastSidePathSegment === "edit" && (
-          <SidePanel.Suspense key={`edit-${name}`}>
+          <SidePanel.Suspense key="edit">
             <EditScriptSidePanel />
           </SidePanel.Suspense>
         )}
 
         {lastSidePathSegment === "run" && (
-          <SidePanel.Suspense key={`run-${name}`}>
+          <SidePanel.Suspense key="run">
             <RunScriptSidePanel />
           </SidePanel.Suspense>
         )}
 
         {lastSidePathSegment === "version" && (
           <SidePanel.Suspense key={`version-${name}`}>
-            <ScriptVersionHistoryDetails
-              onReturnToVersionHistory={handleReturnToVersionHistory}
-            />
+            <ScriptVersionHistoryDetails />
           </SidePanel.Suspense>
         )}
       </SidePanel>

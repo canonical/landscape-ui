@@ -211,12 +211,13 @@ describe("InstancesPage", () => {
         <LocationDisplay />
       </>,
       {},
-      "/?sidePath=upgrades",
+      "/?sidePath=upgrades&tab=panel:usns",
     );
 
     await expectLoadingState();
 
     expect(getLocationDisplay()).not.toHaveTextContent("sidePath");
+    expect(getLocationDisplay()).not.toHaveTextContent("panel");
     expect(
       screen.queryByRole("heading", { name: "Upgrades" }),
     ).not.toBeInTheDocument();

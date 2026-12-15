@@ -1,7 +1,7 @@
 import useNotify from "@/hooks/useNotify";
 import usePageParams from "@/hooks/usePageParams";
 import { useUpdateAutoinstallFile } from "../api";
-import type { AutoinstallFile } from "../types";
+import type { AutoinstallFile, AutoinstallFileTabId } from "../types";
 import useOpenAutoinstallFileDetails from "./useOpenAutoinstallFileDetails";
 
 const useAutoinstallFileActions = (autoinstallFile: AutoinstallFile) => {
@@ -14,8 +14,8 @@ const useAutoinstallFileActions = (autoinstallFile: AutoinstallFile) => {
   const openAutoinstallFileDetails = useOpenAutoinstallFileDetails();
 
   return {
-    openAutoinstallFileDetails: () => {
-      openAutoinstallFileDetails(autoinstallFile);
+    openAutoinstallFileDetails: (tabId?: AutoinstallFileTabId) => {
+      openAutoinstallFileDetails(autoinstallFile, tabId);
     },
 
     openAutoinstallFileEditForm: () => {

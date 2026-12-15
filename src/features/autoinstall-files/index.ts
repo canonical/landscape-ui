@@ -10,4 +10,4 @@ export type {
 } from "./api";
 export { default as AutoinstallFilesHeader } from "./components/AutoinstallFilesHeader";
 export { default as AutoinstallFilesList } from "./components/AutoinstallFilesList";
-export type { AutoinstallFile, AutoinstallFileTabId } from "./types";
+export type { AutoinstallFile } from "./types";

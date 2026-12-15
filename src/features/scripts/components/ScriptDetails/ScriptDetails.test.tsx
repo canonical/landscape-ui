@@ -129,8 +129,9 @@ describe("ScriptDetails", () => {
     );
     expect(redactedNotification).toBeInTheDocument();
 
-    const tabs = screen.queryAllByRole("tab");
-    expect(tabs).toHaveLength(0);
+    expect(
+      screen.queryByRole("navigation", { name: "Script details" }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens modal when clicking on Archive button", async () => {
