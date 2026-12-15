@@ -40,6 +40,10 @@ const ExistingInstanceSelect: FC<ExistingInstanceSelectProps> = ({
     { listenToUrlParams: false },
   );
 
+  // ContextualMenu (react-components 4.17) passes usePortal a new onClose on
+  // every render, so usePortal detaches and re-appends the dropdown's portal,
+  // dropping focus to <body> whenever results arrive or the menu repositions.
+  // Restores it; relies on CustomSelect's internal `select-search-${id}` id.
   useEffect(() => {
     const observer = new MutationObserver(() => {
       const searchBox = document.getElementById(`select-search-${id}`);
