@@ -177,8 +177,8 @@ const ReplaceExistingInstancesForm: FC<ReplaceExistingInstancesFormProps> = ({
         Choose the existing instance that each pending instance replaces. Use
         this when an existing instance lost its registration and is
         re-registering, to avoid a duplicate. The replaced instance takes the
-        title and hostname of the pending instance and keeps the same access
-        group.
+        title and hostname of the pending instance, and is put in the access
+        group of the instance chosen here.
       </p>
       <p className="u-no-max-width">
         A WSL instance is matched automatically to a registered WSL instance
