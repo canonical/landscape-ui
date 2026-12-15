@@ -16,6 +16,7 @@ export { default as UpgradesFilter } from "./components/UpgradesFilter";
 export { default as WslFilter } from "./components/WslFilter";
 export { default as InstancesEmptyState } from "./components/InstancesEmptyState";
 export { default as PendingInstancesNotification } from "./components/PendingInstancesNotification";
+export { default as ExistingInstanceSelect } from "./components/ExistingInstanceSelect";
 export { default as InstancesPageActions } from "./components/InstancesPageActions";
 export { default as RecoveryKeyStatus } from "./components/RecoveryKeyStatus";
 export { default as TagsAddConfirmationModal } from "./components/TagsAddConfirmationModal";
