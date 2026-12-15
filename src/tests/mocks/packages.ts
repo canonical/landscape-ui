@@ -1,4 +1,5 @@
 import type {
+  ComputerPackageSearchGroupedResult,
   DowngradePackageVersion,
   InstancePackage,
   Package,
@@ -368,19 +369,6 @@ export const packages = [
   },
 ] as const satisfies Package[];
 
-// Mirrors `security_upgrades_available=true`: an installed package with an
-// upgrade that is itself from the security pocket.
-export const hasSecurityUpgradeAvailable = ({
-  id,
-  status,
-  current_version,
-  available_version,
-}: InstancePackage): boolean =>
-  status === "security" &&
-  current_version !== null &&
-  available_version !== null &&
-  id !== REGULAR_UPGRADE_FROM_SECURITY_POCKET_ID;
-
 export const getInstancePackages = (instanceId: number): InstancePackage[] => {
   return packages
     .filter(({ computers }) => computers.some(({ id }) => id === instanceId))
@@ -389,6 +377,73 @@ export const getInstancePackages = (instanceId: number): InstancePackage[] => {
         .filter(({ id }) => id === instanceId)
         .map((instanceProps) => ({ ...instanceProps, ...commonProps })),
     );
+};
+
+const securityPocketGroupedResults: ComputerPackageSearchGroupedResult[] = [
+  {
+    name: "regular-upgrade-pkg",
+    summary: "security-pocket package with a regular upgrade",
+    installed_version: "2.0.0-1ubuntu0.1",
+    installed_id: REGULAR_UPGRADE_FROM_SECURITY_POCKET_ID,
+    held: false,
+    security: true,
+    installation_candidates: [
+      {
+        id: 199801,
+        version: "2.0.0-1ubuntu0.2",
+        upgrade: true,
+        security: false,
+      },
+    ],
+  },
+  {
+    name: "security-upgrade-pkg",
+    summary: "package with a security upgrade",
+    installed_version: "3.0.0-1",
+    installed_id: 99802,
+    held: false,
+    security: false,
+    installation_candidates: [
+      {
+        id: 199802,
+        version: "3.0.0-1ubuntu0.1",
+        upgrade: true,
+        security: true,
+      },
+    ],
+  },
+];
+
+export const getComputerPackageSearchResults = (
+  instanceId: number,
+): ComputerPackageSearchGroupedResult[] => {
+  if (instanceId === SECURITY_POCKET_INSTANCE_ID) {
+    return securityPocketGroupedResults;
+  }
+
+  return getInstancePackages(instanceId).map((pkg) => {
+    const isSecurity = pkg.status === "security";
+    const candidates = pkg.available_version
+      ? [
+          {
+            id: pkg.id + 100000,
+            version: pkg.available_version,
+            upgrade: true,
+            security: isSecurity,
+          },
+        ]
+      : [];
+
+    return {
+      name: pkg.name,
+      summary: pkg.summary,
+      installed_version: pkg.current_version,
+      installed_id: pkg.current_version === null ? null : pkg.id,
+      held: pkg.status === "held",
+      security: pkg.current_version !== null && isSecurity,
+      installation_candidates: candidates,
+    };
+  });
 };
 
 export const downgradePackageVersions = [

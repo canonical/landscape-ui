@@ -8,9 +8,12 @@ export type {
   InstancePackagesToExclude,
 } from "./hooks";
 export type {
+  ComputerPackageSearchGroupedResponse,
+  ComputerPackageSearchGroupedResult,
+  DowngradePackageVersion,
   InstancePackage,
   Package,
   PackageDiff,
+  PackageInstallationCandidate,
   PackageObject,
-  DowngradePackageVersion,
 } from "./types";
