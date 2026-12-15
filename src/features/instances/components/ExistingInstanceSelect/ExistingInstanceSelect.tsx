@@ -4,7 +4,7 @@ import type { Instance } from "@/types/Instance";
 import type { CustomSelectProps } from "@canonical/react-components";
 import { CustomSelect } from "@canonical/react-components";
 import type { FC } from "react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useDebounceValue } from "usehooks-ts";
 import { useGetInstances } from "../../api";
 import { QUERY_LIMIT } from "./constants";
@@ -39,6 +39,28 @@ const ExistingInstanceSelect: FC<ExistingInstanceSelectProps> = ({
     { query: search || undefined, limit: QUERY_LIMIT, offset: 0 },
     { listenToUrlParams: false },
   );
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      const searchBox = document.getElementById(`select-search-${id}`);
+
+      if (
+        selectRef.current?.isOpen &&
+        searchBox instanceof HTMLInputElement &&
+        document.activeElement === document.body
+      ) {
+        const { selectionStart, selectionEnd } = searchBox;
+        searchBox.focus();
+        searchBox.setSelectionRange(selectionStart, selectionEnd);
+      }
+    });
+
+    observer.observe(document.body, { childList: true });
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [id]);
 
   // Keep the selection in the options even when the current search doesn't
   // return it, since CustomSelect labels its toggle from the options.

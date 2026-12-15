@@ -4,7 +4,7 @@ import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
 import { generatePaginatedResponse } from "@/tests/server/handlers/_helpers";
 import type { Instance } from "@/types/Instance";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
@@ -92,6 +92,47 @@ describe("ExistingInstanceSelect", () => {
     await waitFor(() => {
       expect(queries).toContain(secondInstance.title);
     });
+  });
+
+  it("keeps focus in the search box when results arrive", async () => {
+    const queries = filterByQuery();
+    renderWithProviders(<ExistingInstanceSelect {...defaultProps} />);
+
+    await openDropdown();
+    const search = await screen.findByPlaceholderText("Search instances");
+    await waitFor(() => {
+      expect(search).toHaveFocus();
+    });
+
+    const typed = firstInstance.title.slice(0, 3);
+    await user.keyboard(typed.slice(0, 2));
+    await waitFor(() => {
+      expect(queries).toContain(typed.slice(0, 2));
+    });
+    await screen.findByRole("option", { name: optionName(firstInstance) });
+
+    await user.keyboard(typed.slice(2));
+
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue(typed);
+  });
+
+  it("keeps focus in the search box when the menu repositions", async () => {
+    renderWithProviders(<ExistingInstanceSelect {...defaultProps} />);
+
+    await openDropdown();
+    const search = await screen.findByPlaceholderText("Search instances");
+    await waitFor(() => {
+      expect(search).toHaveFocus();
+    });
+
+    fireEvent.scroll(document);
+
+    await waitFor(() => {
+      expect(search).toHaveFocus();
+    });
+    await user.keyboard("a");
+    expect(search).toHaveValue("a");
   });
 
   // The backend rejects an empty `query` param, so it must be left out.
