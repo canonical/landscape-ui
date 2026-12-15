@@ -42,7 +42,7 @@ runs-on: [self-hosted, noble, amd64]
 runs-on-slim: self-hosted
 
 imports:
-  - canonical/landscape-internal-docs/.github/workflows/shared/changelog-bot-infra.md@8cf8c8c670d8f92ae8911b117c8e3599ac5bff85
+  - canonical/landscape-internal-docs/.github/workflows/shared/changelog-bot-infra.md@a747d43b0c2023055043629154abe253e59026e9
 
 # The agent never pushes directly; its file edits are turned into a pull request.
 # The credential (LANDSCAPE_CHANGELOG_TOKEN, a fine-grained PAT with contents and
@@ -50,6 +50,17 @@ imports:
 # bound once in the shared component, together with the docs push handler and the
 # comment handler. Only the repo-specific changelog PR rules live here.
 safe-outputs:
+  # Run detection through the same Pi/OpenRouter provider path and model as the
+  # agent. Anthropic model IDs select Pi's Messages API, which the OpenRouter
+  # proxy's OpenAI-compatible endpoint does not serve.
+  threat-detection:
+    runs-on: [self-hosted, noble, amd64]
+    engine:
+      id: pi
+      model-provider: openai
+      model-catalog: false
+      env:
+        CODEX_API_KEY: ${{ secrets.CODEX_API_KEY || secrets.OPENAI_API_KEY || secrets.OPENROUTER_API_KEY }}
   # add-comment: target and github-token are set in the shared component.
   create-pull-request:
     title-prefix: "build: "
