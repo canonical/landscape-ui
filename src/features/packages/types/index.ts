@@ -12,3 +12,9 @@ export type {
   InstalledPackageAction,
   InstalledPackageActionAppearance,
 } from "./InstalledPackageAction";
+
+export type {
+  ComputerPackageSearchGroupedResponse,
+  ComputerPackageSearchGroupedResult,
+  PackageInstallationCandidate,
+} from "./ComputerPackageSearch";

@@ -8,10 +8,12 @@ import type { UseQueryOptions } from "@tanstack/react-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosError, AxiosResponse } from "axios";
 import type {
+  ComputerPackageSearchGroupedResponse,
   DowngradePackageVersion,
   InstancePackage,
   Package,
 } from "../types";
+import { mapGroupedResultToInstancePackage } from "../helpers";
 
 export interface GetPackagesParams {
   query: string;
@@ -26,7 +28,7 @@ export interface GetPackagesParams {
   upgrade?: boolean;
 }
 
-interface GetInstancePackagesParams {
+export interface GetInstancePackagesParams {
   instance_id: number;
   available?: boolean;
   held?: boolean;
@@ -36,6 +38,8 @@ interface GetInstancePackagesParams {
   offset?: number;
   search?: string;
   security?: boolean;
+  // The backend rejects `false` with a 400 error.
+  security_upgrades_available?: true;
   upgrade?: boolean;
 }
 
@@ -113,16 +117,35 @@ export default function usePackages() {
       "queryKey" | "queryFn"
     > = {},
   ) => {
-    const params = { ...queryParams, search: queryParams.search || undefined };
+    const params = {
+      ...queryParams,
+      search: queryParams.search || undefined,
+      group_by_name: true,
+    };
     return useQuery<
       AxiosResponse<ApiPaginatedResponse<InstancePackage>>,
       AxiosError<ApiError>
     >({
       queryKey: ["packages", { instance_id, ...params }],
-      queryFn: async () =>
-        authFetch.get(`computers/${instance_id}/packages`, {
-          params,
-        }),
+      queryFn: async () => {
+        const response =
+          await authFetch.get<ComputerPackageSearchGroupedResponse>(
+            `computers/${instance_id}/packages/search`,
+            { params },
+          );
+
+        return {
+          ...response,
+          data: {
+            results: response.data.results.map(
+              mapGroupedResultToInstancePackage,
+            ),
+            count: response.data.count,
+            next: null,
+            previous: null,
+          },
+        };
+      },
       ...config,
     });
   };
