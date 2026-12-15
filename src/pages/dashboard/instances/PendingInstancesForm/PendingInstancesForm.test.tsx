@@ -251,6 +251,22 @@ describe("PendingInstancesForm", () => {
         }),
       ).toBeChecked();
     }
+
+    // The backend doesn't reject a second replacement of the same instance.
+    const [replaced] = existing;
+    const [remaining] = otherPending;
+    assert(replaced && remaining);
+    await user.click(screen.getByRole("button", { name: "Replace existing" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: `Existing instance for ${remaining.title}`,
+      }),
+    );
+    expect(
+      await screen.findByRole("option", {
+        name: `${replaced.title} (${replaced.hostname}) – already selected`,
+      }),
+    ).toHaveClass("disabled");
   });
 
   it("renders functional Back button in approving step", async () => {

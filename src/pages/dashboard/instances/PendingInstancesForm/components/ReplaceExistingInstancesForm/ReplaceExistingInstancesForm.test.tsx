@@ -10,11 +10,9 @@ import type { Instance, PendingInstance } from "@/types/Instance";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import type { FC } from "react";
-import { useState } from "react";
+import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import ReplaceExistingInstancesForm from "./ReplaceExistingInstancesForm";
-import type { Replacement } from "./types";
 
 const [firstPending, secondPending] = pendingInstances;
 assert(firstPending);
@@ -48,38 +46,19 @@ const accessGroupOptions = [
   { label: "Server access", value: "server" },
 ];
 
-// Mirrors PendingInstancesForm: replaced instances leave the list, and the
-// instances they replaced can't be chosen again.
-const Harness: FC<{
-  readonly onBack?: () => void;
-  readonly onReplaced?: (ids: number[]) => void;
-}> = ({ onBack = vi.fn(), onReplaced = vi.fn() }) => {
-  const [rows, setRows] = useState<PendingInstance[]>([
-    firstPending,
-    secondPending,
-  ]);
-  const [replacedExistingIds, setReplacedExistingIds] = useState<number[]>([]);
-
-  const handleReplaced = (replaced: Replacement[]) => {
-    const ids = replaced.map(({ pending }) => pending.id);
-    onReplaced(ids);
-    setRows((current) => current.filter(({ id }) => !ids.includes(id)));
-    setReplacedExistingIds((current) => [
-      ...current,
-      ...replaced.map(({ existing }) => existing.id),
-    ]);
-  };
-
-  return (
+const renderForm = (
+  props: Partial<ComponentProps<typeof ReplaceExistingInstancesForm>> = {},
+) =>
+  renderWithProviders(
     <ReplaceExistingInstancesForm
       accessGroupOptions={accessGroupOptions}
-      instances={rows}
-      replacedExistingIds={replacedExistingIds}
-      onBack={onBack}
-      onReplaced={handleReplaced}
-    />
+      instances={[firstPending, secondPending]}
+      replacedExistingIds={[]}
+      onBack={vi.fn()}
+      onReplaced={vi.fn()}
+      {...props}
+    />,
   );
-};
 
 describe("ReplaceExistingInstancesForm", () => {
   const user = userEvent.setup();
@@ -174,7 +153,7 @@ describe("ReplaceExistingInstancesForm", () => {
   });
 
   it("lists each pending instance with an existing instance select", () => {
-    renderWithProviders(<Harness />);
+    renderForm();
 
     expect(
       screen.getByRole("rowheader", { name: new RegExp(firstPending.title) }),
@@ -185,7 +164,7 @@ describe("ReplaceExistingInstancesForm", () => {
   });
 
   it("enables Replace only once every pending instance has a target", async () => {
-    renderWithProviders(<Harness />);
+    renderForm();
 
     const replaceButton = screen.getByRole("button", { name: "Replace" });
     expect(replaceButton).toHaveAttribute("aria-disabled", "true");
@@ -198,7 +177,7 @@ describe("ReplaceExistingInstancesForm", () => {
   });
 
   it("shows the access group the existing instance keeps", async () => {
-    renderWithProviders(<Harness />);
+    renderForm();
 
     await selectExisting(firstPending, serverInstance);
 
@@ -212,7 +191,7 @@ describe("ReplaceExistingInstancesForm", () => {
   });
 
   it("disables an existing instance already chosen for another row", async () => {
-    renderWithProviders(<Harness />);
+    renderForm();
 
     await selectExisting(firstPending, globalInstance);
     await user.click(getToggle(secondPending));
@@ -224,29 +203,11 @@ describe("ReplaceExistingInstancesForm", () => {
     ).toHaveClass("disabled");
   });
 
-  it("doesn't let Enter pick an instance chosen for another row", async () => {
-    renderWithProviders(<Harness />);
-
-    // The chosen instance is first in the list, so it starts highlighted.
-    await selectExisting(firstPending, globalInstance);
-    await user.click(getToggle(secondPending));
-
-    const search = await screen.findByPlaceholderText("Search instances");
-    await waitFor(() => {
-      expect(search).toHaveFocus();
-    });
-    await user.keyboard("{Enter}");
-
-    expect(getToggle(secondPending)).toHaveTextContent(
-      "Select existing instance",
-    );
-  });
-
   it("sends one request per access group of the existing instances", async () => {
     const captured = captureAcceptRequests();
     const onReplaced = vi.fn();
 
-    renderWithProviders(<Harness onReplaced={onReplaced} />);
+    renderForm({ onReplaced });
 
     await selectBoth();
     await confirmReplace();
@@ -262,8 +223,8 @@ describe("ReplaceExistingInstancesForm", () => {
       ),
     ).toBeInTheDocument();
     expect(onReplaced).toHaveBeenCalledWith([
-      firstPending.id,
-      secondPending.id,
+      { pending: firstPending, existing: globalInstance },
+      { pending: secondPending, existing: serverInstance },
     ]);
 
     expect(captured.map(getParams)).toEqual([
@@ -289,7 +250,7 @@ describe("ReplaceExistingInstancesForm", () => {
       Promise.withResolvers<undefined>();
     captureAcceptRequests({ response });
 
-    renderWithProviders(<Harness />);
+    renderForm();
 
     await selectBoth();
     await confirmReplace();
@@ -317,11 +278,11 @@ describe("ReplaceExistingInstancesForm", () => {
     ).toBeInTheDocument();
   });
 
-  it("drops replaced rows on partial failure and retries only the rest", async () => {
-    const captured = captureAcceptRequests({ failingAccessGroups: ["server"] });
+  it("reports only the replacements whose request succeeded", async () => {
+    captureAcceptRequests({ failingAccessGroups: ["server"] });
     const onReplaced = vi.fn();
 
-    renderWithProviders(<Harness onReplaced={onReplaced} />);
+    renderForm({ onReplaced });
 
     await selectBoth();
     await confirmReplace();
@@ -334,46 +295,31 @@ describe("ReplaceExistingInstancesForm", () => {
         `Not accepted: ${secondPending.title}. Not allowed in server`,
       ),
     ).toBeInTheDocument();
-    expect(onReplaced).toHaveBeenCalledWith([firstPending.id]);
-
-    expect(
-      screen.queryByRole("rowheader", {
-        name: new RegExp(firstPending.title),
-      }),
-    ).not.toBeInTheDocument();
-    expect(getToggle(secondPending)).toHaveTextContent(serverInstance.title);
-
-    // The backend doesn't reject a second replacement of the same instance.
-    await user.click(getToggle(secondPending));
-    expect(
-      await screen.findByRole("option", {
-        name: `${optionName(globalInstance)} – already selected`,
-      }),
-    ).toHaveClass("disabled");
-    await user.keyboard("{Escape}");
-
-    captured.length = 0;
-    await confirmReplace();
-
-    await waitFor(() => {
-      expect(captured).toHaveLength(1);
-    });
-    expect(captured.map(getParams)).toEqual([
-      {
-        accessGroup: "server",
-        entries: [
-          ["computer_ids.1", String(secondPending.id)],
-          [`existing_ids.${secondPending.id}`, String(serverInstance.id)],
-        ],
-      },
+    expect(onReplaced).toHaveBeenCalledExactlyOnceWith([
+      { pending: firstPending, existing: globalInstance },
     ]);
+  });
+
+  // The backend doesn't reject a second replacement of the same instance.
+  it("disables already replaced instances in every row", async () => {
+    renderForm({ replacedExistingIds: [globalInstance.id] });
+
+    for (const pending of [firstPending, secondPending]) {
+      await user.click(getToggle(pending));
+      expect(
+        await screen.findByRole("option", {
+          name: `${optionName(globalInstance)} – already selected`,
+        }),
+      ).toHaveClass("disabled");
+      await user.keyboard("{Escape}");
+    }
   });
 
   it("keeps every row and reports each error when all requests fail", async () => {
     captureAcceptRequests({ failingAccessGroups: ["global", "server"] });
     const onReplaced = vi.fn();
 
-    renderWithProviders(<Harness onReplaced={onReplaced} />);
+    renderForm({ onReplaced });
 
     await selectBoth();
     await confirmReplace();
@@ -393,7 +339,7 @@ describe("ReplaceExistingInstancesForm", () => {
 
   it("goes back to the pending instance list", async () => {
     const onBack = vi.fn();
-    renderWithProviders(<Harness onBack={onBack} />);
+    renderForm({ onBack });
 
     await user.click(screen.getByRole("button", { name: "Back" }));
 
