@@ -177,10 +177,13 @@ const ReplaceExistingInstancesForm: FC<ReplaceExistingInstancesFormProps> = ({
         Choose the existing instance that each pending instance replaces. Use
         this when an existing instance lost its registration and is
         re-registering, to avoid a duplicate. The replaced instance takes the
-        title and hostname of the pending instance, and is put in the access
-        group shown. A WSL instance is matched automatically to a registered WSL
-        instance with the same title on its host, if there is one, instead of
-        the instance chosen here.
+        title and hostname of the pending instance and keeps the same access
+        group.
+      </p>
+      <p className="u-no-max-width">
+        A WSL instance is matched automatically to a registered WSL instance
+        with the same title on its host. If one is found the replacement happens
+        automatically and ignores the instance chosen here.
       </p>
 
       <ModularTable
@@ -222,10 +225,10 @@ const ReplaceExistingInstancesForm: FC<ReplaceExistingInstancesFormProps> = ({
                   ))}
                 </ul>
                 <p className="u-margin--bottom">
-                  Each replaced instance is put in the access group shown, its
-                  title and hostname are overwritten, and its package, user and
-                  network inventory is re-synchronized. A WSL instance may be
-                  matched automatically to a different instance on its host.
+                  Each replaced instance will have its title and hostname
+                  overwritten, and its package, user and network inventory
+                  re-synchronized. A WSL instance may be matched automatically
+                  to a different instance on its host.
                 </p>
               </>
             ),
