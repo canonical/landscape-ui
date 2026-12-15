@@ -180,6 +180,33 @@ describe("ExistingInstanceSelect", () => {
     ).toHaveTextContent(firstInstance.title);
   });
 
+  it("picks the top search result on Enter, not the current selection", async () => {
+    filterByQuery();
+    const onChange = vi.fn();
+    renderWithProviders(
+      <ExistingInstanceSelect
+        {...defaultProps}
+        instance={firstInstance}
+        onChange={onChange}
+      />,
+    );
+
+    await openDropdown();
+    await user.type(
+      await screen.findByPlaceholderText("Search instances"),
+      secondInstance.title,
+    );
+    // The search result plus the selection, which the search doesn't return.
+    await waitFor(() => {
+      expect(screen.getAllByRole("option")).toHaveLength(2);
+    });
+    await user.keyboard("{Enter}");
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: secondInstance.id }),
+    );
+  });
+
   it("marks excluded instances as already selected", async () => {
     renderWithProviders(
       <ExistingInstanceSelect

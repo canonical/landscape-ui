@@ -67,10 +67,11 @@ const ExistingInstanceSelect: FC<ExistingInstanceSelectProps> = ({
   }, [id]);
 
   // Keep the selection in the options even when the current search doesn't
-  // return it, since CustomSelect labels its toggle from the options.
+  // return it, since CustomSelect labels its toggle from the options. It goes
+  // last because CustomSelect highlights the first option, which Enter picks.
   const available =
     instance && !instances.some(({ id: itemId }) => itemId === instance.id)
-      ? [instance, ...instances]
+      ? [...instances, instance]
       : instances;
 
   // Applied at once, so a reopened dropdown never lists the previous results.

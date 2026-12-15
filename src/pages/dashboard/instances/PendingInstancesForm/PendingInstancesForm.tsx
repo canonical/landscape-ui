@@ -252,20 +252,20 @@ const PendingInstancesForm: FC<PendingInstanceListProps> = ({ instances }) => {
             </ConfirmationButton>
             <Button
               type="button"
-              appearance="positive"
-              disabled={instanceIds.length === 0}
-              onClick={handleApproving}
-            >
-              Approve
-            </Button>
-            <Button
-              type="button"
               disabled={instanceIds.length === 0}
               onClick={() => {
                 setIsReplaceView(true);
               }}
             >
               Replace existing
+            </Button>
+            <Button
+              type="button"
+              appearance="positive"
+              disabled={instanceIds.length === 0}
+              onClick={handleApproving}
+            >
+              Approve
             </Button>
           </>
         )}
