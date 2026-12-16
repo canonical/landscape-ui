@@ -6,6 +6,7 @@ import {
   ubuntuInstance,
   windowsInstance,
 } from "@/tests/mocks/instance";
+import { setEndpointStatus } from "@/tests/controllers/controller";
 import { renderWithProviders } from "@/tests/render";
 import type { Instance } from "@/types/Instance";
 import type { FeatureKey } from "@/types/FeatureKey";
@@ -415,6 +416,30 @@ describe("SingleInstanceTabs", () => {
       await user.click(kernelTab);
 
       expect(kernelTab).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("leaves the other tabs usable after one tab fails", async () => {
+      setEndpointStatus({ status: "error", path: "usns" });
+      const user = userEvent.setup();
+
+      renderWithProviders(
+        <SingleInstanceTabs instance={ubuntuInstance} {...defaultProps} />,
+        undefined,
+        "/computers/1?tab=security-issues",
+        "/computers/:instanceId",
+      );
+
+      expect(
+        await screen.findByText("Something went wrong"),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: /info/i }));
+
+      await waitFor(() => {
+        expect(
+          screen.queryByText("Something went wrong"),
+        ).not.toBeInTheDocument();
+      });
     });
   });
 });
