@@ -57,6 +57,7 @@ const BUILT_TABS = [
   "Kernel",
   "Security issues",
   "Packages",
+  "Snaps",
 ];
 
 /** Signs in as staff whose session is already in the account. */
