@@ -12,7 +12,7 @@ import { setStaffGlobalRoles } from "@/tests/server/handlers/staffAccounts";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SupportInstanceProcesses from "./SupportInstanceProcesses";
 
 const ACME = "acme";
@@ -54,6 +54,10 @@ describe("SupportInstanceProcesses (integration)", () => {
 
   beforeEach(() => {
     setStaffGlobalRoles(["SupportProvider"]);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("shows the processes the account's tab shows for the instance", async () => {

@@ -11,7 +11,7 @@ import { setStaffGlobalRoles } from "@/tests/server/handlers/staffAccounts";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SupportInstanceSnaps from "./SupportInstanceSnaps";
 
 const ACME = "acme";
@@ -42,6 +42,10 @@ describe("SupportInstanceSnaps (integration)", () => {
 
   beforeEach(() => {
     setStaffGlobalRoles(["SupportProvider"]);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("shows the snaps the account's tab shows for the instance", async () => {
