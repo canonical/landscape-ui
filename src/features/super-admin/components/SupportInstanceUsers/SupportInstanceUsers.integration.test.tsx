@@ -13,7 +13,7 @@ import type { User } from "@/types/User";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SupportInstanceUsers from "./SupportInstanceUsers";
 
 const ACME = "acme";
@@ -80,6 +80,10 @@ describe("SupportInstanceUsers (integration)", () => {
 
   beforeEach(() => {
     setStaffGlobalRoles(["SupportProvider"]);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("shows the users the account's tab shows for the instance", async () => {
