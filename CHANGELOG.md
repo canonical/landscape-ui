@@ -3,6 +3,12 @@
 
 ---
 
+## 27.04.0.1417-beta
+
+### Minor Changes
+
+- Added a "Replace existing" action for pending instances, to replace an existing instance that lost its registration instead of creating a duplicate.
+
 ## 27.04-beta.5
 
 ### Minor Changes
