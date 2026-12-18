@@ -25,6 +25,9 @@ export type { GetStaffInstanceProcessesParams } from "./useGetStaffInstanceProce
 export { useGetStaffInstanceProcesses } from "./useGetStaffInstanceProcesses";
 export type { GetStaffInstanceSnapsParams } from "./useGetStaffInstanceSnaps";
 export { useGetStaffInstanceSnaps } from "./useGetStaffInstanceSnaps";
+export { useGetStaffInstanceGroups } from "./useGetStaffInstanceGroups";
+export { useGetStaffInstanceUserGroups } from "./useGetStaffInstanceUserGroups";
+export { useGetStaffInstanceUsers } from "./useGetStaffInstanceUsers";
 export { useGetStaffKernel } from "./useGetStaffKernel";
 export { useGetStaffLivepatchInfo } from "./useGetStaffLivepatchInfo";
 export { useGetStaffTags } from "./useGetStaffTags";
