@@ -23,7 +23,7 @@
 # the changelog PR's allowed-files, and the prompt body.
 
 on:
-  # Fires every Saturday at 14:20 UTC. The changelog bots' runs are staggered
+  # Fires every Saturday around 14:20 UTC. The changelog bots' runs are staggered
   # an hour apart so their shared docs pushes do not race.
   schedule:
     - cron: "20 14 * * 6"
