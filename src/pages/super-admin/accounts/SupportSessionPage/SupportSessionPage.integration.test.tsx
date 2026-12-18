@@ -6,6 +6,7 @@ import { authResponse, authUser } from "@/tests/mocks/auth";
 import { renderWithProviders } from "@/tests/render";
 import server from "@/tests/server";
 import { setStaffGlobalRoles } from "@/tests/server/handlers/staffAccounts";
+import { defaultScheduler, notifyManager } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { AuthGuard } from "@/components/guards/AuthGuard";
@@ -14,7 +15,7 @@ import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import type { FC, ReactNode } from "react";
 import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SupportSessionPage from "./SupportSessionPage";
 
 // Super admin mode only exists on SaaS; the deployment mode is not under
@@ -23,6 +24,7 @@ vi.mock("@/hooks/useEnv", () => import("@/tests/mocks/env"));
 
 const SUPER_ADMIN = `/${PATHS.superAdmin.root}`;
 const SLOW_SWITCH_MS = 1000;
+const LATE_NOTIFICATION_MS = 20;
 
 // A second mock account the signed-in user is not a member of.
 const GLOBEX = "globex";
@@ -198,6 +200,10 @@ describe("SupportSessionPage (integration)", () => {
     signInWith();
   });
 
+  afterEach(() => {
+    notifyManager.setScheduler(defaultScheduler);
+  });
+
   it("enters the account from its page and opens its instances", async () => {
     const switches = recordSwitches();
 
@@ -234,6 +240,27 @@ describe("SupportSessionPage (integration)", () => {
     const switches = recordSwitches();
 
     renderApp(ROUTES.superAdmin.session(ACME), { strict: true });
+
+    expect(
+      await screen.findByRole("heading", { name: "Instances page" }),
+    ).toBeInTheDocument();
+    expect(switches).toEqual([{ account_name: ACME }]);
+  });
+
+  it("enters the account once when the switch settles before the user updates", async () => {
+    // The switched user reaches the components on a later timer than the
+    // settled switch, which a busy browser can stretch.
+    notifyManager.setScheduler((notify) => {
+      setTimeout(notify, LATE_NOTIFICATION_MS);
+    });
+
+    const switches = recordSwitches();
+
+    renderApp(ROUTES.superAdmin.account(ACME));
+
+    await user.click(
+      await screen.findByRole("button", { name: "Enter account" }),
+    );
 
     expect(
       await screen.findByRole("heading", { name: "Instances page" }),

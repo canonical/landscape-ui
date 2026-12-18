@@ -59,6 +59,8 @@ const BUILT_TABS = [
   "Packages",
   "Snaps",
   "Processes",
+  "Ubuntu Pro",
+  "Users",
 ];
 
 /** Signs in as staff whose session is already in the account. */

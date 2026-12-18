@@ -45,6 +45,9 @@ const SupportSessionContainer: FC<SupportSessionContainerProps> = ({
   // A ref, not the mutation's pending flag: that flag only turns on in the
   // next render, after a doubled effect (StrictMode) has already switched twice.
   const isEntering = useRef(false);
+  // The account last switched into, until `user` shows it: the switch settles
+  // first, and the effect running in between must not switch again.
+  const enteredName = useRef<string | null>(null);
   // Counted so that the entry effect runs again once a switch settles: the
   // URL may name another account by then, and a refused switch changes
   // nothing else the effect depends on.
@@ -58,11 +61,16 @@ const SupportSessionContainer: FC<SupportSessionContainerProps> = ({
   const enterError = failedEntry?.name === name ? failedEntry.error : null;
 
   useEffect(() => {
+    if (isInAccount) {
+      enteredName.current = null;
+      return;
+    }
+
     if (
       !hasUser ||
       !hasStaffAccount ||
-      isInAccount ||
       isEntering.current ||
+      enteredName.current === name ||
       enterError
     ) {
       return;
@@ -71,6 +79,9 @@ const SupportSessionContainer: FC<SupportSessionContainerProps> = ({
     isEntering.current = true;
 
     switchAccount(name)
+      .then(() => {
+        enteredName.current = name;
+      })
       .catch((error: unknown) => {
         setFailedEntry({ name, error });
       })
