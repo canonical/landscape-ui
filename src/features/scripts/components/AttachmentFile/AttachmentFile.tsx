@@ -1,5 +1,5 @@
 import { Tooltip } from "@/components/ui";
-import { ActionButton, Button, Icon, ICONS } from "@canonical/react-components";
+import { Button } from "@canonical/react-ds-global";
 import classNames from "classnames";
 import type { FC } from "react";
 import useDebug from "@/hooks/useDebug";
@@ -48,37 +48,25 @@ const AttachmentFile: FC<AttachmentFileProps> = ({
       <div className={classes.attachmentActions}>
         {scriptId ? (
           <Tooltip message="Download">
-            <ActionButton
-              className={classNames(
-                "u-no-margin--bottom u-no-margin--right",
-                classes.actionButton,
-              )}
-              hasIcon
+            <Button
               type="button"
-              onClick={handleDownload}
+              importance="tertiary"
+              icon="download"
               loading={isScriptAttachmentsLoading}
-              appearance="base"
               aria-label={`Download ${filename}`}
-            >
-              <Icon name="begin-downloading" />
-            </ActionButton>
+              onClick={handleDownload}
+            />
           </Tooltip>
         ) : null}
         {onInitialAttachmentDelete ? (
           <Tooltip message="Remove">
             <Button
               type="button"
-              hasIcon
-              appearance="base"
-              className={classNames(
-                "u-no-margin--bottom u-no-margin--right",
-                classes.actionButton,
-              )}
+              importance="tertiary"
+              icon="delete"
               aria-label={`Remove ${filename} attachment`}
               onClick={onInitialAttachmentDelete}
-            >
-              <Icon name={ICONS.delete} />
-            </Button>
+            />
           </Tooltip>
         ) : null}
       </div>

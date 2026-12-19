@@ -17,7 +17,7 @@ import SidePanel from "@/components/layout/SidePanel";
 import useSetDynamicFilterValidation from "@/hooks/useDynamicFilterValidation";
 import usePageParams from "@/hooks/usePageParams";
 import EmptyState from "@/components/layout/EmptyState";
-import { Button } from "@canonical/react-components";
+import { Button } from "@canonical/react-ds-global";
 
 const ScriptProfileAddSidePanel = lazy(
   () => import("../ScriptProfileAddSidePanel"),
@@ -156,7 +156,8 @@ const ScriptProfilesTab: FC = () => {
       cta={[
         <Button
           key="retry"
-          appearance="positive"
+          type="button"
+          importance="primary"
           disabled={isFetchingScriptProfiles}
           onClick={() => {
             void refetchScriptProfiles();

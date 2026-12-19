@@ -85,7 +85,7 @@ describe("ScriptProfilesTab", () => {
     ).toBeInTheDocument();
     const user = userEvent.setup();
     const addProfile = screen.getByRole("button", { name: "Add profile" });
-    expect(addProfile).toHaveAttribute("aria-disabled", "true");
+    expect(addProfile).toBeDisabled();
     await user.hover(addProfile);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Add an active script before adding a script profile.",
@@ -514,10 +514,7 @@ describe("ScriptProfilesTab", () => {
     retrying = true;
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Try again" })).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
+      expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled();
     });
     retryResponse.resolve(true);
     expect(await screen.findByText(scriptProfile.title)).toBeInTheDocument();

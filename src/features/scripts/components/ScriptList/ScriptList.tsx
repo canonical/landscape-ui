@@ -10,7 +10,7 @@ import usePageParams from "@/hooks/usePageParams";
 import useRoles from "@/hooks/useRoles";
 import { ROUTES } from "@/libs/routes";
 import type { SelectOption } from "@/types/SelectOption";
-import { Button } from "@canonical/react-components";
+import { Button } from "@canonical/react-ds-global";
 import date from "@/libs/date";
 import type { FC, ReactElement } from "react";
 import { useMemo } from "react";
@@ -49,8 +49,7 @@ const ScriptList: FC<ScriptListProps> = ({ scripts }) => {
         Cell: ({ row: { original } }: CellProps<Script>) => (
           <Button
             type="button"
-            appearance="link"
-            className="u-no-margin--bottom u-no-padding--top u-align-text--left"
+            variant="link"
             aria-label={`Show details of script ${original.title}`}
             onClick={createPageParamsSetter({
               sidePath: ["view"],

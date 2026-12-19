@@ -1,7 +1,7 @@
 import { PageParamFilter, TableFilterChips } from "@/components/filter";
 import HeaderWithSearch from "@/components/form/HeaderWithSearch";
 import usePageParams from "@/hooks/usePageParams";
-import { Button, Icon } from "@canonical/react-components";
+import { Button } from "@canonical/react-ds-global";
 import type { FC } from "react";
 import classes from "./ScriptsHeader.module.scss";
 import { STATUS_OPTIONS } from "./constants";
@@ -21,12 +21,11 @@ const ScriptsHeader: FC = () => {
             />
             <Button
               type="button"
+              importance="secondary"
+              icon="plus"
               onClick={createPageParamsSetter({ sidePath: ["add"], name: "" })}
-              className="u-no-margin--bottom"
-              hasIcon
             >
-              <Icon name="plus" />
-              <span>Add script</span>
+              Add script
             </Button>
           </div>
         }

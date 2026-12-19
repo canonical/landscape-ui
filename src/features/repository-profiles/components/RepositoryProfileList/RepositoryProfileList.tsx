@@ -7,7 +7,7 @@ import { TablePagination } from "@/components/layout/TablePagination";
 import usePageParams from "@/hooks/usePageParams";
 import useRoles from "@/hooks/useRoles";
 import type { SelectOption } from "@/types/SelectOption";
-import { Button } from "@canonical/react-components";
+import { Button } from "@canonical/react-ds-global";
 import type { FC } from "react";
 import { useMemo } from "react";
 import type { CellProps, Column } from "react-table";
@@ -67,8 +67,7 @@ const RepositoryProfileList: FC<RepositoryProfileListProps> = ({
           <ListTitle>
             <Button
               type="button"
-              appearance="link"
-              className="u-no-margin--bottom u-no-padding--top u-align--left"
+              variant="link"
               onClick={createPageParamsSetter({
                 sidePath: ["view"],
                 name: original.name,
